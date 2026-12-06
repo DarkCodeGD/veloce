@@ -18,6 +18,7 @@ import { parseCssColor } from "../measure.js";
 import type { ElementNode, FrameNode } from "../schema/node.js";
 import type { Paint, Stroke } from "../schema/paint.js";
 import type { Color } from "../schema/primitives.js";
+import { CSS_NAMED_COLORS } from "./css-colors.js";
 import {
   type Bounds,
   formatPathData,
@@ -95,6 +96,8 @@ type PaintRef =
   | { kind: "none" }
   | { kind: "color"; rgba: [number, number, number, number] }
   | { kind: "current" }
+  /** A theme color written into the SVG (`fill="$color.accent"`): Veloce's own extension. */
+  | { kind: "token"; token: Color }
   | { kind: "url"; id: string; fallback?: PaintRef };
 
 interface Style {
@@ -128,46 +131,62 @@ const ROOT_STYLE: Style = {
   hidden: false,
 };
 
-const NAMED: Record<string, string> = {
-  black: "#000000",
-  white: "#ffffff",
-  red: "#ff0000",
-  green: "#008000",
-  lime: "#00ff00",
-  blue: "#0000ff",
-  yellow: "#ffff00",
-  cyan: "#00ffff",
-  aqua: "#00ffff",
-  magenta: "#ff00ff",
-  fuchsia: "#ff00ff",
-  gray: "#808080",
-  grey: "#808080",
-  silver: "#c0c0c0",
-  maroon: "#800000",
-  olive: "#808000",
-  navy: "#000080",
-  purple: "#800080",
-  teal: "#008080",
-  orange: "#ffa500",
-  pink: "#ffc0cb",
-  gold: "#ffd700",
-  brown: "#a52a2a",
-};
+const NAMED = CSS_NAMED_COLORS;
 
 function parsePaint(value: string, leftOut: LeftOut): PaintRef | null {
   const v = value.trim();
   const lower = v.toLowerCase();
   if (lower === "none" || lower === "transparent") return { kind: "none" };
   if (lower === "currentcolor") return { kind: "current" };
+  if (/^\$color\.[a-zA-Z][a-zA-Z0-9-]*$/.test(v)) return { kind: "token", token: v as Color };
   const url = /^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)\s*(.*)$/i.exec(v);
   if (url) {
     const fallback = url[2] ? parsePaint(url[2], leftOut) : null;
     return { kind: "url", id: url[1] ?? "", ...(fallback && { fallback }) };
   }
-  const rgba = parseCssColor(NAMED[lower] ?? v);
+  if (/^url\(/i.test(v)) {
+    leftOut.add("a paint linking outside the SVG (only #gradient links are read; ignored)");
+    return null;
+  }
+  const rgba = parseCssColor(NAMED[lower] ?? v) ?? hsl(v);
   if (rgba) return { kind: "color", rgba: [...rgba] };
-  leftOut.add(`the color "${v.slice(0, 40)}" (drawn black)`);
-  return { kind: "color", rgba: [0, 0, 0, 1] };
+  // A color we can't read is ignored: the inherited paint applies (fill black, stroke none).
+  // Valid CSS we don't read (oklch(), color-mix(), var()) says so; nonsense says it's invalid.
+  const css = /^(?:oklch|oklab|lab|lch|color|color-mix|hwb|var)\(/i.test(v);
+  leftOut.add(
+    css
+      ? `the color "${v.slice(0, 40)}" (${v.slice(0, v.indexOf("("))}() isn't read: use hex, rgb(), hsl() or a name; drawn with the inherited color, black by default)`
+      : `the color "${v.slice(0, 40)}" (not a color, so ignored as SVG does: the inherited fill, black by default, and no stroke)`,
+  );
+  return null;
+}
+
+/** `hsl(h, s%, l%)` / `hsla(…)` / `hsl(h s% l% / a)` as RGBA, or null. */
+function hsl(value: string): [number, number, number, number] | null {
+  const m = /^hsla?\(\s*([^)]*)\)$/i.exec(value.trim());
+  if (!m) return null;
+  const parts = (m[1] ?? "").split(/[\s,/]+/).filter(Boolean);
+  if (parts.length < 3 || parts.length > 4) return null;
+  const h = (((Number.parseFloat(parts[0] ?? "") % 360) + 360) % 360) / 360;
+  const sat = Number.parseFloat(parts[1] ?? "") / 100;
+  const light = Number.parseFloat(parts[2] ?? "") / 100;
+  const a =
+    parts[3] === undefined
+      ? 1
+      : parts[3].endsWith("%")
+        ? Number.parseFloat(parts[3]) / 100
+        : Number.parseFloat(parts[3]);
+  if (![h, sat, light, a].every(Number.isFinite)) return null;
+  const q = light < 0.5 ? light * (1 + sat) : light + sat - light * sat;
+  const p = 2 * light - q;
+  const channel = (t: number) => {
+    const k = ((t % 1) + 1) % 1;
+    if (k < 1 / 6) return p + (q - p) * 6 * k;
+    if (k < 1 / 2) return q;
+    if (k < 2 / 3) return p + (q - p) * (2 / 3 - k) * 6;
+    return p;
+  };
+  return [channel(h + 1 / 3) * 255, channel(h) * 255, channel(h - 1 / 3) * 255, clamp01(a)];
 }
 
 const number = (v: string | undefined): number | null => {
@@ -552,6 +571,8 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
         return null;
       case "current":
         return currentColorAt(currentColor, opacity);
+      case "token":
+        return currentColorAt(ref.token, opacity);
       case "color":
         return toColor(ref.rgba, opacity);
       case "url": {
@@ -687,7 +708,7 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
       typeof strokeColor === "string"
         ? {
             color: strokeColor,
-            width: strokeRoot, // root units for now; pixels once the size is known
+            width: strokeRoot, // the root's units, as a vector's stroke is
             ...(own.dashed ? { style: "dashed" as const } : {}),
           }
         : null;
@@ -753,7 +774,8 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
     if (layer.stroke) {
       props.stroke = {
         ...layer.stroke,
-        width: round(Math.max(0.1, layer.stroke.width * scale), 2),
+        // In the SVG's own units, as the vector element reads it: exact at any size.
+        width: round(Math.max(1e-4, layer.stroke.width), 4),
       };
       props.cap = layer.cap;
       props.join = layer.join;

@@ -178,18 +178,80 @@ function textSamples(
     // Where this text is actually drawn: gradients are sampled under it, not everywhere.
     range.selectNodeContents(n);
     const drawn = range.getBoundingClientRect();
-    const behind = backgroundsBehind(parent, stage, style, drawn);
+    const behind = behindText(parent, stage, style, drawn, [...range.getClientRects()]);
     const sample: TextSample = {
       color: s.color,
       background: worstBackground(s.color, behind?.colors ?? null),
       ...(behind?.gradient && { gradient: true }),
+      ...(behind?.coveredBy && { coveredBy: behind.coveredBy }),
       fontSize: Number.parseFloat(s.fontSize) || 0,
       fontWeight: fontWeight(s.fontWeight),
     };
-    const key = `${sample.color}|${sample.background}|${sample.gradient}|${sample.fontSize}|${sample.fontWeight}`;
+    const key = `${sample.color}|${sample.background}|${sample.gradient}|${sample.coveredBy}|${sample.fontSize}|${sample.fontWeight}`;
     if (!samples.has(key)) samples.set(key, sample);
   }
   return [...samples.values()];
+}
+
+/** Lines of a text run, and points along each, sampled for what's under them. */
+const MAX_SAMPLED_LINES = 4;
+const LINE_SAMPLES = [0.04, 0.27, 0.5, 0.73, 0.96];
+
+/**
+ * Every background under a text run: what's behind points spread along each of its lines
+ * (its first few), so a label whose end runs past a chevron's notch or off a star's point
+ * is measured where it's hard to read, not only in its middle.
+ */
+function behindText(
+  from: Element,
+  stage: HTMLElement,
+  style: (el: Element) => CSSStyleDeclaration,
+  drawn: DOMRect,
+  lines: readonly DOMRect[],
+): { colors: Rgba[]; gradient: boolean; coveredBy?: string } | null {
+  const points = (lines.length > 0 ? lines : [drawn])
+    .slice(0, MAX_SAMPLED_LINES)
+    .flatMap((r) =>
+      LINE_SAMPLES.map((f) => ({ x: r.left + r.width * f, y: r.top + r.height / 2 })),
+    );
+  const colors = new Map<string, Rgba>();
+  let gradient = false;
+  let coveredBy: string | undefined;
+  for (const point of points) {
+    coveredBy ??= coverAt(from, stage, style, point);
+    const behind = backgroundsBehind(from, stage, style, drawn, point);
+    if (!behind) return null;
+    gradient ||= behind.gradient;
+    for (const c of behind.colors) colors.set(c.join(","), c);
+    if (colors.size >= MAX_BACKGROUNDS) break;
+  }
+  return { colors: [...colors.values()], gradient, ...(coveredBy && { coveredBy }) };
+}
+
+/**
+ * The layer painted over `point` above the text, if any: later siblings of the text's
+ * layer and of its frames paint after it, so on top. Only solid paint counts (half opacity
+ * or more): a faint glow over text is a look, not a cover. Its node ID.
+ */
+function coverAt(
+  from: Element,
+  stage: HTMLElement,
+  style: (el: Element) => CSSStyleDeclaration,
+  point: { x: number; y: number },
+): string | undefined {
+  for (let el: Element | null = from; el && el !== stage; el = el.parentElement) {
+    for (let sib = el.nextElementSibling; sib; sib = sib.nextElementSibling) {
+      const paint = paintAt(sib, point, style);
+      if (!paint) continue;
+      const s = style(paint);
+      const color = parseCssColor(s.backgroundColor || "transparent");
+      const solid =
+        (color && color[3] >= 0.5) || (s.backgroundImage && s.backgroundImage !== "none");
+      const layer = paint.closest("[data-node-id]")?.getAttribute("data-node-id");
+      if (solid && layer && Number.parseFloat(s.opacity || "1") >= 0.5) return layer;
+    }
+  }
+  return undefined;
 }
 
 /** Most background combinations to consider per text run (gradients multiply them). */
@@ -197,32 +259,126 @@ const MAX_BACKGROUNDS = 48;
 
 /**
  * Every opaque color that can sit behind text drawn at `drawn`: each background down to the
- * stage, composited. Gradients contribute the stretch under the text (`gradient-sample.ts`).
- * `gradient` says whether one took part. `null` when an image is involved: contrast can't be
- * computed.
+ * stage, composited, and the layers painted below the text on the way (a shape under a free
+ * label, a card under a badge: earlier siblings paint first). Gradients contribute the
+ * stretch under the text (`gradient-sample.ts`). `gradient` says whether one took part.
+ * `null` when an image is involved: contrast can't be computed.
  */
 function backgroundsBehind(
   from: Element,
   stage: HTMLElement,
   style: (el: Element) => CSSStyleDeclaration,
   drawn: DOMRect,
+  point: { x: number; y: number },
 ): { colors: Rgba[]; gradient: boolean } | null {
   const opaque = (stack: readonly Rgba[]) => stack.some((c) => c[3] >= 1);
   let stacks: Rgba[][] = [[]]; // each stack lists layers top-first
   let gradient = false;
-  for (let el: Element | null = from; el; el = el === stage ? null : el.parentElement) {
+  /** Adds one painted element under what's collected so far; false if it can't be measured. */
+  const under = (el: Element): boolean => {
     const s = style(el);
     const base = parseCssColor(s.backgroundColor || "transparent");
-    if (!base) return null;
+    if (!base) return false;
     const options = layerOptions(s.backgroundImage, base, el, s, drawn);
-    if (!options) return null;
+    if (!options) return false;
     if (s.backgroundImage && s.backgroundImage !== "none") gradient = true;
     stacks = stacks
       .flatMap((stack) => (opaque(stack) ? [stack] : options.map((o) => [...stack, ...o])))
       .slice(0, MAX_BACKGROUNDS);
+    return true;
+  };
+  let child: Element | null = null;
+  for (let el: Element | null = from; el; el = el === stage ? null : el.parentElement) {
+    // Siblings before the chain's child paint between this element and the text, nearest first.
+    for (let sib = child?.previousElementSibling ?? null; sib; sib = sib.previousElementSibling) {
+      const paint = paintAt(sib, point, style);
+      if (paint && !under(paint)) return null;
+      if (stacks.every(opaque)) break;
+    }
     if (stacks.every(opaque)) break;
+    if (!under(el)) return null;
+    if (stacks.every(opaque)) break;
+    child = el;
   }
   return { colors: stacks.map((stack) => flattenLayers(stack.filter((c) => c[3] > 0))), gradient };
+}
+
+/** How many elements of one earlier sibling to search for paint under the text. */
+const MAX_PAINT_SEARCH = 200;
+
+/**
+ * The topmost painted element in `root` (it or a descendant) covering `point`: the paint a
+ * later sibling's text sits on. Its clip counts (a chevron's notch, a star between its
+ * points, a vector's path, an ellipse's corners aren't painted).
+ */
+function paintAt(
+  root: Element,
+  point: { x: number; y: number },
+  style: (el: Element) => CSSStyleDeclaration,
+): Element | null {
+  const all = [root, ...root.querySelectorAll("*")].slice(0, MAX_PAINT_SEARCH);
+  for (let i = all.length - 1; i >= 0; i--) {
+    const el = all[i] as Element;
+    const r = el.getBoundingClientRect();
+    if (point.x < r.left || point.x > r.right || point.y < r.top || point.y > r.bottom) continue;
+    const s = style(el);
+    if (s.visibility === "hidden" || s.display === "none") continue;
+    const color = parseCssColor(s.backgroundColor || "transparent");
+    const painted = (color && color[3] > 0) || (s.backgroundImage && s.backgroundImage !== "none");
+    if (painted && clipCovers(el, s, point)) return el;
+  }
+  return null;
+}
+
+let hitCanvas: CanvasRenderingContext2D | null | undefined;
+
+/**
+ * Whether `point` (client pixels) is inside the element's clip: `clip-path: polygon()` (in
+ * px or %), `path()`, or a 50% border radius (an ellipse). A turned box, or a clip it can't
+ * read, counts as covering it whole.
+ */
+function clipCovers(el: Element, s: CSSStyleDeclaration, point: { x: number; y: number }): boolean {
+  const clip = s.clipPath;
+  const round = /^50%/.test(s.borderTopLeftRadius);
+  if ((!clip || clip === "none") && !round) return true;
+  if (!(el instanceof HTMLElement) || el.offsetWidth <= 0 || !isUpright(s.transform)) return true;
+  const box = el.getBoundingClientRect();
+  const scale = box.width / el.offsetWidth;
+  const x = (point.x - box.left) / scale;
+  const y = (point.y - box.top) / scale;
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  if (round && (!clip || clip === "none")) {
+    const dx = (x - w / 2) / (w / 2);
+    const dy = (y - h / 2) / (h / 2);
+    return dx * dx + dy * dy <= 1;
+  }
+  hitCanvas ??= el.ownerDocument.createElement("canvas").getContext("2d");
+  if (!hitCanvas) return true;
+  const polygon = /^polygon\((?:(nonzero|evenodd),)?\s*(.*)\)$/.exec(clip);
+  if (polygon) {
+    const length = (v: string, full: number) =>
+      v.endsWith("%") ? (Number.parseFloat(v) / 100) * full : Number.parseFloat(v);
+    const path = new Path2D();
+    (polygon[2] ?? "").split(",").forEach((pair, i) => {
+      const [px = "0", py = "0"] = pair.trim().split(/\s+/);
+      const [cx, cy] = [length(px, w), length(py, h)];
+      if (i === 0) path.moveTo(cx, cy);
+      else path.lineTo(cx, cy);
+    });
+    path.closePath();
+    return hitCanvas.isPointInPath(path, x, y, (polygon[1] as CanvasFillRule) ?? "nonzero");
+  }
+  const outline = /^path\((?:(nonzero|evenodd),\s*)?"(.*)"\)$/.exec(clip);
+  if (outline) {
+    try {
+      const rule = (outline[1] as CanvasFillRule | undefined) ?? "nonzero";
+      return hitCanvas.isPointInPath(new Path2D(outline[2]), x, y, rule);
+    } catch {
+      return true;
+    }
+  }
+  return true;
 }
 
 /**
@@ -237,9 +393,11 @@ function layerOptions(
   s: CSSStyleDeclaration,
   drawn: DOMRect,
 ): Rgba[][] | null {
-  if (!image || image === "none") return [[base]];
-  if (/url\(/i.test(image)) return null;
-  const gradient = parseGradient(image);
+  // Several background layers: the slide's own is "linear-gradient(c, c), none".
+  const layers = topLevelSplit(image).filter((l) => l !== "none");
+  if (layers.length === 0) return [[base]];
+  if (layers.length > 1 || /url\(/i.test(image)) return null;
+  const gradient = parseGradient(layers[0] ?? "");
   if (!gradient) return null;
   const box = el.getBoundingClientRect();
   const upright = isUpright(s.transform);
@@ -255,6 +413,24 @@ function layerOptions(
   const usable = upright && drawn.width > 0 && width > 0 && height > 0;
   const ranges = usable ? rangesUnder(gradient, width, height, area) : [[0, 1] as [number, number]];
   return samplesIn(gradient, ranges).map((sample) => [sample, base]);
+}
+
+/** A CSS list split at its top-level commas, each part trimmed. */
+function topLevelSplit(list: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if (c === "," && depth === 0) {
+      parts.push(list.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(list.slice(start).trim());
+  return parts.filter(Boolean);
 }
 
 /** The candidate background with the lowest contrast against this text color. */

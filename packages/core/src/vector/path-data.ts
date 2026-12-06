@@ -89,6 +89,8 @@ export function parsePathData(d: string): PathParse {
     while (i < d.length && isSpace(d[i] as string)) i++;
   };
   /** A number, or an arc flag (a lone 0 or 1, which may run into the next number). */
+  /** A number too big for a double (1e400): said as such, not as "not a number". */
+  let tooBig: string | null = null;
   const readNumber = (flag: boolean): number | null => {
     skipSeparators();
     if (flag) {
@@ -102,7 +104,10 @@ export function parsePathData(d: string): PathParse {
     const match = NUMBER.exec(d.slice(i, i + 64));
     if (!match) return null;
     const value = Number(match[0]);
-    if (!Number.isFinite(value)) return null;
+    if (!Number.isFinite(value)) {
+      tooBig = match[0];
+      return null;
+    }
     i += match[0].length;
     return value;
   };
@@ -144,6 +149,11 @@ export function parsePathData(d: string): PathParse {
       for (let k = 0; k < arity; k++) {
         const value = readNumber(upper === "A" && (k === 3 || k === 4));
         if (value === null) {
+          if (tooBig !== null) {
+            return fail(
+              `${tooBig} is too big a number for a path; draw in an ordinary coordinate space, like 0–100 or 0–1000`,
+            );
+          }
           const found = d[i] === undefined ? "the end" : `"${d[i]}"`;
           const what = upper === "A" && (k === 3 || k === 4) ? "a flag (0 or 1)" : "a number";
           return fail(

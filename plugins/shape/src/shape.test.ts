@@ -67,7 +67,16 @@ describe("shape element", () => {
 
   it("validates its props", () => {
     expect(ShapePropsSchema.safeParse({ shape: "star", points: 5 }).success).toBe(true);
-    expect(ShapePropsSchema.safeParse({ shape: "hexagon" }).success).toBe(false);
+    const hexagon = ShapePropsSchema.safeParse({ shape: "hexagon" });
+    expect(hexagon.success).toBe(false);
+    // An unknown kind says what it's called here (retest, D127).
+    expect(hexagon.error?.issues[0]?.message).toMatch(/"polygon" with "sides": 6/);
+    expect(ShapePropsSchema.safeParse({ shape: "line" }).error?.issues[0]?.message).toMatch(
+      /"line" element/,
+    );
+    expect(ShapePropsSchema.safeParse({ shape: "heart" }).error?.issues[0]?.message).toMatch(
+      /"vector"/,
+    );
     expect(ShapePropsSchema.safeParse({ shape: "polygon", sides: 2 }).success).toBe(false);
     expect(ShapePropsSchema.safeParse({ shape: "rect", fill: "red" }).success).toBe(false); // hex or token only
   });

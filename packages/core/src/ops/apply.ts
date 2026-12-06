@@ -159,6 +159,12 @@ function slideUpdate(deck: Deck, op: OpOf<"slide.update">): OpResult {
   forbidKeys(op.set, {
     id: "IDs can't change. Insert a new slide and remove this one instead.",
     root: `Edit the slide's content with node ops on its root frame "${root.id}".`,
+    ...Object.fromEntries(
+      ["layout", "padding", "style", "perspective"].map((key) => [
+        key,
+        `A slide's ${key} belongs to its root frame: { "op": "node.update", "id": "${root.id}", "set": { "${key}": … } }.`,
+      ]),
+    ),
     animations:
       "Edit animations one at a time with animation.insert, animation.update, animation.move and animation.remove.",
   });
@@ -272,6 +278,19 @@ function nodeUpdate(deck: Deck, op: OpOf<"node.update">, ctx: ApplyContext): OpR
   let before: JsonObject;
   let after: JsonObject;
   if (loc.node.kind === "frame") {
+    if (op.set.props !== undefined) {
+      const first = loc.node.children[0]?.id;
+      throw new VeloceError(
+        "INVALID",
+        `"${op.id}" is a frame: frames have no props (their look is "style", their content is their children).`,
+        {
+          path: "set.props",
+          hint: first
+            ? `To change what's inside, node.update its layers, like "${first}" (get_slide lists them; an imported SVG's are "${op.id}-1", "${op.id}-2"…). A frame's fill and border go in "style".`
+            : 'A frame\'s fill and border go in "style": { "fill": "$color.surface" }.',
+        },
+      );
+    }
     const { children, ...fields } = loc.node;
     const patched = parseOrThrow(FrameFieldsSchema, mergePatch(fields, op.set), ["set"]);
     assertAssetsExist(deck, patched.style, op.id);

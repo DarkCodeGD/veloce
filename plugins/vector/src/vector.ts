@@ -7,8 +7,8 @@
  *   image fills) and clipped with CSS `clip-path: path(...)`, so a gradient looks the same on
  *   a path as on a rect. The painted box covers the drawing's area, not the whole layer, so a
  *   gradient spans the drawing.
- * - the stroke is an SVG path on top, centered on the outline as in SVG, so a 2 px stroke is
- *   2 px however the box is stretched.
+ * - the stroke is an SVG path on top, centered on the outline, its width in the path's own
+ *   units as in SVG: it scales with the drawing, so an icon keeps its weight at any size.
  * Nothing needs a document-wide ID (no SVG `clipPath`), so the same deck can render in
  * thumbnails, the presenter view and export side by side. Path data is checked by core's
  * strict parser (PathDataSchema) before it gets here, and set only as an attribute on
@@ -75,6 +75,8 @@ export interface VectorGeometry {
   clip: string;
   /** The outline in pixels, relative to the box (for the stroke). */
   outline: string;
+  /** Pixels per path unit, for the stroke's width (the mean of the two axes when stretched). */
+  strokeScale: number;
 }
 
 /** Parsed path data, remembered for the last `d` (updates rarely change it). */
@@ -95,7 +97,7 @@ export function vectorGeometry(
   height: number,
   p: Pick<VectorProps, "viewBox" | "fit">,
 ): VectorGeometry {
-  const viewBox = p.viewBox ?? defaultViewBox(pathBounds(segments));
+  const viewBox = p.viewBox ?? ownViewBox(pathBounds(segments), width, height);
   const fit: PathFit = p.fit ?? "contain";
   const m = fitViewBox(viewBox, width, height, fit);
   const scaleX = m[0];
@@ -111,7 +113,27 @@ export function vectorGeometry(
     area,
     clip: formatPathData(transformPath(inBox, translate(-area.x, -area.y)), 2),
     outline: formatPathData(inBox, 2),
+    strokeScale: Math.sqrt(Math.abs(scaleX * scaleY)),
   };
+}
+
+/**
+ * A path's viewBox when none is given: its own bounds. A flat one (a horizontal or vertical
+ * stroke) gets the box's proportions, so it runs the full length of the box instead of
+ * being fitted into a square.
+ */
+function ownViewBox(bounds: Bounds | null, width: number, height: number): Bounds {
+  if (bounds && width > 0 && height > 0) {
+    if (bounds.height === 0 && bounds.width > 0) {
+      const h = (bounds.width * height) / width;
+      return { x: bounds.x, y: bounds.y - h / 2, width: bounds.width, height: h };
+    }
+    if (bounds.width === 0 && bounds.height > 0) {
+      const w = (bounds.height * width) / height;
+      return { x: bounds.x - w / 2, y: bounds.y, width: w, height: bounds.height };
+    }
+  }
+  return defaultViewBox(bounds);
 }
 
 // ── Drawing ───────────────────────────────────────────────────────────────────────────
@@ -126,18 +148,22 @@ Any shape from SVG path data: icons, logos, badges, arrows that bend, blobs, map
 - \`fit\`: \`"contain"\` (default: keeps the proportions, centered in the box) or \`"stretch"\` (fills the box both ways).
 - \`fill\`: a color (\`"$color.accent"\`, \`"$color.primary/40"\`), a gradient or an image, like a shape's fill. Default \`"$color.text"\`. \`"transparent"\` for an outline-only drawing.
 - \`fillRule\`: \`"evenodd"\` makes an inner loop a hole (the middle of an "O", a ring); default \`"nonzero"\`.
-- \`stroke\`: \`{ "color": "$color.text", "width": 2, "style"?: "solid" | "dashed" | "dotted" }\`, centered on the outline, in pixels whatever the box size. \`cap\` (\`"round"\` default, \`"butt"\`, \`"square"\`) and \`join\` (\`"round"\` default, \`"miter"\`, \`"bevel"\`) shape its ends and corners.
+- \`stroke\`: \`{ "color": "$color.text", "width": 2, "style"?: "solid" | "dashed" | "dotted" }\`, centered on the outline. Its \`width\` is in the path's own units, as in SVG: it scales with the drawing, so an icon keeps its weight at any size (a 24-unit icon with width 2 shown at 96 px draws an 8 px stroke). \`cap\` (\`"round"\` default, \`"butt"\`, \`"square"\`) and \`join\` (\`"round"\` default, \`"miter"\`, \`"bevel"\`) shape its ends and corners.
 
 **Example:** a lightning-bolt logo mark
 \`{ "type": "vector", "width": 120, "height": 120, "props": { "d": "M13 2 L3 14 H12 L11 22 L21 10 H12 Z", "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 }, "fill": "$color.accent" } }\`
 
 **Example:** an outline icon (a check mark) drawn with a stroke
-\`{ "type": "vector", "width": 48, "height": 48, "props": { "d": "M4 12 L9 17 L20 6", "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 }, "fill": "transparent", "stroke": { "color": "$color.primary", "width": 3 } } }\`
+\`{ "type": "vector", "width": 48, "height": 48, "props": { "d": "M4 12 L9 17 L20 6", "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 }, "fill": "transparent", "stroke": { "color": "$color.primary", "width": 2 } } }\`
 
 **Example:** a ring (a hole with evenodd)
 \`{ "type": "vector", "width": 200, "height": 200, "props": { "d": "M0 50 A50 50 0 1 0 100 50 A50 50 0 1 0 0 50 Z M20 50 A30 30 0 1 0 80 50 A30 30 0 1 0 20 50 Z", "fillRule": "evenodd", "fill": "$color.primary" } }\`
 
-**Importing an SVG file:** don't translate it by hand. Put \`{ "svg": "<svg …>…</svg>", "width": 200 }\` wherever a node goes (upsert_slide's children, node.insert in apply_ops): it's imported as one vector, or as a Free frame of them when it has several colors, sized to the width or height you give, keeping its proportions. Paths, basic shapes, colors, gradients and transforms come through; scripts, text, images and links are left out, and the result says what. \`currentColor\` becomes \`"$color.text"\`, so icons follow the theme.
+**Importing an SVG file:** don't translate it by hand. Put \`{ "svg": "<svg …>…</svg>", "width": 200 }\` wherever a node goes (upsert_slide's children, node.insert in apply_ops): it's imported as one vector, or as a Free frame of vectors when it has several colors, sized to the width or height you give, keeping its proportions. Always give a width or height, in pixels (an import has no content to "hug"): without one it keeps the file's own size (an icon's 24 px).
+- Comes through: paths, basic shapes, colors (\`#hex\`, \`rgb()\`, \`hsl()\`, names like \`red\`, \`$color.*\` tokens: in SVG text only; in props, colors are \`#hex\`, \`$color.*\` with an optional \`/NN\` opacity, or \`"transparent"\`), an invalid color is ignored as SVG does (a stroke then has none), opacity, linear and radial gradients, transforms, strokes.
+- Left out (the result lists what): scripts, \`<text>\` (add text layers), \`<image>\`, links, \`<style>\` sheets (inline \`style=""\` is read), filters, masks and clip paths (a clipped shape comes through unclipped: check the preview), patterns, markers, \`<use>\`.
+- **Colors and theming:** \`currentColor\` becomes \`"$color.text"\`, or the node's \`"color"\` (\`{ "svg": …, "color": "$color.accent" }\`), so a one-color icon follows the theme. Write \`fill="$color.primary"\` in the SVG to theme a part. To restyle afterwards, \`node.update\` its layers' \`props.fill\` / \`props.stroke\`: with \`"id": "logo"\`, they're \`logo-1\`, \`logo-2\`… (get_slide lists them).
+- **Size:** resizing an imported frame doesn't scale the layers inside it. To resize it, in one apply_ops: \`{ "op": "node.remove", "id": "logo" }\` then \`{ "op": "node.insert", "parentId": "<its frame>", "index": <its place>, "node": { "svg": "…", "id": "logo", "width": 300 } }\`: the layers keep their \`logo-1\`… IDs (restyle them again). A single vector resizes freely; an icon's drawing fills its box only as far as its viewBox's margins allow.
 
 **Tips:** Draw in a simple coordinate space (0–24 or 0–100) and set \`viewBox\` to it. Straight lines and arrows between two points are \`line\`; rectangles, ellipses, stars, polygons and block arrows are \`shape\` (they have settings instead of path data). The same icon used several times: save it as a component.`;
 
@@ -197,7 +223,8 @@ export const vectorElement = defineElement<VectorProps>({
         path.setAttribute("fill", "none");
         path.setAttribute("stroke-linecap", p.cap ?? "round");
         path.setAttribute("stroke-linejoin", p.join ?? "round");
-        applySvgStroke(path, p.stroke); // after the cap: dotted needs round ends
+        // In path units, like SVG: scaled with the drawing. After the cap: dotted needs round ends.
+        applySvgStroke(path, { ...p.stroke, width: p.stroke.width * g.strokeScale });
       } else {
         svg.style.display = "none";
       }

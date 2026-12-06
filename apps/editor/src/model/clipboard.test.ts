@@ -290,7 +290,7 @@ describe("clipboard", () => {
     expect(node).toMatchObject({ type: "vector", width: 160, height: 160 });
     expect(node?.kind === "element" && node.props.stroke).toEqual({
       color: "$color.text",
-      width: 13.33, // 2 units, scaled with the icon
+      width: 2, // in the icon's units: the vector scales it with the drawing
     });
     expect(childIds(next, "card")).toEqual(["title", node?.id, "body"]);
 

@@ -132,7 +132,7 @@ describe("importing real SVGs (D127 §4)", () => {
     expect(r.node.props).toMatchObject({
       viewBox: { x: 0, y: 0, width: 24, height: 24 },
       fill: "transparent",
-      stroke: { color: "$color.text", width: 8 }, // 2 units at 4× is 8 px
+      stroke: { color: "$color.text", width: 2 }, // in the icon's units: 8 px at 4×, any size
       cap: "round",
       join: "round",
     });
@@ -158,7 +158,7 @@ describe("importing real SVGs (D127 §4)", () => {
     expect(rect?.props).toMatchObject({ fill: "#ff0000", fit: "stretch" });
     // The stroke's half width is inside the box: 70 − 10 − 2 = 58 → 116 px.
     expect(dot).toMatchObject({ position: { x: 116, y: 116 }, width: 48, height: 48 });
-    expect(dot?.props).toMatchObject({ stroke: { color: "#000000", width: 8 } });
+    expect(dot?.props).toMatchObject({ stroke: { color: "#000000", width: 4 } }); // SVG units
     expect(dot?.props.viewBox).toEqual({ x: 58, y: 58, width: 24, height: 24 });
     expectValid(r.node);
   });
@@ -257,6 +257,43 @@ describe("importing real SVGs (D127 §4)", () => {
     );
     expect(r.leftOut).toEqual([]);
     expect(r.node.props).toMatchObject({ d: "M0 0L30 0L30 30Z", fill: "#123456" });
+  });
+
+  it("reads theme colors and hsl() written into the SVG (retest, D127)", () => {
+    const r = frameOf(
+      svg(
+        '<path d="M0 0 H10 V10 Z" fill="$color.accent" opacity="0.5"/><path d="M20 0 H30 V10 Z" fill="hsl(120, 100%, 25%)"/>',
+      ),
+    );
+    const fills = (r.node.children as ElementNode[]).map((c) => c.props.fill);
+    expect(fills).toEqual(["$color.accent/50", "#008000"]);
+    expect(r.leftOut).toEqual([]);
+    expect(vector(icon, { currentColor: "$color.accent" }).node.props.stroke).toMatchObject({
+      color: "$color.accent",
+    });
+  });
+
+  it("ignores an invalid paint as SVG does: no stroke, inherited fill (retest 3)", () => {
+    const r = vector(
+      '<svg viewBox="0 0 10 10"><path d="M0 0 H10 V10 Z" fill="url(javascript:alert(1))" stroke="blahblah"/></svg>',
+    );
+    expect(r.node.props.stroke).toBeUndefined();
+    expect(r.node.props.fill).toBe("#000000"); // the inherited default
+    expect(r.leftOut.join("; ")).toMatch(/paint linking outside the SVG/);
+    expect(r.leftOut.join("; ")).toMatch(/the color "blahblah" \(not a color, so ignored/);
+  });
+
+  it("reads every CSS named color, and says which valid CSS it doesn't read (retest 4)", () => {
+    const r = frameOf(
+      svg(
+        '<path d="M0 0 H10 V10 Z" fill="Tomato"/><path d="M20 0 H30 V10 Z" fill="rebeccapurple"/><path d="M40 0 H50 V10 Z" fill="oklch(0.7 0.1 200)"/>',
+      ),
+    );
+    const fills = (r.node.children as ElementNode[]).map((c) => c.props.fill);
+    expect(fills.slice(0, 2)).toEqual(["#ff6347", "#663399"]);
+    expect(r.leftOut.join("; ")).toMatch(
+      /oklch\(\) isn't read: use hex, rgb\(\), hsl\(\) or a name/,
+    );
   });
 
   it("tells pasted SVG text from other text", () => {

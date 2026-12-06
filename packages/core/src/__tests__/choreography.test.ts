@@ -392,6 +392,109 @@ describe("agents' second animation test (D126)", () => {
     expect(role("diagram")).toMatchObject({ role: "visual", drawing: true });
   });
 
+  it("loops one thing to look at: not a faint glow or a row of steps; lines fade in (retest)", () => {
+    const step = (id: string) =>
+      frame({
+        id,
+        width: 320,
+        height: 200,
+        layout: { mode: "absolute" },
+        children: [
+          element("shape", { shape: "chevron" }, { id: `${id}-s`, width: 320, height: 200 }),
+        ],
+      });
+    const s = slide([
+      text("title", "Launch sequence", "h1"),
+      element(
+        "vector",
+        { d: "M0 0 H10 V10 Z", fill: "$color.primary/20" },
+        { id: "glow", width: 900, height: 900 },
+      ),
+      frame({
+        id: "steps",
+        layout: { mode: "stack", direction: "row" },
+        children: [step("a"), step("b")],
+      }),
+      element("vector", { d: "M0 0 H10 V10 Z" }, { id: "rocket", width: 300, height: 300 }),
+      element("line", { end: "triangle" }, { id: "arrow", width: 600, height: 40 }),
+    ]);
+    const units = choreographyUnits(s, stage);
+    expect(units.find((u) => u.node.id === "glow")?.role).toBe("accent");
+    const { animations } = run("lively", {}, s);
+    expect(loops(animations)).toEqual(["rocket"]);
+    const arrow = animations.find((a) => a.target === "arrow");
+    expect(arrow?.effect).toMatchObject({ name: "fade-in" });
+  });
+
+  it("loops the biggest visual, never a part of a connected diagram (retest 3)", () => {
+    const at = (x: number, y: number) => ({ positioning: "free" as const, position: { x, y } });
+    const icons = slide([
+      text("title", "Two imports", "h1"),
+      element("vector", { d: "M0 0 H9 V9 Z" }, { id: "thermo", width: 200, height: 200 }),
+      element("vector", { d: "M0 0 H9 V9 Z" }, { id: "machine", width: 500, height: 600 }),
+    ]);
+    expect(loops(run("lively", {}, icons).animations)).toEqual(["machine"]);
+
+    const diagram = slide([
+      text("title", "Flow", "h1"),
+      frame({
+        id: "canvas",
+        layout: { mode: "absolute" },
+        children: [
+          frame({
+            id: "pump",
+            width: 300,
+            height: 300,
+            ...at(0, 0),
+            layout: { mode: "absolute" },
+            children: [
+              element("shape", { shape: "ellipse" }, { id: "pump-s", width: 300, height: 300 }),
+            ],
+          }),
+          element(
+            "vector",
+            { d: "M0 0 H9 V9 Z" },
+            { id: "boiler", width: 300, height: 300, ...at(600, 0) },
+          ),
+          element(
+            "line",
+            { end: "triangle" },
+            { id: "pipe", width: 300, height: 24, ...at(300, 140) },
+          ),
+          text("caption", "Water flows", "body"),
+        ],
+      }),
+    ]);
+    expect(loops(run("lively", {}, diagram).animations)).toEqual([]);
+  });
+
+  it("reads a free-form diagram in flow order: box, label, arrow, box (retest 4)", () => {
+    const at = (x: number, y: number) => ({ positioning: "free" as const, position: { x, y } });
+    const box = (id: string, x: number) =>
+      element("shape", { shape: "rect" }, { id, width: 200, height: 200, ...at(x, 300) });
+    const label = (id: string, x: number) =>
+      element("text", { content: id, style: "$text.body" }, { id, width: 200, ...at(x, 520) });
+    const arrow = (id: string, x: number) =>
+      element("line", { end: "triangle" }, { id, width: 100, height: 24, ...at(x, 390) });
+    const s = slide([
+      text("title", "Flow", "h1"),
+      frame({
+        id: "canvas",
+        layout: { mode: "absolute" },
+        // Written the way agents write diagrams: every box, then every arrow, then labels.
+        children: [
+          box("wind", 0),
+          box("blades", 300),
+          arrow("a1", 200),
+          label("Wind", 0),
+          label("Blades", 300),
+        ],
+      }),
+    ]);
+    const order = choreographyUnits(s, stage).map((u) => u.node.id);
+    expect(order).toEqual(["title", "wind", "Wind", "a1", "blades", "Blades"]);
+  });
+
   it("loops the visual, never reading text, below absurd", () => {
     const s = slide([
       text("title", "Black holes", "h1"),
@@ -437,5 +540,57 @@ describe("agents' second animation test (D126)", () => {
     expect(
       choreograph({ ...deck, slides: undefined }, two).animations.map((a) => a.target),
     ).toContain("s2-star");
+  });
+
+  it("moves a badge with its label, counts no step digits, keeps a keyed frame's insides still (retest 2)", () => {
+    const badge = (id: string, label: string, extra = {}) =>
+      frame({
+        id,
+        width: 400,
+        height: 400,
+        layout: { mode: "absolute" },
+        ...extra,
+        children: [
+          element("shape", { shape: "star" }, { id: `${id}-shape`, width: 400, height: 400 }),
+          text(`${id}-label`, label, "display"),
+        ],
+      });
+    const s = slide([text("title", "Efficiency", "h1"), badge("badge", "22%")]);
+    const units = choreographyUnits(s, stage);
+    expect(units.map((u) => u.node.id)).toEqual(["title", "badge"]); // one unit, label included
+    expect(loops(run("intense", {}, s).animations)).not.toContain("badge-shape");
+
+    const steps = slide([text("title", "Journey", "h1"), badge("one", "1"), badge("two", "2")]);
+    const effects = run("lively", {}, steps).animations.map((a) => a.effect?.name);
+    expect(effects).not.toContain("count-up");
+
+    // A frame keyed for morph carries its children: none of them loop as it leaves.
+    const keyed = createSlide({
+      id: "a",
+      children: [
+        text("t1", "Badge", "h1"),
+        frame({
+          id: "holder",
+          matchKey: "badge",
+          layout: { mode: "stack" },
+          children: [
+            element("vector", { d: "M0 0 H9 V9 Z" }, { id: "art", width: 400, height: 400 }),
+          ],
+        }),
+      ],
+    });
+    const next = createSlide({
+      id: "b",
+      transition: { type: "morph" },
+      children: [
+        text("t2", "Next", "h1"),
+        frame({ id: "holder-2", matchKey: "badge", layout: { mode: "stack" }, children: [] }),
+      ],
+    });
+    const deck = {
+      ...createDeck({ title: "m", slides: [keyed, next] }),
+      motionLevel: "lively" as const,
+    };
+    expect(loops(choreograph(deck, keyed).animations)).toEqual([]);
   });
 });

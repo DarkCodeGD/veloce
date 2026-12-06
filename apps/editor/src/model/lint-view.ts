@@ -42,6 +42,7 @@ export const RULE_NAMES: Record<LintRule, string> = {
   "morph-blocked": "Animation stops a morph",
   "flat-turn": "3D turn looks flat",
   "effect-misfit": "Effect can't show here",
+  "draws-nothing": "Drawing shows nothing",
 };
 
 /**

@@ -331,6 +331,127 @@ describe("Phase 2: an agent builds a deck the user watches live", { timeout: 60_
     },
   );
 
+  it.skipIf(!visual)(
+    "measures a label's contrast against the shape under it, not the slide (D127 retest)",
+    async () => {
+      // A light label on a dark chevron over a light slide: readable, so no warning; the same
+      // light label on a light chevron is caught.
+      const step = (id: string, fill: string, label: string) => ({
+        id,
+        width: 320,
+        height: 140,
+        layout: { mode: "absolute" },
+        children: [
+          {
+            id: `${id}-shape`,
+            type: "shape",
+            width: "fill",
+            height: "fill",
+            props: { shape: "chevron", fill },
+          },
+          {
+            id: label,
+            type: "text",
+            positioning: "free",
+            anchor: { x: "center", y: "center" },
+            position: { x: 0, y: 0 },
+            props: { content: "Launch", color: "#ffffff", align: "center" },
+          },
+        ],
+      });
+      const result = await call("upsert_slide", {
+        slide: {
+          id: "steps",
+          background: "#f4f4f4",
+          layout: { mode: "stack", direction: "row", gap: 8, align: "center", justify: "center" },
+          children: [step("dark", "#202040", "on-dark"), step("light", "#fafafa", "on-light")],
+        },
+      });
+      expect(result.text).not.toMatch(/low-contrast · slide steps · on-dark/);
+      expect(result.text).toMatch(/low-contrast · slide steps · on-light/);
+
+      // Round 2: the outline counts, not the box (a label running into a chevron's notch),
+      // and a vector's path paints like a shape.
+      const notch = step("notch", "#202040", "in-notch");
+      const label = notch.children[1] as Record<string, unknown>;
+      // Left-aligned, so "Launch" starts in the notch, over the slide.
+      Object.assign(label, { props: { content: "Launch", color: "#ffffff" } });
+      const plate = (id: string, fill: string, labelId: string) => ({
+        ...step(id, fill, labelId),
+        children: [
+          {
+            id: `${id}-v`,
+            type: "vector",
+            width: "fill",
+            height: "fill",
+            props: { d: "M0 0 H10 V10 H0 Z", fit: "stretch", fill },
+          },
+          step(id, fill, labelId).children[1],
+        ],
+      });
+      const round2 = await call("upsert_slide", {
+        slide: {
+          id: "outlines",
+          background: "#f4f4f4",
+          layout: { mode: "stack", direction: "row", gap: 8, align: "center", justify: "center" },
+          children: [
+            notch,
+            step("centred", "#202040", "in-middle"),
+            plate("dark-v", "#202040", "on-dark-vector"),
+            plate("light-v", "#fafafa", "on-light-vector"),
+          ],
+        },
+      });
+      expect(round2.text).toMatch(/low-contrast · slide outlines · in-notch/);
+      expect(round2.text).not.toMatch(/low-contrast · slide outlines · in-middle/);
+      expect(round2.text).not.toMatch(/low-contrast · slide outlines · on-dark-vector/);
+      expect(round2.text).toMatch(/low-contrast · slide outlines · on-light-vector/);
+
+      // Round 3: a solid drawing placed after text covers it (reported as such, not as
+      // contrast); a faint glow over text is a look, not a cover.
+      const blob = (id: string, fill: string, x: number) => ({
+        id,
+        type: "vector",
+        width: 400,
+        height: 400,
+        positioning: "free",
+        position: { x, y: 0 },
+        props: { d: "M0 0 H10 V10 H0 Z", fill },
+      });
+      const covered = await call("upsert_slide", {
+        slide: {
+          id: "covered",
+          layout: { mode: "absolute" },
+          children: [
+            {
+              id: "hidden-text",
+              type: "text",
+              positioning: "free",
+              position: { x: 100, y: 100 },
+              width: "hug",
+              props: { content: "This sentence is covered" },
+            },
+            {
+              id: "glowing-text",
+              type: "text",
+              positioning: "free",
+              position: { x: 1000, y: 100 },
+              width: "hug",
+              props: { content: "This one has a glow" },
+            },
+            blob("z-blob", "#202040", 150),
+            blob("z-glow", "#ffd70020", 1050),
+          ],
+        },
+      });
+      expect(covered.text).toMatch(
+        /overlap · slide covered · hidden-text, z-blob: "z-blob" is drawn over/,
+      );
+      expect(covered.text).not.toMatch(/slide covered · glowing-text|, glowing-text/);
+      expect(covered.text).not.toMatch(/low-contrast · slide covered · hidden-text/);
+    },
+  );
+
   it.skipIf(!visual)("checks contrast for theme colors at an opacity", async () => {
     // "$color.x/NN" renders as color-mix(), which Chromium reports as color(srgb …): text,
     // fills and gradient stops must all still be measured.

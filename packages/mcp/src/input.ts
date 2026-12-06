@@ -13,6 +13,7 @@
  */
 import {
   AnchorSchema,
+  ColorSchema,
   ComponentNameSchema,
   collectIds,
   componentNotFound,
@@ -23,6 +24,7 @@ import {
   type ElementValidator,
   FrameStyleSchema,
   findComponent,
+  findNode,
   findSlide,
   formatIssues,
   formatPath,
@@ -141,14 +143,16 @@ export const SvgInputSchema = z.strictObject({
     .string()
     .max(MAX_SVG_LENGTH)
     .describe(
-      "An SVG file's text, imported as vector layers (paths, shapes, colors, gradients). Scripts, text, images and links are left out; the result says what. width or height in pixels sizes it, keeping its proportions. currentColor becomes $color.text.",
+      "An SVG file's text, imported as vector layers; the result lists what was left out. Size it with width or height in px. Layers get IDs <id>-1, <id>-2…",
     ),
+  color: ColorSchema.optional().describe('currentColor becomes this. Default "$color.text"'),
   // Placing a drawing needs few fields; the rest can be set with node.update afterwards.
   id: nodeCommon.id,
   name: nodeCommon.name,
   matchKey: nodeCommon.matchKey,
-  width: nodeCommon.width,
-  height: nodeCommon.height,
+  // Pixels only: an import has no content to "hug", and "fill" one way would distort it.
+  width: z.number().positive().max(100_000).optional(),
+  height: z.number().positive().max(100_000).optional(),
   position: nodeCommon.position,
   positioning: nodeCommon.positioning,
 });
@@ -357,7 +361,7 @@ export function normalizeNode(input: NodeInput, ctx: NormalizeContext = {}, at =
 
 /** An `svg` node: the file imported as vector layers, the root's own fields laid over it. */
 function expandSvg(input: SvgInput, ctx: NormalizeContext, at: string): Node {
-  const { svg, id, ...fields } = input;
+  const { svg, id, color, ...fields } = input;
   const size = (v: unknown) => (typeof v === "number" ? v : undefined);
   const width = size(fields.width);
   const height = size(fields.height);
@@ -365,6 +369,7 @@ function expandSvg(input: SvgInput, ctx: NormalizeContext, at: string): Node {
     ...(width !== undefined && { width }),
     ...(height !== undefined && { height }),
     ...(fields.name !== undefined && { name: fields.name }),
+    ...(color !== undefined && { currentColor: color }),
   });
   if (!result.ok) {
     const left = result.leftOut.length ? ` Left out: ${result.leftOut.join("; ")}.` : "";
@@ -378,10 +383,29 @@ function expandSvg(input: SvgInput, ctx: NormalizeContext, at: string): Node {
   if (id !== undefined) {
     ctx.generated?.delete(node.id);
     node.id = id;
+    // Its layers get readable IDs the agent can edit right away: "<id>-1", "<id>-2"…
+    if (node.kind === "frame") {
+      ctx.taken ??= ctx.deck ? collectIds(ctx.deck) : new Set();
+      node.children.forEach((child, k) => {
+        const readable = `${id}-${k + 1}`;
+        if (ctx.taken?.has(readable)) return;
+        ctx.generated?.delete(child.id);
+        child.id = readable;
+        ctx.taken?.add(readable);
+      });
+    }
   }
-  if (result.leftOut.length > 0) {
-    ctx.notes?.push(`SVG at ${at}: left out ${result.leftOut.join("; ")}.`);
+  const notes: string[] = [];
+  if (result.leftOut.length > 0) notes.push(`left out ${result.leftOut.join("; ")}`);
+  if (width === undefined && height === undefined && typeof node.width === "number") {
+    const h = typeof node.height === "number" ? node.height : node.width;
+    if (Math.max(node.width, h) < 64) {
+      notes.push(
+        `imported at its own size, ${node.width}×${h} px: small on a slide. Give "width" to size it (an icon is often 64–160)`,
+      );
+    }
   }
+  if (notes.length > 0) ctx.notes?.push(`SVG at ${at}: ${notes.join("; ")}.`);
   // A size in pixels was the import's; "fill" or "hug" sit on the root as asked.
   const { width: w, height: h, ...rest } = fields;
   return {
@@ -508,6 +532,13 @@ function normalizeSlideContent(
 export function normalizeOp(raw: OpInput, ctx: NormalizeContext = {}, at = "ops[0]"): unknown {
   const input = withFieldText(raw);
   ctx.slideRoots ??= new Map();
+  // A node removed earlier in the batch frees its IDs: re-importing an SVG in its place
+  // gets its readable layer IDs back ("<id>-1"…).
+  if (input.op === "node.remove" && "id" in input && typeof input.id === "string" && ctx.deck) {
+    ctx.taken ??= collectIds(ctx.deck);
+    const removed = findNode(ctx.deck, input.id)?.node;
+    if (removed) for (const { node } of walkNodes(removed)) ctx.taken.delete(node.id);
+  }
   if (input.op === "slide.insert" && "slide" in input) {
     const slide =
       "root" in input.slide
@@ -524,6 +555,12 @@ export function normalizeOp(raw: OpInput, ctx: NormalizeContext = {}, at = "ops[
     };
   }
   if (input.op === "node.move") return { ...input, parentId: parentFrameId(input.parentId, ctx) };
+  // A slide's ID in node.update means its root frame, as for a parent: its layout, padding
+  // and background frame are set this way (slide.update has the slide's own fields).
+  if (input.op === "node.update" && "id" in input && typeof input.id === "string") {
+    const root = parentFrameId(input.id, ctx);
+    if (root !== input.id) return normalizeOp({ ...input, id: root } as OpInput, ctx, at);
+  }
   // An effect by name in a patch, as in an insert: a new effect starts without the old
   // one's settings (they belong to the old effect), as the editor's Effect picker does.
   if (input.op === "animation.update" && typeof input.set.effect === "string") {

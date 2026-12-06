@@ -266,6 +266,22 @@ export class SlideRenderer {
     await doc.fonts?.ready;
     const images = [...this.#stage.querySelectorAll("img")];
     await Promise.all(images.map((img) => (img.complete ? null : img.decode().catch(() => {}))));
+    // Elements that draw from their box size (line, vector: ResizeObserver) draw after the
+    // next frame's layout, which runs after that frame's rAF callbacks: two frames make sure
+    // they've drawn before anything is measured. A hidden tab may not run frames, so a short
+    // timeout stands in.
+    const win = doc.defaultView;
+    if (win?.requestAnimationFrame) {
+      await new Promise<void>((done) => {
+        const timer = win.setTimeout(done, 100);
+        win.requestAnimationFrame(() =>
+          win.requestAnimationFrame(() => {
+            win.clearTimeout(timer);
+            done();
+          }),
+        );
+      });
+    }
   }
 
   /**

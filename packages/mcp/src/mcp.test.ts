@@ -1865,6 +1865,8 @@ describe("SVG import (D127 §4)", () => {
       "$color.text",
     ]);
     expect(JSON.stringify(logo)).not.toMatch(/alert|script|ACME/);
+    // Its layers get IDs the agent can node.update right away (retest).
+    expect(parts.map((p) => p.id)).toEqual(["logo-1", "logo-2"]);
 
     // In apply_ops too, wherever a node goes; one shape is one vector.
     const root = (await deck()).slides[0]?.root.id;
@@ -1885,6 +1887,89 @@ describe("SVG import (D127 §4)", () => {
     expect(icon.isError).toBe(false);
     const check = (await deck()).slides[0]?.root.children[1];
     expect(check).toMatchObject({ id: "check", type: "vector", width: 48, height: 48 });
+  });
+
+  it("colors currentColor as asked, notes a tiny import, and hints the svg node's fields (retest)", async () => {
+    await connect();
+    await call("create_deck", { title: "Icons" });
+    const icon = '<svg viewBox="0 0 24 24"><path d="M2 2 H22 V22 Z" fill="currentColor"/></svg>';
+    const r = await call("upsert_slide", {
+      slide: { id: "s1", children: [{ id: "tri", svg: icon, color: "$color.accent" }] },
+    });
+    expect(r.isError).toBe(false);
+    expect(r.text).toMatch(/imported at its own size, 24×24 px: small on a slide/);
+    const tri = (await deck()).slides[0]?.root.children[0];
+    expect(tri).toMatchObject({ type: "vector", props: { fill: "$color.accent" } });
+
+    const wrong = await call("upsert_slide", {
+      slide: { id: "s2", children: [{ svg: icon, props: { fill: "#fff" } }] },
+    });
+    expect(wrong.isError).toBe(true);
+    expect(wrong.text).toMatch(/takes width or height, color/);
+    expect(wrong.text).not.toMatch(/Nodes are/);
+
+    // Round 2: a "type" on an svg node, a line sized 0, and resizing an imported drawing.
+    const typed = await call("upsert_slide", {
+      slide: { id: "s3", children: [{ type: "vector", svg: icon }] },
+    });
+    expect(typed.text).toMatch(/has no "type"/);
+    const flat = await call("upsert_slide", {
+      slide: { id: "s4", children: [{ type: "line", width: 400, height: 0, props: {} }] },
+    });
+    expect(flat.text).toMatch(/a horizontal one still needs a little height/);
+    const two =
+      '<svg viewBox="0 0 20 10"><rect width="10" height="10" fill="#f00"/><rect x="10" width="10" height="10" fill="#00f"/></svg>';
+    await call("upsert_slide", {
+      slide: { id: "s5", children: [{ id: "flag", svg: two, width: 200 }] },
+    });
+    const resized = await call("apply_ops", {
+      label: "Bigger",
+      ops: [{ op: "node.update", id: "flag", set: { width: 400, height: 200 } }],
+    });
+    expect(resized.text).toMatch(/resized "flag" as asked, but .* don't scale with the frame/);
+
+    // Re-imported in its place in one batch, it gets its readable layer IDs back.
+    const root = (await deck()).slides.find((x) => x.id === "s5")?.root.id;
+    const again = await call("apply_ops", {
+      label: "Re-import",
+      ops: [
+        { op: "node.remove", id: "flag" },
+        { op: "node.insert", parentId: root, node: { id: "flag", svg: two, width: 400 } },
+      ],
+    });
+    expect(again.isError).toBe(false);
+    const flag = (await deck()).slides.find((x) => x.id === "s5")?.root.children[0];
+    expect(flag?.kind === "frame" && flag.children.map((c) => c.id)).toEqual(["flag-1", "flag-2"]);
+
+    // A frame has no props: the error points at its layers.
+    const props = await call("apply_ops", {
+      label: "Recolor",
+      ops: [{ op: "node.update", id: "flag", set: { props: { fill: "#000" } } }],
+    });
+    expect(props.isError).toBe(true);
+    expect(props.text).toMatch(/"flag" is a frame: frames have no props/);
+    expect(props.text).toMatch(/node\.update its layers, like "flag-1"/);
+
+    // Round 4: an svg node is sized in pixels; a slide's layout is its root frame's.
+    const hug = await call("upsert_slide", {
+      slide: { id: "s6", children: [{ svg: icon, width: "hug" }] },
+    });
+    expect(hug.isError).toBe(true);
+    const centred = await call("apply_ops", {
+      label: "Center",
+      ops: [{ op: "node.update", id: "s5", set: { layout: { mode: "stack", justify: "center" } } }],
+    });
+    expect(centred.isError).toBe(false);
+    expect((await deck()).slides.find((x) => x.id === "s5")?.root.layout).toMatchObject({
+      justify: "center",
+    });
+    const wrongPlace = await call("apply_ops", {
+      label: "Center",
+      ops: [{ op: "slide.update", id: "s5", set: { layout: { mode: "stack" } } }],
+    });
+    expect(wrongPlace.text).toMatch(
+      /A slide's layout belongs to its root frame: \{ "op": "node\.update", "id": "nd_/,
+    );
   });
 
   it("refuses a hostile or unreadable SVG with a fix, pointing at it", async () => {

@@ -38,6 +38,7 @@ import type { MotionLevel, Time } from "./schema/motion.js";
 import { type ElementNode, type FrameNode, isFreeLayer, type Node } from "./schema/node.js";
 import { toPlainText } from "./schema/rich-text.js";
 import { morphPartners } from "./transition.js";
+import { walkNodes } from "./tree.js";
 import { isGraphic } from "./vector/graphics.js";
 
 type StaggerFrom = NonNullable<NonNullable<Animation["stagger"]>["from"]>;
@@ -111,6 +112,7 @@ const LARGE = new Set(["display", "h1", "h2", "h3", "lead"]);
  */
 const FIGURE = /^[^\p{L}\d]{0,3}[\d.,]+\s?[\p{L}%×x+°]{0,12}$/u;
 const YEAR_HEADING = /^(?:19|20)\d\d\s+\p{L}/u;
+const STEP_NUMBER = /^\s*\d[.)]?\s*$/;
 
 const textStyle = (node: ElementNode): string | undefined => {
   const style = node.props.style;
@@ -152,12 +154,15 @@ export function choreographyUnits(slide: Slide, stage: Deck["stage"]): Choreogra
     if (isBackdrop(node, parent, stage)) return "backdrop";
     // A shape or a drawing big enough to look at is the slide's visual (a planet, a logo);
     // small ones (dots, rules, badges, icons) decorate, and so do lines and arrows.
+    // A faint one (a glow, a watermark) is atmosphere, not the thing to look at.
     if (node.type === "line") return "accent";
-    if (isGraphic(node)) return sized(node, HERO_SHAPE) ? "visual" : "accent";
+    if (isGraphic(node)) return sized(node, HERO_SHAPE) && !faint(node) ? "visual" : "accent";
     if (node.type !== "text") return "visual";
     const style = textStyle(node) ?? "body";
     const text = textOf(node);
-    if (LARGE.has(style) && text.length <= 16 && FIGURE.test(text) && !YEAR_HEADING.test(text)) {
+    // A lone digit is a step's number ("1" in a circle), not a figure to count up to.
+    const figure = FIGURE.test(text) && !YEAR_HEADING.test(text) && !STEP_NUMBER.test(text);
+    if (LARGE.has(style) && text.length <= 16 && figure) {
       return "number";
     }
     if (!titled && (HEADINGS.has(style) || style === "h2")) {
@@ -193,7 +198,13 @@ export function choreographyUnits(slide: Slide, stage: Deck["stage"]): Choreogra
     }
     // A drawing: a free-form frame of shapes (labels allowed). One visual, built in parts.
     if (isDrawing(node, shown)) {
-      units.push({ node, role: "visual", items: shown, drawing: true });
+      units.push({ node, role: "visual", items: [...flowOrder(node, shown)], drawing: true });
+      return;
+    }
+    // A badge: shapes with their label on them (a star with "22%", a numbered circle, a
+    // chevron step). One unit, so the label never drifts off its shape.
+    if (isBadge(node, shown)) {
+      units.push({ node, role: roleInside(node) });
       return;
     }
     // A stack or grid of alike children reads as a list: bullets, a row of stats, cards.
@@ -215,7 +226,7 @@ export function choreographyUnits(slide: Slide, stage: Deck["stage"]): Choreogra
       units.push({ node, role: roleInside(node) });
       return;
     }
-    for (const child of shown) visit(child, node);
+    for (const child of flowOrder(node, shown)) visit(child, node);
   };
 
   for (const child of slide.root.children) visit(child, slide.root);
@@ -229,6 +240,14 @@ const sized = (node: Node, min: number) =>
   typeof node.width === "number" &&
   typeof node.height === "number" &&
   Math.min(node.width, node.height) >= min;
+
+/** Drawn at under half strength: the layer's opacity, or its fill's ("$color.primary/30"). */
+function faint(node: ElementNode): boolean {
+  if ((node.opacity ?? 1) < 0.5) return true;
+  const fill = node.props.fill;
+  const alpha = typeof fill === "string" ? /\/(\d+)$/.exec(fill) : null;
+  return alpha !== null && Number(alpha[1]) < 50;
+}
 
 /** Small text styles that label rather than say: kickers, captions on drawings. */
 const LABELS = new Set(["caption", "small", "overline", "label", "eyebrow"]);
@@ -245,6 +264,46 @@ function isDrawing(frame: FrameNode, shown: readonly Node[]): boolean {
     else if (child.type !== "text" || !LABELS.has(textStyle(child) ?? "body")) return false;
   }
   return shapes >= 2;
+}
+
+/** Columns this close (stage pixels, by their middles) read as one. */
+const FLOW_COLUMN = 40;
+
+/**
+ * A free-form canvas's layers in the order a diagram reads: left to right by their middles,
+ * then top to bottom, so a box, its label and the arrow after it come in together rather
+ * than every box, then every arrow, then every label (layer order is paint order, not flow).
+ * Other frames keep their order: a stack already reads in it.
+ */
+function flowOrder(frame: FrameNode, shown: readonly Node[]): readonly Node[] {
+  if (frame.layout.mode !== "absolute") return shown;
+  const middle = (n: Node) =>
+    (n.position?.x ?? 0) + (typeof n.width === "number" ? n.width / 2 : 0);
+  const column = (n: Node) => Math.round(middle(n) / FLOW_COLUMN);
+  return [...shown].sort(
+    (a, b) => column(a) - column(b) || (a.position?.y ?? 0) - (b.position?.y ?? 0),
+  );
+}
+
+/**
+ * A badge: a label on its shape (a star with "22%" and a caption, a numbered circle, a
+ * chevron step). At most two shapes and three texts, and no lines: more, or a connector,
+ * makes it a diagram, which builds in parts.
+ */
+function isBadge(frame: FrameNode, shown: readonly Node[]): boolean {
+  const free = frame.layout.mode === "absolute" || shown.every((c) => isFreeLayer(c, frame.layout));
+  if (!free) return false;
+  const graphics = shown.filter(isGraphic);
+  const texts = shown.filter((c) => c.kind === "element" && c.type === "text").length;
+  const lines = graphics.some((g) => g.kind === "element" && g.type === "line");
+  return (
+    !lines &&
+    graphics.length > 0 &&
+    graphics.length <= 2 &&
+    texts > 0 &&
+    texts <= 3 &&
+    graphics.length + texts === shown.length
+  );
 }
 
 /**
@@ -419,9 +478,22 @@ export function choreograph(
           slide,
         )
       : { arriving: new Set<string>(), leaving: new Set<string>() };
-  const holds = (unit: ChoreographyUnit, ids: ReadonlySet<string>) =>
-    ids.has(unit.node.id) || [...ids].some((id) => contains(unit.node, id));
-  const morphed = units.filter((u) => holds(u, partners.arriving));
+  // A unit holds a partner when it is one, has one inside, or sits inside one (a frame
+  // keyed for morph carries its children with it).
+  const carried = (ids: ReadonlySet<string>) => {
+    const inside = new Set<string>();
+    for (const { node } of walkNodes(slide.root)) {
+      if (!ids.has(node.id)) continue;
+      for (const { node: inner } of walkNodes(node)) if (inner !== node) inside.add(inner.id);
+    }
+    return inside;
+  };
+  const carriedBy = { arriving: carried(partners.arriving), leaving: carried(partners.leaving) };
+  const holds = (unit: ChoreographyUnit, side: "arriving" | "leaving") =>
+    partners[side].has(unit.node.id) ||
+    [...partners[side]].some((id) => contains(unit.node, id)) ||
+    carriedBy[side].has(unit.node.id);
+  const morphed = units.filter((u) => holds(u, "arriving"));
   if (morphed.length > 0) {
     notes.push(
       `${morphed.map((u) => `"${u.node.id}"`).join(", ")} ${morphed.length === 1 ? "comes" : "come"} in by the morph from the slide before, so ${morphed.length === 1 ? "it gets" : "they get"} no entrance.`,
@@ -453,10 +525,39 @@ export function choreograph(
 
   const cap = scale.effectsPerLayer ?? Number.POSITIVE_INFINITY;
   // What keeps moving: the slide's visual (key), what carries the slide (content), or all.
-  // Reading text never drifts below absurd, and nothing a morph carries on loops.
-  const hero = units.find((u) => u.role === "visual" && !holds(u, partners.leaving));
+  // Reading text never drifts below absurd, and nothing a morph carries on loops. The hero
+  // is one thing to look at (a drawing counts): a whole row of steps floating forever reads
+  // as a glitch, so a list is never it.
+  // The hero is the biggest visual (a small icon listed first isn't it), never a part of a
+  // connected diagram: lines in its frame point at it, and would detach as it drifted.
+  const size = (n: Node) =>
+    (typeof n.width === "number" ? n.width : 0) * (typeof n.height === "number" ? n.height : 0);
+  const connected = (u: ChoreographyUnit) => {
+    // Up the frames it's placed freely in: a canvas with a line on it is a diagram.
+    let node: Node = u.node;
+    for (let frame = parentOf(slide.root, node.id); frame; frame = parentOf(slide.root, node.id)) {
+      // In a stack a line is a divider; on a free-form canvas it's a connector.
+      if (!isFreeLayer(node, frame.layout)) return false;
+      const self = node;
+      if (frame.children.some((c) => c !== self && c.kind === "element" && c.type === "line")) {
+        return true;
+      }
+      if (frame === slide.root) return false;
+      node = frame;
+    }
+    return false;
+  };
+  const hero = units
+    .filter(
+      (u) =>
+        u.role === "visual" && (!u.items || u.drawing) && !holds(u, "leaving") && !connected(u),
+    )
+    .reduce<ChoreographyUnit | undefined>(
+      (best, u) => (!best || size(u.node) > size(best.node) ? u : best),
+      undefined,
+    );
   const keepsMoving = (unit: ChoreographyUnit) =>
-    !holds(unit, partners.leaving) &&
+    !holds(unit, "leaving") &&
     (scale.ambient === "all" ||
       (scale.ambient === "content" && AMBIENT_CONTENT.has(unit.role)) ||
       (scale.ambient === "key" && unit === hero));
@@ -619,6 +720,9 @@ export function choreograph(
 
 /** The entrance a unit plays at a level: a card or list can't count up, its items can. */
 function entranceFor(unit: ChoreographyUnit, level: MotionLevel): Move {
+  // Lines and arrows fade in: growing from their middle, or popping, reads as a glitch.
+  const lines = unit.items ?? [unit.node];
+  if (lines.every((i) => i.kind === "element" && i.type === "line")) return { effect: "fade-in" };
   const move = ENTRANCES[level][unit.role];
   if (move.effect !== "count-up") return move;
   const texts = unit.items

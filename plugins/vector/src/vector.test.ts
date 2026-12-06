@@ -61,6 +61,16 @@ describe("vector element (D127)", () => {
     expect(g.outline).toBe("M8 24L18 34L40 12");
   });
 
+  it("scales its stroke with the drawing, like SVG; a flat path runs the box's length (retest)", () => {
+    // A 24-unit icon at 96 px: 4 px per unit, so stroke 2 draws 8 px.
+    expect(vectorGeometry(segments("M4 12 L20 12"), 96, 96, { viewBox: icon }).strokeScale).toBe(4);
+    const stretched = vectorGeometry(segments("M0 0 H10 V10 Z"), 40, 10, { fit: "stretch" });
+    expect(stretched.strokeScale).toBe(2); // the mean of 4× and 1×
+    // A horizontal path with no viewBox fills a wide box end to end, through its middle.
+    const flat = vectorGeometry(segments("M0 10 L50 10 L100 10"), 400, 100, {});
+    expect(flat.outline).toBe("M0 50L200 50L400 50");
+  });
+
   it("parses each path once while it doesn't change", () => {
     const parse = pathParser();
     const a = parse("M0 0 L1 1");
@@ -80,6 +90,7 @@ describe("vector element (D127)", () => {
     expect(paint?.style.clipPath).toContain("M0 0L200 0");
     const path = container.querySelector("path");
     expect(path?.getAttribute("d")).toMatch(/^M0 0L200 0/);
+    expect(path?.getAttribute("stroke-width")).toBe("40"); // 2 units × 20 px per unit
     expect(path?.getAttribute("stroke-linejoin")).toBe("round");
 
     // Outline only: no painted box; no stroke: no SVG.

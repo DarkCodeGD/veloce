@@ -36,7 +36,8 @@ import type { Theme } from "./schema/theme.js";
 import { suggest } from "./suggest.js";
 import { parseColorToken, parseTokenRef, resolveToken } from "./tokens.js";
 import { morphPartners, transitionInto } from "./transition.js";
-import { isGraphic } from "./vector/graphics.js";
+import { containsNode } from "./tree.js";
+import { emptyGraphic, isGraphic } from "./vector/graphics.js";
 
 export type LintSeverity = "error" | "warning" | "info";
 
@@ -69,6 +70,8 @@ export const LINT_RULES = {
     "A layer a morph would glide has its own entrance (or a loop as the slide leaves), so it fades instead of gliding.",
   "flat-turn":
     "An animation turns a layer in 3D (a flip, rotateX/rotateY), but its frame has no `perspective`, so it draws as a flat squash.",
+  "draws-nothing":
+    "A shape, line or vector draws nothing: its box has no width or height, its fill is transparent with no stroke, its path has no area, its opacity is 0 with nothing animating it, or its two ends are the same point.",
   "effect-misfit":
     "An effect plays on a layer it can't show on well (an installed effect says why: count-up on text with no number).",
 } as const;
@@ -275,6 +278,23 @@ function structuralRules(slide: Slide): LintIssue[] {
         });
       }
     }
+    const empty =
+      emptyGraphic(node) ??
+      (isGraphic(node) && node.opacity === 0
+        ? {
+            why: "its opacity is 0, and animations multiply a layer's opacity (a fade-in fades up to 0), so it never shows",
+            fix: 'Set "opacity" above 0 (1 is fully shown); to have it appear, give it an entrance (fade-in) instead.',
+          }
+        : null);
+    if (empty) {
+      issue({
+        rule: "draws-nothing",
+        severity: "warning",
+        nodeIds: [node.id],
+        message: `${describe(node)} draws nothing: ${empty.why}.`,
+        fix: empty.fix,
+      });
+    }
     const alt = node.props.alt;
     if (typeof alt === "string") {
       if (alt.trim() === "") {
@@ -378,14 +398,22 @@ function motionRules(deck: Deck, slide: Slide, hooks: MotionLintHooks): LintIssu
       });
     }
     for (const id of leaving) {
-      const loops = animations.some((a) => a.target === id && a.repeat === "forever");
+      // A loop on the partner or on anything inside it (a keyed frame carries its children).
+      const partner = nodes.get(id);
+      const loop = animations.find(
+        (a) =>
+          a.repeat === "forever" &&
+          (a.target === id || (partner !== undefined && containsNode(partner, a.target))),
+      );
+      const loops = loop !== undefined;
+      const who = loop && loop.target !== id ? `"${loop.target}" inside "${id}"` : `"${id}"`;
       if (!loops && !moved(atEnd, id)) continue;
       issues.push({
         rule: "morph-blocked",
         severity: "warning",
         slideId: slide.id,
         nodeIds: [id],
-        message: `"${id}" ${loops ? "loops" : "has moved away"} as slide "${slide.id}" ends, so the morph to the next slide doesn't glide it.`,
+        message: `${loops ? `${who} loops` : `"${id}" has moved away`} as slide "${slide.id}" ends, so the morph to the next slide doesn't glide it.`,
         fix: `Remove its ${loops ? "loop" : "exit"} (a morph needs it at rest at the cut), or remove its matchKey.`,
       });
     }
@@ -711,7 +739,24 @@ function visualRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[]
   );
   for (const { node, ancestors, m: nm } of drawn) {
     const b = nm.bounds;
-    if (b.width <= 0 && b.height <= 0) continue;
+    if (b.width <= 0 || b.height <= 0) {
+      // No area: not "outside the slide", just nothing to see (a line laid out 0 px tall).
+      if (isGraphic(node)) {
+        const flat =
+          b.width <= 0 && b.height <= 0 ? "wide or tall" : b.height <= 0 ? "tall" : "wide";
+        issue({
+          rule: "draws-nothing",
+          severity: "warning",
+          nodeIds: [node.id],
+          message: `${describe(node)} is 0 px ${flat}, so it draws nothing.`,
+          fix:
+            node.kind === "element" && node.type === "line"
+              ? 'Give it a size both ways: a line runs through its box (from and to are fractions of it), so a horizontal one needs a little height, like 24 ("hug" gives it none).'
+              : `Give it a ${flat === "tall" ? "height" : flat === "wide" ? "width" : "width and height"} in pixels or "fill" ("hug" gives a drawing no size: it has no content to hug).`,
+        });
+      }
+      continue;
+    }
     if (ancestors.some((id) => offCanvas.has(id))) continue;
     const before = issues.length;
     const inside = intersectionArea(b, stage);
@@ -736,6 +781,27 @@ function visualRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[]
         message: `${describe(node)} sticks out of the slide (bounds ${fmtRect(b)}, slide ${stage.width}×${stage.height}).`,
         fix: "Move or shrink it so it stays inside the slide, or put it in an auto-layout frame.",
       });
+    } else if (node.kind === "element" && node.type === "line") {
+      // A line's ends are fractions of its box, and may lie outside it: check where it draws.
+      const end = (p: unknown, fallback: { x: number; y: number }) => {
+        const q = (p ?? fallback) as { x?: unknown; y?: unknown };
+        const fx = typeof q.x === "number" ? q.x : fallback.x;
+        const fy = typeof q.y === "number" ? q.y : fallback.y;
+        return { x: b.x + fx * b.width, y: b.y + fy * b.height };
+      };
+      const ends = [end(node.props.from, { x: 0, y: 0.5 }), end(node.props.to, { x: 1, y: 0.5 })];
+      const out = ends.find(
+        (e) => e.x < -tol || e.y < -tol || e.x > stage.width + tol || e.y > stage.height + tol,
+      );
+      if (out) {
+        issue({
+          rule: "off-canvas",
+          severity: "warning",
+          nodeIds: [node.id],
+          message: `${describe(node)} runs off the slide: an end is drawn at ${Math.round(out.x)},${Math.round(out.y)} (slide ${stage.width}×${stage.height}).`,
+          fix: '"from" and "to" are fractions of the line\'s box (0–1 stays inside it): bring them back between 0 and 1, and size the box to where the line should run.',
+        });
+      }
     }
     if (issues.length > before) offCanvas.add(node.id);
   }
@@ -767,6 +833,18 @@ function visualRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[]
 
   for (const { node, m: nm } of elements) {
     if (!nm.text?.length) continue;
+    // Drawn over by another layer: that's the problem to report, not the contrast under it.
+    const cover = nm.text.find((t) => t.coveredBy)?.coveredBy;
+    if (cover) {
+      issue({
+        rule: "overlap",
+        severity: "warning",
+        nodeIds: [node.id, cover],
+        message: `"${cover}" is drawn over ${describe(node)}, hiding part of it.`,
+        fix: `Move one of them, or put "${cover}" before the text in its frame so it's drawn behind it (layer order decides what's in front).`,
+      });
+      continue;
+    }
     let worst: { ratio: number; needed: number; gradient: boolean } | null = null;
     let smallest = Number.POSITIVE_INFINITY;
     for (const sample of nm.text) {

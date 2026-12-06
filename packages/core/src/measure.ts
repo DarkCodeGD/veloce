@@ -22,6 +22,11 @@ export interface TextSample {
   background: string | null;
   /** The background includes a gradient (lint's fix hint then talks about the gradient). */
   gradient?: boolean;
+  /**
+   * A layer drawn over part of the text, hiding it (a big shape or vector placed after it):
+   * its node ID. Its contrast against what's behind it then doesn't matter.
+   */
+  coveredBy?: string;
   /** Font size in stage pixels. */
   fontSize: number;
   fontWeight: number;

@@ -512,6 +512,93 @@ describe("lint: visual rules (with measurements)", () => {
     expect(overlaps).toEqual(["name+photo"]); // the image still counts
   });
 
+  it("says when a graphic draws nothing, and doesn't call a flat line off the slide (D127)", () => {
+    const drawings = createDeck({
+      title: "t",
+      slides: [
+        createSlide({
+          id: "s",
+          rootId: "root",
+          children: [
+            element("vector", { d: "M 5 5" }, { id: "dot" }),
+            element("vector", { d: "M0 10 L100 10" }, { id: "rule" }),
+            element("vector", { d: "M0 0 H9 V9 Z", fill: "transparent" }, { id: "ghost" }),
+            element(
+              "vector",
+              { d: "M0 10 L100 10", stroke: { color: "#fff", width: 2 } },
+              { id: "ok" },
+            ),
+            element("line", { from: { x: 0.5, y: 0.5 }, to: { x: 0.5, y: 0.5 } }, { id: "stub" }),
+            element("line", {}, { id: "flat" }),
+            element("line", {}, { id: "hugged" }),
+            element("shape", { shape: "star", fill: "$color.primary/0" }, { id: "clear" }),
+            element(
+              "shape",
+              { shape: "rect", fill: "transparent", stroke: { color: "#000", width: 2 } },
+              { id: "frame-only" },
+            ),
+            element("vector", { d: "M0 0 H9 V9 Z" }, { id: "hidden", opacity: 0 }),
+            element("vector", { d: "M0 0 H9 V9 Z" }, { id: "faded-in", opacity: 0 }),
+            element("line", { color: "$color.text/0" }, { id: "clear-line" }),
+            element("shape", { shape: "star", innerRadius: 0 }, { id: "no-star" }),
+            element("vector", { d: "M3 3 L20 20", fill: "$color.primary" }, { id: "diagonal" }),
+            element(
+              "vector",
+              { d: "M0 0 H9 V9 Z", fill: "transparent", stroke: { color: "#fff/0", width: 2 } },
+              { id: "ghost-stroke" },
+            ),
+            element("vector", { d: "M0 0 C 10 0 10 10 0 10" }, { id: "curve" }),
+            element("vector", { d: "M0 0 A5 5 0 0 1 10 0" }, { id: "arc" }),
+            element("line", { from: { x: 2, y: -5 }, to: { x: 1, y: 0.5 } }, { id: "far-line" }),
+          ],
+          animations: [
+            {
+              id: "an1",
+              target: "faded-in",
+              trigger: "onClick",
+              tracks: {
+                opacity: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            },
+          ],
+        }),
+      ],
+    });
+    const m = measured("s", {
+      flat: box(96, 96, 1728, 0),
+      hugged: box(96, 300, 0, 0),
+      "far-line": box(96, 400, 400, 100),
+    });
+    const issues = lintDeck(drawings, { measurements: new Map([["s", m]]) });
+    const nothing = issues.filter((i) => i.rule === "draws-nothing");
+    expect(nothing.map((i) => i.nodeIds[0])).toEqual([
+      "dot",
+      "rule",
+      "ghost",
+      "stub",
+      "clear",
+      "hidden",
+      "faded-in",
+      "clear-line",
+      "no-star",
+      "diagonal",
+      "ghost-stroke",
+      "flat",
+      "hugged",
+    ]);
+    expect(nothing.find((i) => i.nodeIds[0] === "ghost-stroke")?.message).toMatch(
+      /its stroke is invisible/,
+    );
+    // A line whose end is drawn above the slide, though its box is on it.
+    const far = issues.find((i) => i.rule === "off-canvas");
+    expect(far).toMatchObject({ nodeIds: ["far-line"] });
+    expect(far?.message).toMatch(/runs off the slide: an end is drawn at 896,-100/);
+    expect(nothing.find((i) => i.nodeIds[0] === "flat")?.message).toMatch(/0 px tall/);
+  });
+
   it("uses the large-text threshold (3:1) for big text", () => {
     const sample = { color: "rgb(130, 130, 130)", background: "#ffffff", fontWeight: 400 };
     const lint = (fontSize: number) =>

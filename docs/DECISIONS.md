@@ -3867,3 +3867,102 @@ Amends D124's single `vector` element: one roadmap item, three element kinds.
    - **`vector` isn't in the Add menu on its own.** An empty path isn't a useful insert
      without a pen tool (parked after 1.0). People get vectors by pasting SVG; agents
      write `d` or import an SVG.
+8. **After the first real-agent retest** (an 8-slide deck built with only the MCP tools):
+   - **A vector's stroke width is in its path's units, as in SVG** (supersedes "stroke in
+     pixels" above; the stroke is still centered). Drawn at `width × √(scaleX·scaleY)` px.
+     **Why:** in pixels, a 24-unit outline icon at 96 px drew hairlines and the agent had
+     to work out `8 = 2 × 96 / 24` for every icon; an SVG's `stroke-width` means path
+     units everywhere else, and import can then keep it exactly at any size. Decks made
+     before this (days old, alpha) draw vector strokes thicker; no migration.
+   - **A flat path with no viewBox runs the box's length** (a horizontal one gets the box's
+     proportions as its viewBox) instead of being fitted into a square and drawn ~100 px.
+   - **Contrast lint measures text against the layers painted under it**, not only its
+     frames' fills: earlier siblings whose paint covers the text's middle (a chevron under
+     a free label). The chevron's middle is what counts, so a label on an outline shape is
+     measured against the shape. **Why:** text on shapes got a false 1.00:1 against the
+     slide, and agents learned to ignore the rule.
+   - **New lint `draws-nothing`**: a line whose ends meet, a vector with no stroke whose
+     fill is transparent or whose path has no area, and a graphic laid out 0 px one way
+     (a `hug` line). That last one used to be called "entirely outside the slide".
+   - **SVG nodes:** `color` sets what `currentColor` becomes; an `id` names the layers
+     `<id>-1`, `<id>-2`… so the agent can restyle them with `node.update` right away;
+     `hsl()` and `$color.*` tokens written in the SVG are read; importing with no size at
+     under 64 px says so. Wrong fields on an svg node get a hint naming its fields.
+   - **Choreography:** a faint graphic (opacity or fill alpha under 50%) is an accent, not
+     the hero; the hero that loops below `intense` is one thing (a layer or a drawing),
+     never a list (a row of step cards floated forever); lines fade in (scale-in grew them
+     from their middle) until a draw-on effect exists.
+   - **Errors:** an unknown shape kind names the right one (`hexagon` → polygon with
+     `sides: 6`, `line` → the line element, anything else → a vector); a number too big
+     for a double says so instead of "found 1 where a number should be".
+   - **Not changed, documented:** a frame from an SVG import doesn't scale its layers when
+     resized (re-import at the new size); morph pairs across types and cross-fades (by
+     design); props of another shape kind stay on a shape after its kind changes, so
+     switching back keeps them (an editor convenience).
+9. **After the second retest** (a 7-slide deck, "nearly ready": lint missed real defects):
+   - **Contrast samples points along each line of text** (five per line, the first four
+     lines) and tests each against the real outline under it: `clip-path: polygon()` and
+     `path()` with `Path2D.isPointInPath`, a 50% radius as an ellipse. **Why:** a label
+     running into a chevron's notch or off a star's point read as fine because only its
+     middle was tested, against the shape's box. Several background layers
+     (`linear-gradient(c, c), none`, how a slide's own background renders) are read; that
+     used to make any text reaching the slide unmeasurable.
+   - **The renderer waits two frames before measuring** (`ready()`, with a 100 ms fallback
+     for hidden tabs). **Why:** `line` and `vector` draw from a ResizeObserver, which
+     delivers after the next frame's layout (after its rAF callbacks), so lint measured
+     them undrawn: text on a vector was never checked.
+   - **`draws-nothing` grew:** a 0×0 graphic (`hug` both ways), a shape or vector whose
+     fill is transparent or at `/0` with no stroke, and a graphic at opacity 0 that no
+     animation brings in.
+   - **Choreography:** a free frame of graphics and their text (a badge, a numbered circle,
+     a chevron step) is one unit, so a loop moves the label with its shape; a lone digit
+     is a step number, not a count-up; layers inside a frame that morphs away don't loop,
+     and `morph-blocked` sees a loop inside a keyed frame and names the layer.
+   - **MCP:** resizing a frame of stretched vectors (an imported SVG) returns a note that
+     its layers don't scale and to re-import; an svg node with a `type` and a size of 0 get
+     their own hints.
+10. **After the third retest** ("not clean, but close"):
+    - **Text drawn over is an `overlap`, not a contrast issue:** measurement also looks
+      above the text (later siblings, clip-aware) and reports a solid layer (half opacity
+      or more) hiding part of it. Graphics still don't count for overlap otherwise.
+    - **A line's drawn ends are checked against the slide** (`off-canvas`), since `from` /
+      `to` may lie outside its box; a line with a `/0` color draws nothing.
+    - **An invalid SVG paint is ignored, as SVG does** (supersedes "drawn black"): fill
+      falls back to the inherited one, stroke to none. A `url()` that isn't a `#gradient`
+      link is reported.
+    - **The looping hero is the biggest visual**, not the first, and never part of a
+      connected diagram (a free-form canvas, at any level up, with a line on it): arrows
+      would detach as it drifted.
+    - **MCP:** removing a node frees its IDs for the rest of the batch, so a re-import in
+      place keeps `<id>-1`…; the resize note says the resize was applied and gives the
+      re-import recipe; `node.update` with `props` on a frame says frames have no props and
+      names its first layer.
+    - **Decided (maintainer, 2026-11-27): Figma-style constraints**, so an imported drawing
+      scales with its frame. Free children get an optional `constraints: { x, y }` (each
+      `start` default, `end`, `center`, `stretch`, `scale`), applied when an op resizes
+      their frame: `node.update` of a frame's size re-places them in the same transaction
+      (one undo step, the same for people and agents), as Figma does; layout stays plain
+      pixels. Import gives its layers `scale`. A v3 addition (no migration). **Why not
+      layers sharing the SVG's viewBox:** every layer's box would be the whole frame in
+      the editor. **Why not scaling at layout time:** it needs a stored reference size on
+      every frame for the rare frame whose size the layout changes. Its own entry once
+      built. Line draw-on stays parked with trim paths.
+11. **After the fourth retest** ("close, not clean"; no false positives):
+    - **SVG import reads all 148 CSS named colors** (`css-colors.ts`); valid CSS it doesn't
+      read (`oklch()`, `color-mix()`, `var()`) says so, instead of "as SVG does".
+    - **An svg node's size is pixels only:** `"hug"` gave a 0 px import with a note saying
+      the opposite.
+    - **`draws-nothing`** also catches a star with `innerRadius: 0`, a filled path that
+      encloses no area though its bounds do (a diagonal line: shoelace area per subpath,
+      curve handles included, any real arc counts), a transparent stroke (said as such),
+      and opacity 0 whatever animates it: motion multiplies the layer's opacity, so even a
+      fade-in fades up to 0. Line width is 0.5–200, as documented.
+    - **A slide's ID in `node.update` means its root frame** (as in `node.insert`'s
+      `parentId`), and `slide.update` with `layout`, `padding`, `style` or `perspective`
+      says they belong to the root frame (MCP still forwards `perspective`, D126).
+    - **Choreography reads a free-form canvas in flow order** (left to right by middles in
+      40 px columns, then top to bottom) instead of paint order, so a box, its label and
+      the next arrow build together; a badge is at most two shapes and three texts with no
+      line (a diagram had been read as one badge).
+    - **Not changed:** a row of steps and a row of captions under it still build as two
+      lists (pairing parallel rows is a later choreography change).

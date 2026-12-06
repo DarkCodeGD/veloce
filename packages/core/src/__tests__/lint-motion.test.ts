@@ -3,7 +3,7 @@
  * agents testing the animation tools. Each rule names the layer and the fix.
  */
 import { describe, expect, it } from "vitest";
-import { createDeck, createSlide, element } from "../builders.js";
+import { createDeck, createSlide, element, frame } from "../builders.js";
 import type { EffectResolver } from "../evaluate.js";
 import { type LintIssue, lintDeck } from "../lint.js";
 import type { Animation } from "../schema/animation.js";
@@ -171,6 +171,35 @@ describe("motion lint (D126)", () => {
     expect(issues).toHaveLength(1);
     expect(issues[0]).toMatchObject({ rule: "effect-misfit", nodeIds: ["words"] });
     expect(issues[0]?.message).toMatch(/Animation "c1": count-up has no number/);
+  });
+
+  it("sees a loop inside a frame keyed for morph: the frame carries it (retest 2)", () => {
+    const keyed = createSlide({
+      id: "a",
+      children: [
+        frame({
+          id: "badge",
+          matchKey: "badge",
+          layout: { mode: "absolute" },
+          children: [element("shape", { shape: "star" }, { id: "star", width: 200, height: 200 })],
+        }),
+      ],
+    });
+    const next = createSlide({
+      id: "b",
+      transition: { type: "morph" },
+      children: [
+        frame({ id: "badge-2", matchKey: "badge", layout: { mode: "absolute" }, children: [] }),
+      ],
+    });
+    const deck = createDeck({
+      title: "Motion",
+      slides: [withAnimations(keyed, [anim("l1", "star", "float", { repeat: "forever" })]), next],
+    });
+    const issues = lint(deck);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({ rule: "morph-blocked", nodeIds: ["badge"] });
+    expect(issues[0]?.message).toMatch(/"star" inside "badge" loops/);
   });
 
   it("runs only with the installed effects (a document-only lint skips it)", () => {

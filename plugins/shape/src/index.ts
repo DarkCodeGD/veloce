@@ -27,8 +27,33 @@ import {
 /** A setting that only some kinds read: the inspector shows it for those (D127 §5). */
 const only = (...kinds: string[]) => ({ when: { shape: kinds } });
 
+/** What a shape someone asks for by another name is called here. */
+const OTHER_NAMES: Record<string, string> = {
+  rectangle: '"rect"',
+  square: '"rect" with equal width and height',
+  circle: '"ellipse" with equal width and height',
+  oval: '"ellipse"',
+  pentagon: '"polygon" with "sides": 5',
+  hexagon: '"polygon" with "sides": 6',
+  octagon: '"polygon" with "sides": 8',
+  diamond: '"polygon" with "sides": 4',
+  rhombus: '"polygon" with "sides": 4',
+  line: 'a "line" element (type "line"), not a shape',
+  connector: 'a "line" element (type "line"), not a shape',
+};
+
+/** An unknown kind: what it's called here, or that any other outline is a vector. */
+function shapeKindError(input: unknown): string {
+  const kinds =
+    'Shapes are "rect", "ellipse", "triangle", "polygon" (with sides), "star" (with points), "arrow" (a block arrow) and "chevron"';
+  const name = typeof input === "string" ? input.toLowerCase().replace(/[\s_]+/g, "-") : "";
+  const known = OTHER_NAMES[name];
+  if (known) return `There's no "${input}" shape: use ${known}. ${kinds}.`;
+  return `${kinds}; any other outline (a heart, a cloud, a logo) is a "vector" with path data.`;
+}
+
 export const ShapePropsSchema = z.strictObject({
-  shape: z.enum(SHAPE_KINDS),
+  shape: z.enum(SHAPE_KINDS, { error: (issue) => shapeKindError(issue.input) }),
   /** Color, gradient or image. Default: `"$color.primary"`. */
   fill: PaintSchema.optional(),
   stroke: StrokeSchema.optional(),
@@ -92,7 +117,7 @@ const AI_DOCS = `# shape
 Filled shapes for backgrounds, cards, dividers, badges, diagrams and decorative accents. Every kind stretches to its box.
 
 **Props**
-- \`shape\`: \`"rect"\`, \`"ellipse"\`, \`"triangle"\`, \`"polygon"\` (\`sides\`: 3–60), \`"star"\` (\`points\`: 3–60, \`innerRadius\`: 0–1, lower is spikier), \`"arrow"\` (a block arrow pointing right: \`headLength\` 0–1 of the width, \`shaftWidth\` 0–1 of the height; point it elsewhere with the layer's \`rotation\`), \`"chevron"\` (a process step pointing right: \`depth\` 0–0.5)
+- \`shape\`: \`"rect"\`, \`"ellipse"\`, \`"triangle"\`, \`"polygon"\` (\`sides\`: 3–60), \`"star"\` (\`points\`: 3–60, \`innerRadius\`: 0–1, lower is spikier), \`"arrow"\` (a block arrow pointing right: \`headLength\` 0–1 of the width, \`shaftWidth\` 0–1 of the height; point it elsewhere with the layer's \`rotation\`), \`"chevron"\` (a process step pointing right: \`depth\` 0–0.5 of the width is how deep its notch and point are, so on a wide chevron a small depth is already sharp: 0.1–0.2 for a 400×120 step; its label has the middle \`1 − 2 × depth\` of the width)
 - \`fill\`: a color (\`"$color.primary"\`, or at an opacity: \`"$color.primary/30"\`), \`"transparent"\`, a gradient \`{ "type": "linear-gradient", "angle": 135, "stops": [{ "offset": 0, "color": "$color.primary" }, { "offset": 1, "color": "$color.secondary" }] }\` (also \`"radial-gradient"\` with \`center\`, and \`"conic-gradient"\`, an angular sweep, with \`angle\` and \`center\`; see get_docs("layout")), or an image \`{ "type": "image", "asset": "asset:<sha256>" }\`
 - \`stroke\`: \`{ "color": "$color.border", "width": 2, "style"?: "solid" | "dashed" | "dotted" }\`
 - \`radius\`: rounded corners for rect (\`"$radius.md"\` or pixels)
@@ -103,7 +128,9 @@ Filled shapes for backgrounds, cards, dividers, badges, diagrams and decorative 
 **Example:** a 5-point star
 \`{ "type": "shape", "width": 160, "height": 160, "props": { "shape": "star", "points": 5, "innerRadius": 0.45, "fill": "$color.accent" } }\`
 
-**Example:** a row of process steps: chevrons in a stack row with a small negative gap, each with its label in a text layer on top.
+**Text on a shape** (a label on a chevron, a number in a star): put the shape and the text in a frame with \`"layout": { "mode": "absolute" }\`, the shape filling it, and the text \`"positioning": "free"\` with \`"anchor": { "x": "center", "y": "center" }\`, \`"position": { "x": 0, "y": 0 }\` and \`"align": "center"\` in its props (a free text is as wide as the frame, so left-aligned text starts at the frame's edge). Keep labels inside the outline: a chevron's left end is notched (by \`depth\`), a star's middle is small, a triangle narrows to its tip. Lint measures the text's contrast against the shape's outline under every part of it, and render_preview shows it. For a plain rectangle card, a frame with \`style.fill\` is simpler.
+
+**Example:** a row of process steps: chevrons in a stack row with \`"gap": 8\`, each one a frame as above with its label on top.
 
 **Lines and arrows** with two ends are the \`line\` element; free-form drawings and icons from path data are \`vector\`.
 

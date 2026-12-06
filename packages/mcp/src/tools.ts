@@ -343,10 +343,27 @@ function invalidArgumentsHint(
   tool: string,
   message: string,
   issues: readonly { path: readonly PropertyKey[]; code?: string; keys?: readonly string[] }[],
+  args?: unknown,
 ): string {
+  // An { "svg" } node with fields it doesn't take (props, fill…): what it takes, and how to
+  // recolor its layers afterwards.
+  if (issues.some((i) => svgNodeAt(args, i.path))) {
+    if (issues.some((i) => typeAt(args, i.path))) {
+      return 'An { "svg": "…" } node has no "type" (or props): drop "type", and it\'s imported as vector layers. It takes width or height, color, id, name, matchKey, position and positioning.';
+    }
+    return 'An { "svg": "…" } node takes width or height, color (what currentColor becomes), id, name, matchKey, position and positioning. To recolor or restyle it afterwards, node.update its layers ("<id>-1", "<id>-2"…) with props.fill or props.stroke.';
+  }
   // `{ "type": "frame", "layout", "children" }`: read as an element with stray keys.
   if (/Unrecognized keys?: .*"(?:children|layout)"/.test(message)) {
     return 'A frame has no "type" (that\'s for elements): write { "layout": { … }, "children": [ … ] }, optionally with "kind": "frame". See get_docs("layout").';
+  }
+  // A size of 0: no layer is empty, and a line needs a little room the other way.
+  if (
+    issues.some(
+      (i) => i.code === "too_small" && ["width", "height"].includes(String(i.path.at(-1))),
+    )
+  ) {
+    return 'Sizes are above 0 px (or "fill" / "hug"). A line runs through its box, so a horizontal one still needs a little height, like 24, and a vertical one a little width.';
   }
   // The two ways of saying when an animation starts, mixed up (steps vs the stored list).
   const stray = issues.flatMap((i) => (i.code === "unrecognized_keys" ? (i.keys ?? []) : []));
@@ -378,6 +395,48 @@ function invalidArgumentsHint(
     return 'Nodes are { "type", "props" } elements or { "layout", "children" } frames; see get_docs("layout").';
   }
   return "Fix the field named above; this tool's input schema describes each one.";
+}
+
+/** Whether the `{ "svg" }` node on the way to `path` also has a "type". */
+function typeAt(args: unknown, path: readonly PropertyKey[]): boolean {
+  let value: unknown = args;
+  for (let k = 0; k <= path.length; k++) {
+    if (value && typeof value === "object" && "svg" in value) return "type" in value;
+    if (k === path.length || !value || typeof value !== "object") return false;
+    value = (value as Record<PropertyKey, unknown>)[path[k] as PropertyKey];
+  }
+  return false;
+}
+
+/** Whether `path` (or a step on the way to it) in the arguments is an `{ "svg" }` node. */
+function svgNodeAt(args: unknown, path: readonly PropertyKey[]): boolean {
+  let value: unknown = args;
+  for (let k = 0; k <= path.length; k++) {
+    if (value && typeof value === "object" && "svg" in value) return true;
+    if (k === path.length || !value || typeof value !== "object") return false;
+    value = (value as Record<PropertyKey, unknown>)[path[k] as PropertyKey];
+  }
+  return false;
+}
+
+/**
+ * A note when a node.update resizes a frame of stretched vectors (an imported SVG): its
+ * layers keep their pixel places, so the drawing doesn't scale with the frame.
+ */
+function resizedDrawing(input: unknown, deck: Deck): string | null {
+  const op = input as { op?: unknown; id?: unknown; set?: { width?: unknown; height?: unknown } };
+  if (op.op !== "node.update" || typeof op.id !== "string" || !op.set) return null;
+  if (op.set.width === undefined && op.set.height === undefined) return null;
+  const node = findNode(deck, op.id)?.node;
+  if (node?.kind !== "frame" || node.layout.mode !== "absolute" || node.children.length === 0) {
+    return null;
+  }
+  const drawing = node.children.every(
+    (c) => c.kind === "element" && c.type === "vector" && c.props.fit === "stretch",
+  );
+  return drawing
+    ? `resized "${op.id}" as asked, but it's a drawing of vector layers (an imported SVG?) and they don't scale with the frame: they kept their sizes and places, so the drawing no longer fits it. To resize the drawing, undo this (undo_agent_changes) or set the old size back, then in one apply_ops: { "op": "node.remove", "id": "${op.id}" } and { "op": "node.insert", "parentId": "<its parent>", "index": <its place>, "node": { "svg": "…", "id": "${op.id}", "width": <new width> } } (its layers keep their "${op.id}-1", "${op.id}-2"… IDs).`
+    : null;
 }
 
 /** Rewrites a core error into the terms of what the agent actually sent. */
@@ -772,6 +831,8 @@ const applyOps = defineTool({
         ops.push(normalizeOp(one, normalize, `ops[${i}]`));
         opOrigins.push(i);
       }
+      const resized = resizedDrawing(input, open.deck);
+      if (resized) notes.push(`ops[${i}]: ${resized}`);
     });
     const { before, after } = await commit(ctx, open, label, ops, {
       generated,
@@ -1726,7 +1787,7 @@ export async function callTool(name: string, args: unknown, ctx: ToolContext): P
     const message = formatIssues(parsed.error.issues);
     return errorResult({
       message: `Invalid arguments: ${message}`,
-      hint: invalidArgumentsHint(name, message, parsed.error.issues),
+      hint: invalidArgumentsHint(name, message, parsed.error.issues, args),
     });
   }
   let result: ToolResult;

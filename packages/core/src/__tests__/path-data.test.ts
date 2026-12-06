@@ -139,3 +139,11 @@ describe("shape outlines", () => {
     );
   });
 });
+
+describe("retest findings (D127)", () => {
+  it("says a number too big for a path is too big, not that it's missing", () => {
+    const r = parsePathData("M 0 0 L 1e400 5");
+    expect(!r.ok && r.message).toMatch(/1e400 is too big a number/);
+    expect(parsePathData("M 0 0 L 1e2 5").ok).toBe(true);
+  });
+});

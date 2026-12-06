@@ -30,7 +30,12 @@ export const LinePropsSchema = z.strictObject({
     'Where it ends, as fractions of the box: { "x": 1, "y": 0.5 } (default) is the middle of the right edge',
   ),
   color: ColorSchema.optional().describe('Default "$color.text"'),
-  width: z.number().positive().max(200).optional().describe("Thickness in pixels (default 4)"),
+  width: z
+    .number()
+    .min(0.5)
+    .max(200)
+    .optional()
+    .describe("Thickness in pixels, 0.5–200 (default 4)"),
   dash: z.enum(["solid", "dashed", "dotted"]).optional().describe('Default "solid"'),
   cap: z
     .enum(["round", "butt", "square"])
@@ -136,15 +141,19 @@ const AI_DOCS = `# line
 A straight line or arrow between two points: connectors in diagrams, timelines, dividers, callouts pointing at something.
 
 **Props**
-- \`from\`, \`to\`: its ends as fractions of the layer's box (\`{ "x": 0, "y": 0.5 }\` to \`{ "x": 1, "y": 0.5 }\` by default: left to right through the middle). A diagonal up-right: \`from\` \`{ "x": 0, "y": 1 }\`, \`to\` \`{ "x": 1, "y": 0 }\`. Size and place the box like any layer.
+- \`from\`, \`to\`: its ends as fractions of the layer's box (\`{ "x": 0, "y": 0.5 }\` to \`{ "x": 1, "y": 0.5 }\` by default: left to right through the middle). Keep them within 0–1: past that the line draws outside its box (lint says when it runs off the slide). A diagonal up-right: \`from\` \`{ "x": 0, "y": 1 }\`, \`to\` \`{ "x": 1, "y": 0 }\`. Size and place the box like any layer.
 - \`start\`, \`end\`: a head at each end: \`"none"\` (default), \`"arrow"\` (open), \`"triangle"\` (filled), \`"circle"\`, \`"square"\`, \`"bar"\`. Heads scale with \`width\`.
-- \`color\` (default \`"$color.text"\`), \`width\` (pixels, default 4), \`dash\` (\`"solid"\`, \`"dashed"\`, \`"dotted"\`), \`cap\` (\`"round"\`, \`"butt"\`, \`"square"\`).
+- \`color\` (default \`"$color.text"\`), \`width\` (pixels, 0.5–200, default 4; 2–6 for connectors: heads grow with it and can outgrow the box), \`dash\` (\`"solid"\`, \`"dashed"\`, \`"dotted"\`), \`cap\` (\`"round"\`, \`"butt"\`, \`"square"\`).
 
 **Example:** an arrow from one card to the next, in a stack row between them
 \`{ "type": "line", "width": 120, "height": 24, "props": { "end": "triangle", "color": "$color.muted", "width": 3 } }\`
 
 **Example:** a vertical timeline spine
 \`{ "type": "line", "width": 8, "height": "fill", "props": { "from": { "x": 0.5, "y": 0 }, "to": { "x": 0.5, "y": 1 }, "color": "$color.border", "width": 2 } }\`
+
+**Sizing:** a line runs through its box (\`from\` and \`to\` are fractions of it), so give the box a size both ways: a horizontal line needs a little height (24 is plenty), a vertical one a little width. \`"hug"\` gives a line no size at all (it has no content to hug), and lint says so (\`draws-nothing\`). In a stack row, \`"width": "fill"\` makes a connector span the gap between two boxes.
+
+**Motion:** choreography fades lines in (a draw-on effect that traces a line from its start is planned); their \`from\`/\`to\` can't be keyframed.
 
 **Tips:** heads are drawn past nothing: the tip is exactly at the end, so leave the box a little room when a head ends at its edge. For a block arrow (a filled arrow shape with an outline), use \`shape\` with \`"shape": "arrow"\`.`;
 
