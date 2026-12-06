@@ -114,6 +114,14 @@ const FIGURE = /^[^\p{L}\d]{0,3}[\d.,]+\s?[\p{L}%×x+°]{0,12}$/u;
 const YEAR_HEADING = /^(?:19|20)\d\d\s+\p{L}/u;
 const STEP_NUMBER = /^\s*\d[.)]?\s*$/;
 
+/** A figure, not a year heading or a step's lone digit. */
+const isFigure = (text: string) =>
+  FIGURE.test(text) && !YEAR_HEADING.test(text) && !STEP_NUMBER.test(text);
+
+/** A text layer that reads as a figure, in any style. */
+const isFigureText = (node: Node): boolean =>
+  node.kind === "element" && node.type === "text" && isFigure(textOf(node));
+
 const textStyle = (node: ElementNode): string | undefined => {
   const style = node.props.style;
   return typeof style === "string" && style.startsWith("$text.") ? style.slice(6) : undefined;
@@ -127,12 +135,72 @@ const textOf = (node: ElementNode): string => {
   }
 };
 
+/** A layer's size in stage pixels, where the slide says it (unknown for `hug`). */
+interface Box {
+  width?: number;
+  height?: number;
+  /**
+   * Both sizes are known exactly: numbers, or `fill` as a free layer of a frame whose size
+   * is exact (it fills it). Otherwise they're the most the layer can get.
+   */
+  exact: boolean;
+}
+
+/**
+ * Every layer's size, with `fill` resolved against its frame (the root fills the stage).
+ * **Why:** `fill` used to count as big everywhere, so a rect filling a small group (a
+ * lighthouse's tower) read as the slide's backdrop and stayed still while the stripes on it
+ * animated in.
+ *
+ * A free layer's `fill` is its frame's size, exactly. In a stack, `fill` along the stack
+ * shares what fixed-size siblings leave among the `fill` siblings, and across it is the
+ * frame's size; gaps, padding and `hug` siblings aren't known here, so that's an upper
+ * bound (`exact: false`). In a grid it's unknown (the tracks decide). An upper bound is
+ * fine for "too small to be a backdrop" (an inner frame's free layers); being the slide's
+ * visual or its hero needs an exact size, as before, so a `fill` shape in a row stays an
+ * accent.
+ */
+function layerBoxes(slide: Slide, stage: Deck["stage"]): Map<string, Box> {
+  const boxes = new Map<string, Box>();
+  const fixed = (size: unknown) => (typeof size === "number" ? size : undefined);
+  const visit = (node: Node, frame: FrameNode, parent: Box) => {
+    let width = fixed(node.width);
+    let height = fixed(node.height);
+    // Each axis is exact when it's a number, or a free layer's fill of an exact frame.
+    let exactWidth = width !== undefined;
+    let exactHeight = height !== undefined;
+    const layout = frame.layout;
+    if (isFreeLayer(node, layout)) {
+      if (node.width === "fill") [width, exactWidth] = [parent.width, parent.exact];
+      if (node.height === "fill") [height, exactHeight] = [parent.height, parent.exact];
+    } else if (layout.mode === "stack") {
+      const row = (layout.direction ?? "column") === "row";
+      const main = row ? "width" : "height";
+      const share = () => {
+        const flow = frame.children.filter((c) => !c.hidden && !isFreeLayer(c, layout));
+        const taken = flow.reduce((sum, c) => sum + (fixed(c[main]) ?? 0), 0);
+        const fills = flow.filter((c) => c[main] === "fill").length;
+        const room = parent[main];
+        return room === undefined ? undefined : Math.max(0, room - taken) / Math.max(1, fills);
+      };
+      if (node.width === "fill") width = row ? share() : parent.width;
+      if (node.height === "fill") height = row ? parent.height : share();
+    }
+    const exact = exactWidth && exactHeight && width !== undefined && height !== undefined;
+    const box: Box = { width, height, exact };
+    boxes.set(node.id, box);
+    if (node.kind === "frame") for (const child of node.children) visit(child, node, box);
+  };
+  const stageBox: Box = { width: stage.width, height: stage.height, exact: true };
+  boxes.set(slide.root.id, stageBox);
+  for (const child of slide.root.children) visit(child, slide.root, stageBox);
+  return boxes;
+}
+
 /** A free layer that covers at least half the stage both ways: it sets the scene. */
-function isBackdrop(node: Node, parent: FrameNode, stage: Deck["stage"]): boolean {
+function isBackdrop(node: Node, parent: FrameNode, box: Box, stage: Deck["stage"]): boolean {
   if (!isFreeLayer(node, parent.layout)) return false;
-  const big = (size: unknown, of: number) =>
-    size === "fill" || (typeof size === "number" && size >= of / 2);
-  return big(node.width, stage.width) && big(node.height, stage.height);
+  return (box.width ?? 0) >= stage.width / 2 && (box.height ?? 0) >= stage.height / 2;
 }
 
 const hasLook = (frame: FrameNode): boolean =>
@@ -149,9 +217,16 @@ const kindOf = (node: Node): string =>
 export function choreographyUnits(slide: Slide, stage: Deck["stage"]): ChoreographyUnit[] {
   const units: ChoreographyUnit[] = [];
   let titled = false;
+  const boxes = layerBoxes(slide, stage);
+  const boxOf = (node: Node): Box => boxes.get(node.id) ?? { exact: false };
+  const backdrop = (node: Node, parent: FrameNode) => isBackdrop(node, parent, boxOf(node), stage);
+  const sized = (node: Node, min: number) => {
+    const { width, height, exact } = boxOf(node);
+    return exact && width !== undefined && height !== undefined && Math.min(width, height) >= min;
+  };
 
   const elementRole = (node: ElementNode, parent: FrameNode): LayerRole => {
-    if (isBackdrop(node, parent, stage)) return "backdrop";
+    if (backdrop(node, parent)) return "backdrop";
     // A shape or a drawing big enough to look at is the slide's visual (a planet, a logo);
     // small ones (dots, rules, badges, icons) decorate, and so do lines and arrows.
     // A faint one (a glow, a watermark) is atmosphere, not the thing to look at.
@@ -161,8 +236,7 @@ export function choreographyUnits(slide: Slide, stage: Deck["stage"]): Choreogra
     const style = textStyle(node) ?? "body";
     const text = textOf(node);
     // A lone digit is a step's number ("1" in a circle), not a figure to count up to.
-    const figure = FIGURE.test(text) && !YEAR_HEADING.test(text) && !STEP_NUMBER.test(text);
-    if (LARGE.has(style) && text.length <= 16 && figure) {
+    if (LARGE.has(style) && text.length <= 16 && isFigure(text)) {
       return "number";
     }
     if (!titled && (HEADINGS.has(style) || style === "h2")) {
@@ -192,7 +266,7 @@ export function choreographyUnits(slide: Slide, stage: Deck["stage"]): Choreogra
     }
     const shown = node.children.filter((c) => !c.hidden);
     if (shown.length === 0) return;
-    if (isBackdrop(node, parent, stage)) {
+    if (backdrop(node, parent)) {
       units.push({ node, role: "backdrop" });
       return;
     }
@@ -205,6 +279,22 @@ export function choreographyUnits(slide: Slide, stage: Deck["stage"]): Choreogra
     // chevron step). One unit, so the label never drifts off its shape.
     if (isBadge(node, shown)) {
       units.push({ node, role: roleInside(node) });
+      return;
+    }
+    // A group on a canvas (a lighthouse's tower: a rect, its stripes and "TOWER" on it) is a
+    // drawing too, whatever its labels are set in: too many shapes for a badge, but its
+    // parts belong together. One unit whose parts cascade in (D127 §13): played as separate
+    // units, the level's reach could leave one part still while the rest enter, so a
+    // shape hung on the slide before the parts drawn on it. Not a card (it has a look of
+    // its own, and keeps the role inside it), nor a group with a figure on it (a ring
+    // chart's "72%" is the slide's number, and counts up on its own).
+    if (
+      isFreeLayer(node, parent.layout) &&
+      !hasLook(node) &&
+      !shown.some(isFigureText) &&
+      isDrawing(node, shown, true)
+    ) {
+      units.push({ node, role: "visual", items: [...flowOrder(node, shown)], drawing: true });
       return;
     }
     // A stack or grid of alike children reads as a list: bullets, a row of stats, cards.
@@ -236,10 +326,6 @@ export function choreographyUnits(slide: Slide, stage: Deck["stage"]): Choreogra
 
 /** Shapes at least this big both ways are visuals (stage pixels). */
 const HERO_SHAPE = 160;
-const sized = (node: Node, min: number) =>
-  typeof node.width === "number" &&
-  typeof node.height === "number" &&
-  Math.min(node.width, node.height) >= min;
 
 /** Drawn at under half strength: the layer's opacity, or its fill's ("$color.primary/30"). */
 function faint(node: ElementNode): boolean {
@@ -254,16 +340,30 @@ const LABELS = new Set(["caption", "small", "overline", "label", "eyebrow"]);
 /** Styles a subtitle under a title is set in. */
 const SUBTITLES = new Set(["h2", "h3", "lead"]);
 
-function isDrawing(frame: FrameNode, shown: readonly Node[]): boolean {
+/**
+ * A drawing: a free-form frame of two or more shapes (or images), and labels. Labels are
+ * small text styles; with `anyLabel` (a group sitting on a canvas), any short text that
+ * isn't a heading ("TOWER" in body on a tower).
+ */
+function isDrawing(frame: FrameNode, shown: readonly Node[], anyLabel = false): boolean {
   const free = frame.layout.mode === "absolute" || shown.every((c) => isFreeLayer(c, frame.layout));
   if (!free || shown.length < 2) return false;
   let shapes = 0;
   for (const child of shown) {
     if (child.kind !== "element") return false;
     if (isGraphic(child) || child.type === "image") shapes++;
-    else if (child.type !== "text" || !LABELS.has(textStyle(child) ?? "body")) return false;
+    else if (child.type !== "text" || !isLabel(child, anyLabel)) return false;
   }
   return shapes >= 2;
+}
+
+/** Short enough to be a label on a shape, not something to read. */
+const SHORT_LABEL = 24;
+
+function isLabel(node: ElementNode, anyStyle: boolean): boolean {
+  const style = textStyle(node) ?? "body";
+  if (LABELS.has(style)) return true;
+  return anyStyle && !HEADINGS.has(style) && style !== "h2" && textOf(node).length <= SHORT_LABEL;
 }
 
 /** Columns this close (stage pixels, by their middles) read as one. */
@@ -515,13 +615,18 @@ export function choreograph(
       ? new Set(units.filter((u) => u.role === "title" || u === main))
       : new Set(units.filter((u) => REACH[scale.reach]?.has(u.role)));
   for (const unit of punched) reach.add(unit);
-  for (const unit of morphed) reach.delete(unit);
-  const still = units.length - reach.size - morphed.length;
-  if (still > 0) {
-    notes.push(
-      `${still} ${still === 1 ? "layer stays" : "layers stay"} still at "${level}": ${scale.summary}`,
-    );
+  // A group's parts move together: when one of them enters, they all do, so a shape never
+  // waits fully drawn while the parts on it fly in (or a label floats before its shape).
+  for (const group of groupsOf(slide, units)) {
+    if (group.some((u) => reach.has(u))) for (const u of group) reach.add(u);
   }
+  for (const unit of morphed) reach.delete(unit);
+  notes.push(
+    ...stillNotes(
+      units.filter((u) => !reach.has(u) && !morphed.includes(u)),
+      level,
+    ),
+  );
 
   const cap = scale.effectsPerLayer ?? Number.POSITIVE_INFINITY;
   // What keeps moving: the slide's visual (key), what carries the slide (content), or all.
@@ -530,8 +635,11 @@ export function choreograph(
   // as a glitch, so a list is never it.
   // The hero is the biggest visual (a small icon listed first isn't it), never a part of a
   // connected diagram: lines in its frame point at it, and would detach as it drifted.
-  const size = (n: Node) =>
-    (typeof n.width === "number" ? n.width : 0) * (typeof n.height === "number" ? n.height : 0);
+  const boxes = layerBoxes(slide, deck.stage);
+  const size = (n: Node) => {
+    const box = boxes.get(n.id);
+    return box?.exact ? (box.width ?? 0) * (box.height ?? 0) : 0;
+  };
   const connected = (u: ChoreographyUnit) => {
     // Up the frames it's placed freely in: a canvas with a line on it is a diagram.
     let node: Node = u.node;
@@ -716,6 +824,73 @@ export function choreograph(
     );
   }
   return { animations: out, level, moving, notes };
+}
+
+/**
+ * Units that are parts of one drawing on a canvas: the units inside a frame that sits freely
+ * in a free-form frame, is itself free-form, and holds only graphics and short labels
+ * (figures included; not images or headings) but wasn't taken as one unit (a ring chart with its "72%", a group
+ * of groups). A group with a heading, body text or an image in it is a layout, not a drawing: at calm,
+ * its title entering mustn't pull the picture beside it along. A big free frame is a
+ * backdrop unit, never a group.
+ */
+function groupsOf(slide: Slide, units: readonly ChoreographyUnit[]): ChoreographyUnit[][] {
+  const drawn = (node: Node): boolean =>
+    node.hidden === true ||
+    (node.kind === "frame"
+      ? node.children.every(drawn)
+      : isGraphic(node) || (node.type === "text" && isLabel(node, true)));
+  const freeForm = (frame: FrameNode) =>
+    (frame.layout.mode === "absolute" ||
+      frame.children.every((c) => isFreeLayer(c, frame.layout))) &&
+    drawn(frame);
+  const groups = new Map<string, ChoreographyUnit[]>();
+  for (const unit of units) {
+    // The outermost group it's in: a group inside a group moves with the outer one.
+    let group: FrameNode | undefined;
+    let frame = parentOf(slide.root, unit.node.id);
+    while (frame && frame !== slide.root) {
+      const above = parentOf(slide.root, frame.id);
+      if (above && freeForm(frame) && isFreeLayer(frame, above.layout)) group = frame;
+      frame = above;
+    }
+    if (group) groups.set(group.id, [...(groups.get(group.id) ?? []), unit]);
+  }
+  return [...groups.values()].filter((g) => g.length > 1);
+}
+
+/** Why a role stays still at a level whose reach leaves it out. */
+const STILL_ROLE: Record<LayerRole, string> = {
+  title: "a title",
+  number: "a figure",
+  body: "text",
+  visual: "a visual",
+  accent: "an accent (a small shape, a line or an icon)",
+  backdrop: "a backdrop (a free layer covering half the slide or more)",
+};
+
+/**
+ * Notes naming the layers that stay still, and why: one per reason, with how to move them
+ * anyway. **Why by name:** "1 layer stays still" left the agent to guess which, and the one
+ * it was (a tower's rect, read as a backdrop) was the bug.
+ */
+function stillNotes(still: readonly ChoreographyUnit[], level: MotionLevel): string[] {
+  if (still.length === 0) return [];
+  const names = (list: readonly ChoreographyUnit[]) => {
+    const ids = list.map((u) => `"${u.node.id}"`);
+    const shown = ids.length > 6 ? [...ids.slice(0, 5), `and ${ids.length - 5} more`] : ids;
+    return `${shown.join(", ")} ${list.length === 1 ? "stays" : "stay"} still at "${level}"`;
+  };
+  const anyway = `Name ${still.length === 1 ? "it" : "them"} in "emphasize" to move ${still.length === 1 ? "it" : "them"} anyway, or pick a livelier level.`;
+  if (MOTION_LEVEL_SCALES[level].reach === "key") {
+    return [`${names(still)}: "${level}" moves only the title and the main point. ${anyway}`];
+  }
+  const byRole = new Map<LayerRole, ChoreographyUnit[]>();
+  for (const unit of still) byRole.set(unit.role, [...(byRole.get(unit.role) ?? []), unit]);
+  return [...byRole].map(
+    ([role, list]) =>
+      `${names(list)}: ${list.length === 1 ? "it's" : "each is"} ${STILL_ROLE[role]}, which "${level}" doesn't move. ${anyway}`,
+  );
 }
 
 /** The entrance a unit plays at a level: a card or list can't count up, its items can. */

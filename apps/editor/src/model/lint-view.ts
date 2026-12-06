@@ -43,6 +43,7 @@ export const RULE_NAMES: Record<LintRule, string> = {
   "flat-turn": "3D turn looks flat",
   "effect-misfit": "Effect can't show here",
   "draws-nothing": "Drawing shows nothing",
+  "invisible-graphic": "Drawing blends into the background",
 };
 
 /**

@@ -11,12 +11,15 @@ import { compileSlide, type EffectResolver } from "./evaluate.js";
 import { sectionAt } from "./fields.js";
 import { parentOf } from "./layout-motion.js";
 import {
+  type BoxPoint,
   contrastRatio,
   flattenLayers,
   type NodeMeasurement,
   parseCssColor,
   type Rect,
+  type Rgba,
   type SlideMeasurement,
+  type TextSample,
 } from "./measure.js";
 import { duplicateMatchKeys, morphPairs } from "./morph.js";
 import { isRestMotion, type MotionState } from "./motion.js";
@@ -34,7 +37,7 @@ import {
 import { TextContentSchema, toPlainText } from "./schema/rich-text.js";
 import type { Theme } from "./schema/theme.js";
 import { suggest } from "./suggest.js";
-import { parseColorToken, parseTokenRef, resolveToken } from "./tokens.js";
+import { parseColorToken, parseTokenRef, resolveColor, resolveToken } from "./tokens.js";
 import { morphPartners, transitionInto } from "./transition.js";
 import { containsNode } from "./tree.js";
 import { emptyGraphic, isGraphic } from "./vector/graphics.js";
@@ -45,7 +48,8 @@ export const LINT_RULES = {
   overflow: "Content spills out of its box or off the bottom of the slide.",
   "off-canvas": "An element is partly or fully outside the slide.",
   overlap: "Two content elements cover each other.",
-  "low-contrast": "Text color is too close to its background (WCAG contrast).",
+  "low-contrast":
+    "Text color is too close to its background (WCAG contrast). When only the part of a label outside the shape it sits on fails, it says the text runs off that shape.",
   "small-text": "Text is too small to read when presented.",
   "empty-slide": "The slide has nothing visible on it.",
   "too-much-text": "Too many words for one slide or one text box.",
@@ -72,6 +76,8 @@ export const LINT_RULES = {
     "An animation turns a layer in 3D (a flip, rotateX/rotateY), but its frame has no `perspective`, so it draws as a flat squash.",
   "draws-nothing":
     "A shape, line or vector draws nothing: its box has no width or height, its fill is transparent with no stroke, its path has no area, its opacity is 0 with nothing animating it, or its two ends are the same point.",
+  "invisible-graphic":
+    "A line, shape or vector is painted in (nearly) the same color as what's behind it, so it can't be seen: a line in the background color, a check mark stroked in its disc's color.",
   "effect-misfit":
     "An effect plays on a layer it can't show on well (an installed effect says why: count-up on text with no number).",
 } as const;
@@ -130,6 +136,17 @@ export const LINT_LIMITS = {
   backdropShare: 0.9,
   /** Free layers shorter than this (share of the slide) don't count for balance (labels). */
   smallFreeShare: 0.08,
+  /**
+   * A graphic's paint this close to what's behind it (WCAG contrast) can't be seen, when the
+   * colors are also alike (`invisibleChannels`). Under the 1.09–1.13 of every built-in
+   * theme's surface on its background: a quiet panel is a look, not a mistake.
+   */
+  invisibleContrast: 1.05,
+  /**
+   * Most an RGB channel may differ (0–255) for the colors to count as alike: contrast only
+   * measures lightness, and a red mark on a blue shape of the same lightness shows by hue.
+   */
+  invisibleChannels: 24,
 } as const;
 
 const SEVERITY_ORDER: Record<LintSeverity, number> = { error: 0, warning: 1, info: 2 };
@@ -149,6 +166,7 @@ export function lintDeck(deck: Deck, options: LintOptions = {}): LintIssue[] {
       ...(options.motion ? motionRules(deck, slide, options.motion) : []),
       ...tokenRules(slide, deck.theme),
       ...visualRules(slide, options.measurements?.get(slide.id)),
+      ...invisibleGraphicRules(slide, deck.theme, options.measurements?.get(slide.id)),
       ...balanceRules(slide, options.measurements?.get(slide.id)),
     ];
     slideIssues.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
@@ -790,17 +808,41 @@ function visualRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[]
         return { x: b.x + fx * b.width, y: b.y + fy * b.height };
       };
       const ends = [end(node.props.from, { x: 0, y: 0.5 }), end(node.props.to, { x: 1, y: 0.5 })];
-      const out = ends.find(
+      const outside = ends.filter(
         (e) => e.x < -tol || e.y < -tol || e.x > stage.width + tol || e.y > stage.height + tol,
       );
-      if (out) {
-        issue({
-          rule: "off-canvas",
-          severity: "warning",
-          nodeIds: [node.id],
-          message: `${describe(node)} runs off the slide: an end is drawn at ${Math.round(out.x)},${Math.round(out.y)} (slide ${stage.width}×${stage.height}).`,
-          fix: '"from" and "to" are fractions of the line\'s box (0–1 stays inside it): bring them back between 0 and 1, and size the box to where the line should run.',
-        });
+      if (outside.length > 0) {
+        const where = outside.map((e) => `${Math.round(e.x)},${Math.round(e.y)}`);
+        const [a, b] = ends as [Point, Point];
+        const slide = `(slide ${stage.width}×${stage.height})`;
+        const fix =
+          '"from" and "to" are fractions of the line\'s box (0–1 stays inside it): bring them back between 0 and 1, and size the box to where the line should run.';
+        if (outside.length === 2 && !segmentCrosses(a, b, stage)) {
+          issue({
+            rule: "off-canvas",
+            severity: "error",
+            nodeIds: [node.id],
+            message: `${describe(node)} is drawn entirely off the slide, from ${where[0]} to ${where[1]} ${slide}, so it's invisible.`,
+            fix,
+          });
+        } else if (outside.length === 2) {
+          // Crossing the slide: it shows, but its ends (and any heads) are cut off.
+          issue({
+            rule: "off-canvas",
+            severity: "warning",
+            nodeIds: [node.id],
+            message: `${describe(node)} crosses the slide, but both its ends lie past the slide's edges, at ${where[0]} and ${where[1]} ${slide}: only its middle part shows, and its ends (and any arrowheads) are cut off.`,
+            fix: `If it should run edge to edge, give it the slide's width (or the frame's, "fill") with "from" and "to" at 0 and 1. Otherwise: ${fix}`,
+          });
+        } else {
+          issue({
+            rule: "off-canvas",
+            severity: "warning",
+            nodeIds: [node.id],
+            message: `${describe(node)} runs off the slide: an end is drawn at ${where[0]} ${slide}.`,
+            fix,
+          });
+        }
       }
     }
     if (issues.length > before) offCanvas.add(node.id);
@@ -845,7 +887,7 @@ function visualRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[]
       });
       continue;
     }
-    let worst: { ratio: number; needed: number; gradient: boolean } | null = null;
+    const rated: { sample: TextSample; ratio: number; needed: number }[] = [];
     let smallest = Number.POSITIVE_INFINITY;
     for (const sample of nm.text) {
       const size = sample.fontSize * scale;
@@ -858,18 +900,38 @@ function visualRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[]
       const large =
         size >= LINT_LIMITS.largeFontSize ||
         (size >= LINT_LIMITS.largeBoldFontSize && sample.fontWeight >= 700);
-      const needed = large ? 3 : 4.5;
-      if (ratio < needed && (!worst || ratio < worst.ratio)) {
-        worst = { ratio, needed, gradient: sample.gradient === true };
-      }
+      rated.push({ sample, ratio, needed: large ? 3 : 4.5 });
     }
-    if (worst) {
+    const failing = rated.filter((r) => r.ratio < r.needed);
+    const worst = failing.reduce<(typeof failing)[number] | undefined>(
+      (w, r) => (!w || r.ratio < w.ratio ? r : w),
+      undefined,
+    );
+    // Off its shape: the text reads fine on the shape it sits on, and fails only where it's
+    // on nothing (the slide, its frame). That's a label too long for its shape, not a color
+    // to change, so say that (still low-contrast: the part outside is what can't be read).
+    const shape = rated.find((r) => r.sample.on && r.ratio >= r.needed)?.sample.on;
+    const offShape =
+      shape !== undefined &&
+      failing.every((r) => !r.sample.on) &&
+      rated.every((r) => r.sample.on !== shape || r.ratio >= r.needed);
+    if (worst && offShape) {
+      const base = visible.find((v) => v.node.id === shape)?.node;
+      const what = base ? describeLayer(base) : `"${shape}"`;
+      issue({
+        rule: "low-contrast",
+        severity: worst.ratio < 2 ? "error" : "warning",
+        nodeIds: [node.id, shape],
+        message: `${describe(node)} runs off the ${what} it sits on: the part outside it has a contrast of ${worst.ratio.toFixed(2)}:1 against what's behind it there (needs ${worst.needed}:1).`,
+        fix: `Keep the text inside the outline: shorten it, use a smaller text style, make "${shape}" bigger, or give the text a fixed width narrower than the shape so it wraps onto more lines. Check with render_preview.`,
+      });
+    } else if (worst) {
       issue({
         rule: "low-contrast",
         severity: worst.ratio < 2 ? "error" : "warning",
         nodeIds: [node.id],
         message: `${describe(node)} has a contrast of ${worst.ratio.toFixed(2)}:1 against what's behind it (needs ${worst.needed}:1).`,
-        fix: worst.gradient
+        fix: worst.sample.gradient
           ? "A gradient behind it is too close to the text color where the text sits. Move the text to the part that contrasts, change that stop's color or opacity, or use a text color that contrasts with it."
           : 'Use "$color.text" or "$color.muted" on the slide background and "$color.surface" cards, "$color.on-primary" on "$color.primary" fills, or change the background.',
       });
@@ -885,6 +947,231 @@ function visualRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[]
     }
   }
   return issues;
+}
+
+// ── Invisible graphics (D127 §13) ─────────────────────────────────────────────────────
+
+/** Where probes go along a line, from its start (fractions of the way to its end). */
+const LINE_PROBES = [0.1, 0.3, 0.5, 0.7, 0.9];
+/**
+ * Where probes go on a shape or a vector: its middle, a cross around it, and near its edge
+ * all round (an ellipse at 90% of its box), so a disc drawn over a glow's dark centre but
+ * cutting its bright ring shows. Points just past an outline (a star between its tips)
+ * sample what's beside it, which is as good: what the shape must stand out from.
+ */
+const AREA_PROBES: readonly BoxPoint[] = [
+  { x: 0.5, y: 0.5 },
+  { x: 0.25, y: 0.5 },
+  { x: 0.75, y: 0.5 },
+  { x: 0.5, y: 0.25 },
+  { x: 0.5, y: 0.75 },
+  ...Array.from({ length: 8 }, (_, i) => {
+    const angle = (i * Math.PI) / 4;
+    const round = (v: number) => Math.round(v * 1000) / 1000;
+    return { x: round(0.5 + 0.45 * Math.cos(angle)), y: round(0.5 + 0.45 * Math.sin(angle)) };
+  }),
+];
+
+/** A busy slide's shapes get its middle and four points near its edge, not all 13. */
+const FEW_AREA_PROBES: readonly BoxPoint[] = [
+  { x: 0.5, y: 0.5 },
+  { x: 0.95, y: 0.5 },
+  { x: 0.5, y: 0.95 },
+  { x: 0.05, y: 0.5 },
+  { x: 0.5, y: 0.05 },
+];
+
+/** Graphics on a slide past which each shape gets `FEW_AREA_PROBES` (measuring stays fast). */
+export const MANY_GRAPHICS = 40;
+
+/**
+ * Points (fractions of its box) where a graphic paints, for the renderer to sample what's
+ * behind: along a line from its start to its end, and on a shape or vector its middle, a
+ * cross around it and points near its edge (`few`: the middle and four near the edge, for
+ * a slide with more than `MANY_GRAPHICS`). Null for anything else. Lint `invisible-graphic`
+ * compares the graphic's paint with those colors.
+ */
+export function graphicProbes(node: Node, few = false): BoxPoint[] | null {
+  if (node.kind !== "element" || !isGraphic(node)) return null;
+  if (node.type !== "line") return [...(few ? FEW_AREA_PROBES : AREA_PROBES)];
+  const end = (v: unknown, fallback: BoxPoint): BoxPoint => {
+    const p = (v ?? {}) as { x?: unknown; y?: unknown };
+    return {
+      x: typeof p.x === "number" ? p.x : fallback.x,
+      y: typeof p.y === "number" ? p.y : fallback.y,
+    };
+  };
+  const from = end(node.props.from, { x: 0, y: 0.5 });
+  const to = end(node.props.to, { x: 1, y: 0.5 });
+  return LINE_PROBES.map((t) => ({
+    x: from.x + (to.x - from.x) * t,
+    y: from.y + (to.y - from.y) * t,
+  }));
+}
+
+/**
+ * What a graphic paints with, by part, the plugins' defaults included (a line is
+ * "$color.text", a shape's fill "$color.primary", a vector's "$color.text"; plugins/shape,
+ * plugins/vector). Paints that draw nothing (transparent, at /0) are left out:
+ * `draws-nothing` covers them. Null when a paint can't be judged as one color (a gradient,
+ * an image) or isn't one the theme has.
+ */
+function graphicPaints(
+  node: ElementNode,
+  theme: Theme,
+): { part: string; prop: string; written: string; rgba: Rgba }[] | null {
+  const props = node.props;
+  const stroke = (props.stroke ?? undefined) as { color?: unknown; width?: unknown } | undefined;
+  const raw: [part: string, prop: string, value: unknown][] =
+    node.type === "line"
+      ? [["color", "color", props.color ?? "$color.text"]]
+      : [
+          [
+            "fill",
+            "fill",
+            props.fill ?? (node.type === "shape" ? "$color.primary" : "$color.text"),
+          ],
+          ...(stroke && (typeof stroke.width !== "number" || stroke.width > 0)
+            ? [["stroke", "stroke.color", stroke.color] as [string, string, unknown]]
+            : []),
+        ];
+  const paints: { part: string; prop: string; written: string; rgba: Rgba }[] = [];
+  for (const [part, prop, value] of raw) {
+    if (typeof value !== "string") return null; // a gradient or an image
+    const css = resolveColor(theme, value);
+    const rgba = css === undefined ? null : parseCssColor(css);
+    if (!rgba) return null;
+    if (rgba[3] === 0) continue;
+    paints.push({ part, prop, written: value, rgba });
+  }
+  return paints;
+}
+
+/** A paint at full strength: its own alpha left out. */
+const opaque = (c: Rgba): Rgba => [c[0], c[1], c[2], 1];
+
+/** Colors alike in lightness and in each channel: one can't be told from the other. */
+function alike(a: Rgba, b: Rgba): boolean {
+  const channels = [0, 1, 2].every(
+    (i) => Math.abs((a[i] ?? 0) - (b[i] ?? 0)) <= LINT_LIMITS.invisibleChannels,
+  );
+  return channels && contrastRatio(opaque(a), opaque(b)) < LINT_LIMITS.invisibleContrast;
+}
+
+/** The theme color a color is (`$color.background`), to say what's behind in its terms. */
+function themeColorName(theme: Theme, color: Rgba): string | undefined {
+  for (const [name, value] of Object.entries(theme.colors)) {
+    const c = parseCssColor(value);
+    if (
+      c &&
+      c[3] === 1 &&
+      [0, 1, 2].every((i) => Math.round(c[i] ?? 0) === Math.round(color[i] ?? 0))
+    ) {
+      return `$color.${name}`;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * A graphic that can't be seen against what's painted behind it: every paint it has (a
+ * line's color; a shape's or vector's fill and stroke) is alike the color behind it at
+ * every probe point (`graphicProbes`), all of them flat colors. A paint is judged at full strength, its own
+ * opacity and the layer's left out: a faint glow is a look, but a color that matches the
+ * background stays invisible at any opacity. A fill with a stroke that shows isn't flagged:
+ * the outline shows the shape.
+ */
+function invisibleGraphicRules(
+  slide: Slide,
+  theme: Theme,
+  m: SlideMeasurement | undefined,
+): LintIssue[] {
+  if (!m) return [];
+  const issues: LintIssue[] = [];
+  for (const { node } of visibleNodes(slide)) {
+    if (node.kind !== "element" || !isGraphic(node)) continue;
+    // Every point must be known: one gradient, image or cover behind it, and what shows
+    // there can't be judged simply, so the graphic isn't (a white hub on a sky gradient read
+    // as invisible from the one point that fell on the white tower).
+    const sampled = m.nodes[node.id]?.behind ?? [];
+    const behind = sampled.flatMap((c) => {
+      const rgba = c === null ? null : parseCssColor(c);
+      return rgba ? [rgba] : [];
+    });
+    if (behind.length === 0 || behind.length < sampled.length) continue;
+    const paints = graphicPaints(node, theme);
+    if (!paints || paints.length === 0) continue;
+    if (!paints.every((p) => behind.every((b) => alike(p.rgba, b)))) continue;
+    const [back] = behind as [Rgba];
+    const backName = themeColorName(theme, back);
+    const backText =
+      backName ??
+      `#${[0, 1, 2]
+        .map((i) =>
+          Math.round(back[i] ?? 0)
+            .toString(16)
+            .padStart(2, "0"),
+        )
+        .join("")}`;
+    const ratio = Math.max(
+      ...paints.flatMap((p) => behind.map((b) => contrastRatio(opaque(p.rgba), b))),
+    );
+    const what = paints.map((p) => `its ${p.part} (${JSON.stringify(p.written)})`).join(" and ");
+    // Colors that stand out from what's behind it, from the theme's own.
+    const standOut = ["$color.text", "$color.primary", "$color.accent", "$color.on-primary"].filter(
+      (token) => {
+        const css = resolveColor(theme, token);
+        const c = css === undefined ? null : parseCssColor(css);
+        return c !== null && c[3] === 1 && contrastRatio(c, back) >= 3;
+      },
+    );
+    const props = paints.map((p) => `"${p.prop}"`).join(" or ");
+    issues.push({
+      rule: "invisible-graphic",
+      severity: "warning",
+      slideId: slide.id,
+      nodeIds: [node.id],
+      message: `${describeLayer(node)} can't be seen: ${what} ${paints.length === 1 ? "is" : "are"} the same as what's behind it (${backText}), a contrast of ${ratio.toFixed(2)}:1.`,
+      fix: `Give it a color that stands out from ${backText} behind it (${props}), e.g. ${(standOut.length > 0 ? standOut.slice(0, 2) : ["$color.text"]).map((t) => `"${t}"`).join(" or ")}.`,
+    });
+  }
+  return issues;
+}
+
+/** A layer as people name it: a shape by its kind ("star "lamp-star""). */
+function describeLayer(node: Node): string {
+  if (node.kind === "element" && node.type === "shape" && typeof node.props.shape === "string") {
+    const label = `${node.props.shape} "${node.id}"`;
+    return node.name ? `${label} (${node.name})` : label;
+  }
+  return describe(node);
+}
+
+type Point = { x: number; y: number };
+
+/** Whether the segment a–b passes through the rect (Liang–Barsky clipping). */
+function segmentCrosses(a: Point, b: Point, r: Rect): boolean {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const edges: [number, number][] = [
+    [-dx, a.x - r.x],
+    [dx, r.x + r.width - a.x],
+    [-dy, a.y - r.y],
+    [dy, r.y + r.height - a.y],
+  ];
+  for (const [p, q] of edges) {
+    if (p === 0) {
+      if (q < 0) return false;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 > t1) return false;
+  }
+  return true;
 }
 
 function area(r: Rect): number {

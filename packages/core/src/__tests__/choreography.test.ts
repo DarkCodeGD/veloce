@@ -93,7 +93,10 @@ describe("how much moves, by level (D111 §7)", () => {
     expect(targets(animations)).toEqual(["title", "sub", "stats"]);
     expect(animations.every((a) => a.effect?.name === "fade-in")).toBe(true);
     expect(animations.some((a) => a.stagger)).toBe(false); // a list comes in whole
-    expect(notes[0]).toContain('4 layers stay still at "calm"');
+    // Named, with the reason and how to move them anyway (retest 6).
+    expect(notes[0]).toBe(
+      '"bg", "points", "hero", "rule" stay still at "calm": "calm" moves only the title and the main point. Name them in "emphasize" to move them anyway, or pick a livelier level.',
+    );
   });
 
   it("subtle: the content in reading order, one effect each, nothing decorative", () => {
@@ -592,5 +595,309 @@ describe("agents' second animation test (D126)", () => {
       motionLevel: "lively" as const,
     };
     expect(loops(choreograph(deck, keyed).animations)).toEqual([]);
+  });
+});
+
+describe("a drawing on a free-form canvas (D127, retest 6)", () => {
+  const shape = (id: string, kind: string, x: number, y: number, w: number, h: number) =>
+    element(
+      "shape",
+      { shape: kind, fill: "$color.accent" },
+      { id, position: { x, y }, width: w, height: h },
+    );
+  const line = (id: string, x: number, y: number, w: number) =>
+    element("line", { end: "arrow" }, { id, position: { x, y }, width: w, height: 40 });
+  const free = (node: Node, x: number, y: number) => ({
+    ...node,
+    positioning: "free" as const,
+    position: { x, y },
+  });
+  /** The lighthouse slide the agent built: a canvas of shapes, a tower group, callouts. */
+  const lighthouse = () =>
+    createSlide({
+      id: "s2",
+      children: [
+        text("s2-title", "Anatomy of a lighthouse", "h1"),
+        frame({
+          id: "canvas",
+          width: "fill",
+          height: "fill",
+          layout: { mode: "absolute" },
+          children: [
+            shape("rocks", "ellipse", 205, 690, 560, 70),
+            shape("beam-l", "arrow", 10, 209, 300, 70),
+            frame({
+              id: "tower",
+              width: 170,
+              height: 400,
+              position: { x: 395, y: 310 },
+              layout: { mode: "absolute" },
+              children: [
+                // Filling its group: 170 × 400, not the slide's backdrop.
+                element(
+                  "shape",
+                  { shape: "rect", fill: "$color.text" },
+                  {
+                    id: "tower-shape",
+                    width: "fill",
+                    height: "fill",
+                  },
+                ),
+                shape("tower-stripe1", "rect", 0, 150, 170, 60),
+                shape("tower-stripe2", "rect", 0, 280, 170, 60),
+                free(text("tower-label", "TOWER"), 0, 50),
+              ],
+            }),
+            frame({
+              id: "lamp",
+              width: 120,
+              height: 120,
+              position: { x: 420, y: 164 },
+              layout: { mode: "absolute" },
+              children: [
+                element(
+                  "shape",
+                  { shape: "polygon", sides: 6 },
+                  {
+                    id: "lamp-shape",
+                    width: "fill",
+                    height: "fill",
+                  },
+                ),
+                free(text("lamp-label", "LAMP"), 0, 0),
+              ],
+            }),
+            shape("roof", "triangle", 405, 84, 150, 80),
+            shape("beacon", "star", 448, 14, 64, 64),
+            free(
+              text("note-tower", "Tower: height decides how far the beam reaches", "lead"),
+              1000,
+              385,
+            ),
+            line("call-tower", 575, 400, 415),
+            line("call-rocks", 745, 700, 245),
+          ],
+        }),
+      ],
+    });
+
+  it("animates every part: the tower group enters whole, its parts cascading, nothing still", () => {
+    const s = lighthouse();
+    const units = choreographyUnits(s, createDeck({ title: "t" }).stage);
+    const tower = units.find((u) => u.node.id === "tower");
+    expect(tower).toMatchObject({ role: "visual", drawing: true });
+    expect(tower?.items?.map((i) => i.id)).toEqual([
+      "tower-shape",
+      "tower-label",
+      "tower-stripe1",
+      "tower-stripe2",
+    ]);
+    const { animations, notes } = run("lively", { pacing: "auto" }, s);
+    expect(notes).toEqual([]); // nothing stays still at lively
+    // The group plays on its children in turn: none of them is drawn before it starts.
+    expect(animations.find((a) => a.target === "tower")?.stagger).toBeDefined();
+    expect(targets(animations).filter((t) => t.startsWith("tower-"))).toEqual([]);
+    // Every layer on the slide is in something that enters.
+    const entering = new Set(targets(animations));
+    const covered = (node: Node, inside: boolean): string[] => {
+      const self = inside || entering.has(node.id);
+      const missing = node.kind === "element" && !self ? [node.id] : [];
+      return node.kind === "frame"
+        ? [...missing, ...node.children.flatMap((c) => covered(c, self))]
+        : missing;
+    };
+    expect(covered(s.root, false)).toEqual([]);
+  });
+
+  it("cascades in flow order: each entrance starts $motion.fast after the one before", () => {
+    const s = lighthouse();
+    const { animations } = run("lively", { pacing: "auto" }, s);
+    const [step] = scheduleSlide({ ...s, animations });
+    const entrances = (step?.animations ?? []).filter((a) => !a.forever);
+    // A chain of equal delays on "withPrevious" counts from each previous start: a cascade.
+    const starts = entrances.map((a) => a.start);
+    expect(starts).toEqual([...starts].sort((x, y) => x - y));
+    expect(new Set(starts).size).toBe(starts.length);
+    // Flow order: left to right by middles, then top to bottom; the lighthouse top down.
+    expect(entrances.map((a) => a.animation.target).slice(0, 8)).toEqual([
+      "s2-title",
+      "beam-l",
+      "beacon",
+      "roof",
+      "lamp",
+      "tower",
+      "rocks",
+      "call-tower",
+    ]);
+  });
+
+  it("names the layers that stay still, with the reason", () => {
+    const { notes } = run("subtle", { pacing: "auto" }, lighthouse());
+    expect(notes).toEqual([
+      '"beam-l", "beacon", "roof", "rocks", "call-tower", "call-rocks" stay still at "subtle": each is an accent (a small shape, a line or an icon), which "subtle" doesn\'t move. Name them in "emphasize" to move them anyway, or pick a livelier level.',
+    ]);
+    const bg = slide([
+      element(
+        "shape",
+        { shape: "rect" },
+        {
+          id: "bg",
+          positioning: "free",
+          width: "fill",
+          height: "fill",
+        },
+      ),
+      text("t", "Hello", "h1"),
+    ]);
+    expect(run("lively", {}, bg).notes).toEqual([
+      '"bg" stays still at "lively": it\'s a backdrop (a free layer covering half the slide or more), which "lively" doesn\'t move. Name it in "emphasize" to move it anyway, or pick a livelier level.',
+    ]);
+  });
+
+  /** A ring chart on a canvas: track, arc and dot, and its figure. */
+  const ring = (figureStyle: string) =>
+    frame({
+      id: "ring",
+      width: 300,
+      height: 300,
+      position: { x: 100, y: 100 },
+      layout: { mode: "absolute" },
+      children: [
+        shape("ring-track", "ellipse", 0, 0, 300, 300),
+        shape("ring-arc", "ellipse", 0, 0, 300, 300),
+        shape("ring-dot", "ellipse", 140, 0, 20, 20),
+        free(text("ring-figure", "72%", figureStyle), 0, 120),
+      ],
+    });
+  const canvas = (...children: Node[]) =>
+    frame({
+      id: "canvas",
+      width: "fill",
+      height: "fill",
+      layout: { mode: "absolute" },
+      children,
+    });
+
+  it("keeps a ring chart's figure counting up, and a card's role (review, round 6)", () => {
+    const stage = createDeck({ title: "t" }).stage;
+    for (const style of ["h3", "lead"]) {
+      const s = slide([text("t", "Uptime", "h1"), canvas(ring(style))]);
+      const units = choreographyUnits(s, stage);
+      expect(units.find((u) => u.node.id === "ring")).toBeUndefined(); // not one drawing
+      expect(units.find((u) => u.node.id === "ring-figure")?.role).toBe("number");
+      const { animations } = run("lively", {}, s);
+      expect(animations.find((a) => a.target === "ring-figure")?.effect?.name).toBe("count-up");
+    }
+    // A card (a frame with a look) on a canvas keeps the role inside it, as one unit.
+    const card = frame({
+      id: "card",
+      width: 400,
+      height: 200,
+      position: { x: 600, y: 100 },
+      style: { fill: "$color.surface" },
+      layout: { mode: "absolute" },
+      children: [
+        shape("card-a", "ellipse", 10, 10, 40, 40),
+        shape("card-b", "ellipse", 60, 10, 40, 40),
+        shape("card-c", "ellipse", 110, 10, 40, 40),
+        free(text("card-label", "Fast"), 10, 80),
+      ],
+    });
+    const [unit] = choreographyUnits(slide([canvas(card)]), stage);
+    expect(unit).toMatchObject({ role: "body" });
+    expect(unit?.node.id).toBe("card");
+    expect(unit?.drawing).toBeUndefined();
+  });
+
+  it("moves a drawing's parts together at calm, but not a layout's (review, round 6)", () => {
+    // The ring's figure is the main point: its track, arc and dot come with it.
+    const ringSlide = slide([text("t", "Uptime", "h1"), canvas(ring("h3"))]);
+    expect(targets(run("calm", {}, ringSlide).animations).sort()).toEqual(
+      ["t", "ring-figure", "ring-track", "ring-arc", "ring-dot"].sort(),
+    );
+    // A group holding the title and a picture is a layout: at calm only the title (and
+    // the main point, a figure elsewhere) move, not the picture or the text beside it.
+    const layout = createSlide({
+      id: "s",
+      layout: { mode: "absolute" },
+      children: [
+        frame({
+          id: "hero",
+          width: 1200,
+          height: 400,
+          position: { x: 0, y: 0 },
+          layout: { mode: "absolute" },
+          children: [
+            free(text("hero-title", "Coastline", "h1"), 0, 0),
+            free(element("image", {}, { id: "hero-img", width: 500, height: 300 }), 600, 0),
+            free(text("hero-body", "Built on rock, away from the harbour"), 0, 200),
+          ],
+        }),
+        free(text("stat", "42%", "h2"), 100, 600),
+      ],
+    });
+    expect(targets(run("calm", {}, layout).animations).sort()).toEqual(["hero-title", "stat"]);
+    // The tower is one drawing, so it enters whole at calm too (it's the slide's visual).
+    expect(targets(run("calm", {}, lighthouse()).animations)).toContain("tower");
+  });
+
+  it("sizes fill layers by their frame: exact when free, a share in a stack (review, round 6)", () => {
+    const stage = createDeck({ title: "t" }).stage;
+    // Two fill shapes in a row: their size isn't known exactly, so they stay accents.
+    const row = slide([
+      frame({
+        id: "row",
+        width: "fill",
+        height: "fill",
+        layout: { mode: "stack", direction: "row" },
+        children: [
+          element("shape", { shape: "rect" }, { id: "left", width: "fill", height: "fill" }),
+          element("shape", { shape: "rect" }, { id: "right", width: "fill", height: "fill" }),
+        ],
+      }),
+    ]);
+    expect(choreographyUnits(row, stage).map((u) => [u.node.id, u.role])).toEqual([
+      ["row", "accent"],
+    ]);
+    const split = slide([
+      text("t", "Two halves", "h1"),
+      frame({
+        id: "halves",
+        width: "fill",
+        height: 600,
+        layout: { mode: "stack", direction: "row" },
+        children: [
+          element("shape", { shape: "rect" }, { id: "left", width: "fill", height: "fill" }),
+          text("mid", "and"),
+          element("shape", { shape: "rect" }, { id: "right", width: "fill", height: "fill" }),
+        ],
+      }),
+    ]);
+    const roles = Object.fromEntries(
+      choreographyUnits(split, stage).map((u) => [u.node.id, u.role]),
+    );
+    expect(roles).toMatchObject({ left: "accent", right: "accent" });
+    // A free fill shape in a 400 px group fills it exactly: big enough to be the visual
+    // (the group isn't a badge or a drawing: three shapes and a sentence).
+    const group = slide([
+      canvas(
+        frame({
+          id: "g",
+          width: 400,
+          height: 400,
+          position: { x: 0, y: 0 },
+          layout: { mode: "absolute" },
+          children: [
+            element("shape", { shape: "rect" }, { id: "g-fill", width: "fill", height: "fill" }),
+            shape("g-dot1", "ellipse", 10, 10, 20, 20),
+            shape("g-dot2", "ellipse", 40, 10, 20, 20),
+            free(text("g-text", "A sentence too long to be a label on it"), 0, 0),
+          ],
+        }),
+      ),
+    ]);
+    expect(choreographyUnits(group, stage).find((u) => u.node.id === "g-fill")?.role).toBe(
+      "visual",
+    );
   });
 });

@@ -155,7 +155,11 @@ A straight line or arrow between two points: connectors in diagrams, timelines, 
 
 **Motion:** choreography fades lines in (a draw-on effect that traces a line from its start is planned); their \`from\`/\`to\` can't be keyframed.
 
-**Tips:** heads are drawn past nothing: the tip is exactly at the end, so leave the box a little room when a head ends at its edge. For a block arrow (a filled arrow shape with an outline), use \`shape\` with \`"shape": "arrow"\`.`;
+**Tips:** heads are drawn past nothing: the tip is exactly at the end, so leave the box a little room when a head ends at its edge. For a block arrow (a filled arrow shape with an outline), use \`shape\` with \`"shape": "arrow"\`.
+
+**Scaling:** a line's \`width\` is in pixels and doesn't scale with a component copy or a resized frame; in a scalable drawing component, use a vector for outlines or make the width a param.
+
+**Animating:** \`from\` and \`to\` can't be keyframed (a \`props.to.x\` track is refused): animate the line as a layer (position, width, height, rotation, opacity) or use another line. Scale effects (\`scale-in\`, \`pop-in\`, \`zoom-in\`) scale strokes with the layer, so a thin outline looks like a hairline mid-animation.`;
 
 export const lineElement = defineElement<LineProps>({
   type: "line",

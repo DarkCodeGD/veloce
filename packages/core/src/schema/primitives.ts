@@ -60,7 +60,7 @@ export const ColorTokenWithOpacitySchema = patternString<ColorTokenWithOpacity>(
 );
 
 const COLOR_EXPECTED =
-  'Expected a hex color ("#4f46e5"), a color token ("$color.primary"), a color token at an opacity in percent ("$color.primary/30") or "transparent"';
+  'Expected a hex color ("#4f46e5"), a color token ("$color.primary"), a color token at an opacity in percent ("$color.primary/30") or "transparent" (named colors, rgb() and hsl() work only inside imported SVG text, not in props)';
 
 /** What's wrong with a string that isn't a color, as specifically as possible. */
 export function colorError(input: unknown): string {

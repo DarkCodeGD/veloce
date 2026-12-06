@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { createDeck } from "../builders.js";
 import { DEFAULT_THEME } from "../default-theme.js";
 import { formatIssues, parseOrThrow, VeloceError } from "../errors.js";
+import { RepeatSchema } from "../schema/animation.js";
 import { DeckSchema } from "../schema/deck.js";
 import { isFreeLayer, NodeSchema } from "../schema/node.js";
 import { PaintSchema } from "../schema/paint.js";
-import { RichTextSchema, toParagraphs, toPlainText } from "../schema/rich-text.js";
+import {
+  RichTextSchema,
+  TextContentSchema,
+  toParagraphs,
+  toPlainText,
+} from "../schema/rich-text.js";
 import { ThemeSchema } from "../schema/theme.js";
 import { fixtureDeck } from "./fixtures.js";
 
@@ -101,6 +108,9 @@ describe("document schema", () => {
       /The opacity in "\$color\.primary\/150" must be a whole percent from 0 to 100/,
     );
     expect(message(PaintSchema, "blue")).toMatch(/^Expected a hex color/);
+    expect(message(PaintSchema, "rgb(1,2,3)")).toMatch(
+      /named colors, rgb\(\) and hsl\(\) work only inside imported SVG text/,
+    );
     const free = { id: "n", kind: "element", type: "text", props: {}, positioning: "free" };
     expect(message(NodeSchema, { ...free, anchor: { x: "right" } })).toMatch(
       /anchor\.x: Expected "start", "center" or "end" \(for "right", use "end"\)/,
@@ -145,5 +155,40 @@ describe("text content helpers", () => {
       { runs: [{ text: "b" }] },
     ]);
     expect(toPlainText(toParagraphs("a\nb"))).toBe("a\nb");
+  });
+});
+
+describe("union errors (review, round 6)", () => {
+  const message = (schema: z.ZodType, value: unknown, path: PropertyKey[] = []) => {
+    const r = schema.safeParse(value);
+    return r.success ? "" : formatIssues(r.error.issues, path);
+  };
+
+  it('names a literal branch too: a number or "forever"', () => {
+    expect(message(RepeatSchema, "foreverr", ["repeat"])).toBe(
+      'repeat: Invalid input: expected a number or "forever"',
+    );
+    const keyword = z.union([z.literal("hug"), z.literal("fill"), z.number()]);
+    expect(message(keyword, "fil")).toBe('Invalid input: expected a number or "hug" or "fill"');
+  });
+
+  it("stays vague when a branch failed on something other than its type", () => {
+    // Each branch failed on its pattern: naming only types would mislead.
+    const either = z.union([z.string().regex(/^#/), z.string().regex(/^\$/)]);
+    expect(message(either, "red")).toBe("Invalid input");
+    // Two branches failed on their pattern, one on its type: "expected a number" would hide
+    // the two that were nearly right.
+    const mixed = z.union([z.string().regex(/^#/), z.string().regex(/^\$/), z.number()]);
+    expect(message(mixed, "red")).toBe("Invalid input");
+  });
+
+  it("says text content plainly only for text content, not any field named content", () => {
+    expect(message(TextContentSchema, 5, ["props", "content"])).toBe(
+      "props.content: expected text (a string) or rich text paragraphs (an array of paragraph objects)",
+    );
+    const other = z.object({ content: z.union([z.number(), z.boolean()]) });
+    expect(message(other, { content: "x" })).toBe(
+      "content: Invalid input: expected a number or true or false",
+    );
   });
 });

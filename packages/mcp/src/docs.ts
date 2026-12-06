@@ -81,6 +81,7 @@ Strokes are drawn inside the frame's edge and take no room: adding one never mov
 
 ## Rotation (\`rotation\` on any node)
 Degrees, clockwise, around the layer's centre. It doesn't affect layout: \`position\`, \`anchor\` and sizes describe the upright box, so a rotated sticker at \`{ "x": -12, "y": -12 }\` has its upright box 12px past the corner and its turned corners a little further. get_slide's measured bounds for a rotated node are the upright box it covers on screen (larger than its own size).
+Rotating a frame turns everything in it, text included: to spin a gear with a label on it, animate the shape inside (the gear), not the frame.
 
 ## Patterns
 Title slide (the slide root is a column centered top-to-bottom; its children stretch across, so add \`"align": "center"\` to the slide layout to center hug-width things like a button frame):
@@ -142,8 +143,34 @@ param takes rich text too, e.g. a bold heading line over plain ones:
 \`\`\`
 
 **IDs:** the copy gets its \`id\` (or a generated one), and each inner node
-\`<copy id>-<its ID in the template>\` without the template root's prefix: \`card-title\` in
-copy \`c1\` is \`c1-title\`. Edit it later with node.update like any node.
+\`<copy id>-<its ID in the template>\`, where the template root's own ID plus a dash is dropped
+when the inner ID starts with it: \`card-title\` (template root \`card\`) in copy \`c1\` is
+\`c1-title\`, but \`ring\` stays whole: \`c1-ring\`. (An ID already taken, or over 64
+characters, gets a generated one: get_slide lists the copy's real IDs.) Edit it later with
+node.update like any node.
+
+**Resizing and scaling:** a frame's layers don't scale when the frame is resized, or when a copy
+is given another size. For a drawing component that should scale, give its layers
+\`"width": "fill", "height": "fill"\` (or place them in a stack or grid) and make the frame's
+size a param (\`"size": ["logo.width", "logo.height"]\`).
+
+Two things inside a drawing component don't scale with it: a **shape's** \`stroke.width\` is in
+pixels (a vector's stroke is in path units and does scale), and **text** keeps its font size.
+For outlines that must scale, draw them with a vector, or make the stroke width a param
+(\`"weight": "ring.props.stroke.width"\`); for text, make its \`props.style\` (or font size) a
+param so each copy can set it.
+
+**Saved with \`from\`:** the component keeps the source copy's IDs inside (a copy "b2" saved
+from has "b2-art", "b2-label"…): params target those IDs (\`"b2-label.props.content"\`), and
+list_components shows them.
+
+**Removing and renaming:** \`{ "op": "component.remove", "name": "<name>" }\` in apply_ops deletes
+a component (copies already on slides stay, and undo brings it back). There's no rename: save
+it under the new name with save_component, then component.remove the old one.
+
+save_component checks each param's target when it saves: the node must be in the template and
+the field a real one (an element's props, a frame's style and layout, or a node field like
+\`width\`, \`opacity\`, \`position\`), or it says which and lists the valid ones.
 
 list_components shows the deck's components with their params and templates. Saving under an
 existing name needs \`overwrite: true\` (copies already on slides don't change).
@@ -268,6 +295,7 @@ All edits are ops applied as one atomic transaction (all or nothing), undoable w
 - \`{ "op": "animation.update", "id", "set": { "duration": "$motion.slow", "effect": { "params": { "direction": "left" } } } }\`: merge patch, like node.update (\`null\` removes a field). \`{ "op": "animation.remove", "id" }\`, \`{ "op": "animation.move", "id", "index" }\`. IDs: get_slide or the deck summary.
 - \`{ "op": "deck.setMotionLevel", "level": "calm" | "subtle" | "lively" | "intense" | "absurd" | null }\`: the deck's motion level. A slide's own: slide.update \`{ "motionLevel": "intense" }\`.
 - \`{ "op": "preset.save", "name": "big-bounce", "preset": { "title"?, "description"?, "effect": { "name": "pop-in", "params": { … } } | "tracks": { … }, "duration"?, "easing"?, "repeat"?, "alternate"? } }\`: a tuned animation saved in the deck, played by name like any effect (\`"effect": "big-bounce"\`). Changing it changes every animation that plays it. \`{ "op": "preset.remove", "name" }\`.
+- \`{ "op": "component.remove", "name" }\`: deletes a saved component (copies already on slides stay; undoable). Components are saved with save_component; to rename one, save it under the new name, then remove the old. See get_docs("components").
 - \`{ "op": "deck.updateMeta", "set": { "title"?, "description"?, "authors"?, "language"? } }\`
 - \`{ "op": "deck.setFooter", "footer": { "text"?, "slideNumber"?: true, "date"?: true } }\`: a footer along the bottom of every slide (date left, text centered, number right), drawn inside the slide's margin; \`"footer": null\` removes it. Slides with \`hideFooter\` leave it off.
 
@@ -361,14 +389,14 @@ Set the deck's with animate_deck \`level\` or apply_ops \`deck.setMotionLevel\`;
 - \`steps[0]\`: as the slide appears (\`[]\` if nothing should). Each later step: one click, never empty. \`"steps": []\` removes every animation.
 - Inside a step everything starts together; \`"start": "after"\` waits for the animation before it to end. \`delay\` (ms) shifts one.
 - Fields: \`target\` (a node ID on the slide), \`effect\` (a name, or \`{ "name", "params" }\`: params go inside the effect, never beside it) or \`tracks\` (your own keyframes), \`delay\`, \`duration\`, \`easing\`, \`repeat\` (a count or \`"forever"\`), \`alternate\`, \`space\`, \`stagger\`, \`id\` (optional).
-- \`delay\` counts from where the animation would start: with the one before it, from that one's start; with \`"start": "after"\`, from its end; the first of a step, from the step's start.
+- \`delay\` counts from where the animation would start: with the one before it, from that one's start; with \`"start": "after"\`, from its end; the first of a step, from the step's start. So a chain of animations that each say \`"delay": "$motion.fast"\` cascades (each starts that long after the one before it), even though their delays look the same.
 - After a loop (\`"repeat": "forever"\`), \`"start": "after"\` waits for one play of it.
 - A layer can have several animations: an entrance, then an emphasis on a later click, then an exit.
 - Layers with an entrance are hidden until it plays. A layer with no animation is simply there.
 
 ## Steps and triggers (apply_ops, get_slide)
 Stored, a slide's animations are one list in play order, each with a \`trigger\`: \`"onClick"\` (the default when it's left out) starts a new step, \`"withPrevious"\` and \`"afterPrevious"\` join the step of the animation before it. Animations before the first \`onClick\` are step 0 (as the slide appears). So steps map to triggers like this: steps[0]'s animations are \`withPrevious\`, each later step's first is \`onClick\` and the rest \`withPrevious\` (or \`afterPrevious\` for \`"start": "after"\`).
-That's why \`animation.insert\` and \`animation.move\` can regroup steps: an \`onClick\` animation inserted or moved to index 0 makes the old step 0 part of click 1, and a \`withPrevious\` one put first starts a step 0. To reshape steps, prefer set_animations with the whole list; use the ops for one change in place (\`animation.update\` of its \`duration\`, \`effect\` or \`trigger\`). In \`animation.update\`, \`"effect": "pop-in"\` (a name) swaps the effect and drops the old one's params; \`"effect": { "params": { … } }\` merges into them. \`animation.move\` needs its \`index\` (the last index is the end). Every result shows the steps as they now play.
+That's why \`animation.insert\` and \`animation.move\` can regroup steps: an \`onClick\` animation inserted or moved to index 0 makes the old step 0 part of click 1, and a \`withPrevious\` one put first starts a step 0. To reshape steps, prefer set_animations with the whole list; use the ops for one change in place (\`animation.update\` of its \`duration\`, \`effect\` or \`trigger\`). In \`animation.update\`, \`"effect": "pop-in"\` (a name) swaps the effect and drops the old one's params; \`"effect": { "params": { … } }\` merges into them. \`animation.insert\` with no \`index\` goes last, so into the last click: to put one in an earlier step, give an \`index\` inside that step and the right \`trigger\` (\`"withPrevious"\` to join it, \`"onClick"\` to start a click), or use set_animations with the whole list. \`animation.move\` needs its \`index\` (the last index is the end). Every result shows the steps as they now play.
 
 ## Timing: \`$motion\` tokens
 Durations and easings are best given as tokens: they follow the theme and the level. At ${themeName}, level ${level}: \`$motion.fast\` ${tokens.fast}ms, \`$motion.normal\` ${tokens.normal}ms, \`$motion.slow\` ${tokens.slow}ms, \`$motion.stagger\` ${tokens.stagger}ms; easings \`$motion.enter\` ${easingLabel(tokens.enter)}, \`$motion.exit\` ${easingLabel(tokens.exit)}, \`$motion.move\` ${easingLabel(tokens.move)}.
@@ -378,6 +406,8 @@ Numbers (ms, up to 600000) are used as given at every level.
 ## Effects
 Effects without params follow the level (how far a slide travels, how hard a pop bounces); a number you give is used as is.
 Text-only effects (\`count-up\`, \`typewriter\`) go on text layers: for a card or a list, animate the text inside it (one animation each), or give the frame an effect for any layer. \`count-up\` needs a number in the text (choreography counts up a figure: digits with an optional sign, symbol or short unit, like "75 %", "$4.2M", "1,200 °C", "70 cherries"; "1 in 3 bites" reads as text, so ask for \`count-up\` yourself); it fades its layer in as it counts, and lint warns when there's no number (effect-misfit). \`flip-in\`/\`flip-out\` and \`rotateX\`/\`rotateY\` tracks turn in 3D: give the layer's frame (or the slide) a \`perspective\`, or they read as a flat squash; lint warns (flat-turn), and choreography zooms instead.
+
+Scale effects (\`scale-in\`, \`pop-in\`, \`zoom-in\`) scale a layer's strokes with it, so a thin outline looks like a hairline mid-animation, then thickens as it settles. Prefer a fade or slide for fine line art, or accept the hairline for a quick pop.
 
 ${effectGallery(registry)}
 
@@ -394,6 +424,8 @@ ${effectGallery(registry)}
 ## Keyframes (\`tracks\`)
 For motion no effect gives: \`{ "target": "logo", "duration": 1200, "tracks": { "rotate": [{ "at": 0, "value": -90 }, { "at": 1, "value": 0 }], "opacity": [{ "at": 0, "value": 0 }] } }\`.
 - Keys: motion channels ${MOTION_CHANNELS.map((c) => `\`${c}\``).join(", ")} (stage pixels, degrees, 1 = own size, opacity 0–1, blur in px), drawn on top of the layout; or a property path: \`"props.fill"\` (elements), \`"style.fill"\` (frames), any number or color the layer has.
+- A keyframed \`opacity\` multiplies the layer's own paint alpha: a fill at \`$color.accent/33\` with \`opacity\` 0.5 draws at about 16%, not 50%.
+- A line's \`from\`/\`to\` can't be keyframed (\`"props.to.x"\` is refused): animate the line as a layer, or use another line.
 - \`at\` is 0–1 of the duration, in order. An end with no keyframe is the layer's own value, so \`{ "opacity": [{ "at": 0, "value": 0 }] }\` fades in to however opaque it is. Each keyframe may have its own \`easing\`.
 
 ## 2.5D: depth and perspective

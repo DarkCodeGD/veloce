@@ -24,6 +24,7 @@
  */
 import {
   type Box,
+  type BoxPoint,
   type Deck,
   type ElementNode,
   type FieldValues,
@@ -31,10 +32,12 @@ import {
   fieldValues,
   findSlide,
   footerNode,
+  graphicProbes,
   hasFieldRuns,
   isFooterId,
   isRestMotion,
   type Layout,
+  MANY_GRAPHICS,
   type MotionClip,
   type MotionState,
   type Node,
@@ -291,8 +294,17 @@ export class SlideRenderer {
   measure(): SlideMeasurement | null {
     if (!this.#slide) return null;
     const els = new Map<string, HTMLElement>();
-    for (const [id, m] of this.#mounted) if (!isFooterId(id)) els.set(id, m.el); // not a layer
-    return measureSlide(this.#stage, this.#slide.id, els);
+    const probes = new Map<string, readonly BoxPoint[]>();
+    let graphics = 0;
+    for (const m of this.#mounted.values()) if (graphicProbes(m.node)) graphics++;
+    const few = graphics > MANY_GRAPHICS; // a busy slide: fewer points per shape
+    for (const [id, m] of this.#mounted) {
+      if (isFooterId(id)) continue; // not a layer
+      els.set(id, m.el);
+      const points = graphicProbes(m.node, few);
+      if (points) probes.set(id, points);
+    }
+    return measureSlide(this.#stage, this.#slide.id, els, probes);
   }
 
   /**

@@ -119,7 +119,7 @@ Filled shapes for backgrounds, cards, dividers, badges, diagrams and decorative 
 **Props**
 - \`shape\`: \`"rect"\`, \`"ellipse"\`, \`"triangle"\`, \`"polygon"\` (\`sides\`: 3–60), \`"star"\` (\`points\`: 3–60, \`innerRadius\`: 0–1, lower is spikier), \`"arrow"\` (a block arrow pointing right: \`headLength\` 0–1 of the width, \`shaftWidth\` 0–1 of the height; point it elsewhere with the layer's \`rotation\`), \`"chevron"\` (a process step pointing right: \`depth\` 0–0.5 of the width is how deep its notch and point are, so on a wide chevron a small depth is already sharp: 0.1–0.2 for a 400×120 step; its label has the middle \`1 − 2 × depth\` of the width)
 - \`fill\`: a color (\`"$color.primary"\`, or at an opacity: \`"$color.primary/30"\`), \`"transparent"\`, a gradient \`{ "type": "linear-gradient", "angle": 135, "stops": [{ "offset": 0, "color": "$color.primary" }, { "offset": 1, "color": "$color.secondary" }] }\` (also \`"radial-gradient"\` with \`center\`, and \`"conic-gradient"\`, an angular sweep, with \`angle\` and \`center\`; see get_docs("layout")), or an image \`{ "type": "image", "asset": "asset:<sha256>" }\`
-- \`stroke\`: \`{ "color": "$color.border", "width": 2, "style"?: "solid" | "dashed" | "dotted" }\`
+- \`stroke\`: \`{ "color": "$color.border", "width": 2, "style"?: "solid" | "dashed" | "dotted" }\`. \`width\` is in pixels and doesn't scale when the shape's box, a frame or a component copy is resized (a vector's stroke is in path units and does): in a scalable drawing component, draw outlines with a vector, or make the stroke width a param
 - \`radius\`: rounded corners for rect (\`"$radius.md"\` or pixels)
 
 **Example:** a thin accent bar
@@ -134,7 +134,9 @@ Filled shapes for backgrounds, cards, dividers, badges, diagrams and decorative 
 
 **Lines and arrows** with two ends are the \`line\` element; free-form drawings and icons from path data are \`vector\`.
 
-**Tip:** To put content on a card, use a frame with \`style.fill\` instead of stacking a shape behind text. Frames lay out their children.`;
+**Tip:** To put content on a card, use a frame with \`style.fill\` instead of stacking a shape behind text. Frames lay out their children.
+
+**Drawings:** a frame's layers don't scale when the frame is resized (or a component copy gets another size): give a drawing's layers \`"width": "fill", "height": "fill"\`, or place them in a stack or grid. Rotating a frame turns everything in it, text included: to spin a gear with a label, animate the shape, not the frame. Scale effects (\`scale-in\`, \`pop-in\`, \`zoom-in\`) scale strokes with the layer, so a thin outline looks like a hairline mid-animation.`;
 
 export const shapeElement = defineElement<ShapeProps>({
   type: "shape",

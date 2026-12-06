@@ -27,9 +27,21 @@ export interface TextSample {
    * its node ID. Its contrast against what's behind it then doesn't matter.
    */
   coveredBy?: string;
+  /**
+   * The layer painted right under these points of the text, when it's one of the layers
+   * placed before it (the shape a free label sits on): its node ID. A text with samples on a
+   * shape and samples on nothing ran off that shape (D127 §13).
+   */
+  on?: string;
   /** Font size in stage pixels. */
   fontSize: number;
   fontWeight: number;
+}
+
+/** A point in a layer's own box, as fractions of its width and height (0–1 inside it). */
+export interface BoxPoint {
+  x: number;
+  y: number;
 }
 
 export interface NodeMeasurement {
@@ -39,6 +51,12 @@ export interface NodeMeasurement {
   overflow?: { x: number; y: number };
   /** For elements that draw text. */
   text?: TextSample[];
+  /**
+   * For graphics (`graphicProbes`): the opaque color painted behind the layer at each probe
+   * point, the layer itself left out; null where it can't be told (an image or a gradient
+   * behind it, or a layer drawn over that point). Lint's `invisible-graphic` (D127 §13).
+   */
+  behind?: (string | null)[];
 }
 
 export interface SlideMeasurement {
@@ -54,8 +72,10 @@ export interface SlideMeasurement {
 export type Rgba = readonly [r: number, g: number, b: number, a: number];
 
 const HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-const RGB_FN = /^rgba?\(\s*([^)]*)\)$/i;
-const SRGB_FN = /^color\(\s*srgb\s+([^)]*)\)$/i;
+// No `\s*` right before a capture that also takes spaces: the two would backtrack against
+// each other on a long run of them (colors come from imported SVG too). Parts are trimmed.
+const RGB_FN = /^rgba?\(([^)]*)\)$/i;
+const SRGB_FN = /^color\(\s*srgb\s([^)]*)\)$/i;
 
 /**
  * Every CSS color function `parseCssColor` reads, for finding colors inside a longer value

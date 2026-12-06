@@ -452,6 +452,173 @@ describe("Phase 2: an agent builds a deck the user watches live", { timeout: 60_
     },
   );
 
+  it.skipIf(!visual)(
+    "flags drawings that blend into what's behind them, and labels that run off their shape (D127 retest 6)",
+    async () => {
+      const result = await call("upsert_slide", {
+        slide: {
+          id: "blend",
+          layout: { mode: "absolute" },
+          children: [
+            // A line in the slide's own color, and one that shows.
+            {
+              id: "ghost-line",
+              type: "line",
+              width: 600,
+              height: 24,
+              position: { x: 100, y: 100 },
+              props: { color: "$color.background", width: 4 },
+            },
+            {
+              id: "real-line",
+              type: "line",
+              width: 600,
+              height: 24,
+              position: { x: 100, y: 200 },
+              props: { width: 4 },
+            },
+            // A check mark stroked in its disc's color, and one that shows.
+            ...[
+              ["lost", "$color.primary", 100],
+              ["seen", "$color.on-primary", 400],
+            ].map(([id, stroke, x]) => ({
+              id: `${id}-badge`,
+              width: 200,
+              height: 200,
+              position: { x, y: 400 },
+              layout: { mode: "absolute" },
+              children: [
+                {
+                  id: `${id}-disc`,
+                  type: "shape",
+                  width: "fill",
+                  height: "fill",
+                  props: { shape: "ellipse", fill: "$color.primary" },
+                },
+                {
+                  id: `${id}-check`,
+                  type: "vector",
+                  width: 120,
+                  height: 120,
+                  position: { x: 40, y: 40 },
+                  props: {
+                    d: "M4 12 L9 17 L20 6",
+                    viewBox: { x: 0, y: 0, width: 24, height: 24 },
+                    fill: "transparent",
+                    stroke: { color: stroke, width: 2 },
+                  },
+                },
+              ],
+            })),
+            // A ring: its fill is the slide's color, its outline shows it.
+            {
+              id: "ring",
+              type: "shape",
+              width: 200,
+              height: 200,
+              position: { x: 800, y: 400 },
+              props: {
+                shape: "ellipse",
+                fill: "$color.background",
+                stroke: { color: "$color.text", width: 4 },
+              },
+            },
+            // A long label in a small star: it sticks out onto the slide.
+            {
+              id: "lamp",
+              width: 160,
+              height: 160,
+              position: { x: 1200, y: 400 },
+              layout: { mode: "absolute" },
+              children: [
+                {
+                  id: "lamp-star",
+                  type: "shape",
+                  width: "fill",
+                  height: "fill",
+                  props: { shape: "star", fill: "$color.primary" },
+                },
+                {
+                  id: "lamp-label",
+                  type: "text",
+                  positioning: "free",
+                  anchor: { x: "center", y: "center" },
+                  position: { x: 0, y: 0 },
+                  width: "hug",
+                  props: {
+                    content: "Fresnel lens assembly",
+                    color: "$color.on-primary",
+                    align: "center",
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      });
+      expect(result.text).toMatch(
+        /invisible-graphic · slide blend · ghost-line: line "ghost-line" can't be seen/,
+      );
+      expect(result.text).toMatch(/invisible-graphic · slide blend · lost-check/);
+      expect(result.text).not.toMatch(
+        /invisible-graphic · slide blend · (real-line|seen-check|ring|lost-disc)/,
+      );
+      expect(result.text).toMatch(
+        /low-contrast · slide blend · lamp-label, lamp-star: text "lamp-label" runs off the star "lamp-star" it sits on/,
+      );
+    },
+  );
+
+  it.skipIf(!visual)(
+    "measures a slide of 200 small drawings in reasonable time (review, round 6)",
+    async () => {
+      // Every graphic is probed for what's behind it: on a busy slide that must stay cheap.
+      const kinds = ["rect", "ellipse", "star", "triangle"];
+      const drawings = (slide: string, count: number) =>
+        Array.from({ length: count }, (_, i) => {
+          const at = { x: 40 + (i % 20) * 90, y: 40 + Math.floor(i / 20) * 100 };
+          if (i % 5 === 4) {
+            return {
+              id: `${slide}-g${i}`,
+              type: "line",
+              width: 70,
+              height: 24,
+              position: at,
+              props: { color: "$color.primary", width: 3 },
+            };
+          }
+          return {
+            id: `${slide}-g${i}`,
+            type: "shape",
+            width: 60,
+            height: 60,
+            position: at,
+            props: {
+              shape: kinds[i % kinds.length],
+              fill: i % 2 ? "$color.primary" : "$color.accent",
+            },
+          };
+        });
+      const timed = async (id: string, count: number) => {
+        const start = performance.now();
+        const result = await call("upsert_slide", {
+          slide: { id, layout: { mode: "absolute" }, children: drawings(id, count) },
+        });
+        expect(result.isError, result.text).toBe(false);
+        return performance.now() - start;
+      };
+      await timed("busy-warmup", 10);
+      const small = await timed("busy-small", 10);
+      const busy = await timed("busy", 200);
+      console.log(
+        `measure: 10 drawings ${small.toFixed(0)} ms, 200 drawings ${busy.toFixed(0)} ms`,
+      );
+      // Without the per-measure caches it took ~860 ms here (~100 ms with them, ~80 ms
+      // with no probes at all); the budget leaves CI room but catches that again.
+      expect(busy).toBeLessThan(Math.max(500, small * 10));
+    },
+  );
+
   it.skipIf(!visual)("checks contrast for theme colors at an opacity", async () => {
     // "$color.x/NN" renders as color-mix(), which Chromium reports as color(srgb …): text,
     // fills and gradient stops must all still be measured.

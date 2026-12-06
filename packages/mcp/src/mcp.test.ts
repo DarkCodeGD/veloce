@@ -238,6 +238,18 @@ describe("building a deck", () => {
     });
     expect(right.isError).toBeFalsy();
     expect((await call("get_docs", { topic: "morph" })).text).toContain("# Transitions");
+    // Drawing docs (retest): what scales, what the IDs are, where an insert goes, opacity.
+    const compDocs = (await call("get_docs", { topic: "components" })).text;
+    expect(compDocs).toMatch(/shape's\*\* `stroke.width` is in\s+pixels/);
+    expect(compDocs).toMatch(/\*\*text\*\* keeps its font size/);
+    expect(compDocs).toContain("b2-art");
+    const animDocs = (await call("get_docs", { topic: "animation" })).text;
+    expect(animDocs).toMatch(/animation\.insert` with no `index` goes last/);
+    expect(animDocs).toMatch(/multiplies the layer's own paint alpha/);
+    expect((await call("get_docs", { topic: "element/vector" })).text).toContain("oklch()");
+    expect((await call("get_docs", { topic: "element/shape" })).text).toMatch(
+      /in pixels and doesn't scale/,
+    );
     await call("apply_ops", { label: "Remove", ops: [{ op: "slide.remove", id: "moves" }] });
 
     // Rebuilding a slide keeps the animations of layers still on it (D110).
@@ -899,6 +911,82 @@ describe("components (D94)", () => {
     expect(badTarget.text).toMatch(
       /targets node "card-titel"[\s\S]*At: params\.title\.targets\[0\][\s\S]*"card-title"/,
     );
+  });
+
+  it("save_component rejects a param whose field the node doesn't have", async () => {
+    await connect();
+    await call("create_deck", { title: "Reuse" });
+    const ring = {
+      name: "Ring",
+      node: {
+        id: "logo",
+        layout: { mode: "absolute" },
+        width: 100,
+        height: 100,
+        children: [
+          { id: "logo-ring", type: "shape", props: { shape: "ellipse", fill: "$color.primary" } },
+        ],
+      },
+    };
+    const badProp = await call("save_component", {
+      ...ring,
+      params: { d: "logo-ring.props.nothing" },
+    });
+    expect(badProp.isError).toBe(true);
+    expect(badProp.text).toMatch(/"logo-ring\.props\.nothing"[\s\S]*no field "props\.nothing"/);
+    expect(badProp.text).toMatch(/Valid fields of "logo-ring": [\s\S]*"props\.fill"/);
+    const typo = await call("save_component", { ...ring, params: { c: "logo-ring.props.fil" } });
+    expect(typo.text).toMatch(/Did you mean "logo-ring\.props\.fill"\?/);
+    const badStyle = await call("save_component", { ...ring, params: { c: "logo.style.fil" } });
+    expect(badStyle.text).toMatch(/Did you mean "logo\.style\.fill"\?/);
+    const badNode = await call("save_component", { ...ring, params: { c: "logo-ring.opacty" } });
+    expect(badNode.text).toMatch(/Did you mean "logo-ring\.opacity"\?/);
+    // The pointed hint survives: a text element's look is in props.
+    const onText = await call("save_component", {
+      name: "T",
+      node: { id: "t", type: "text", props: { content: "x" } },
+      params: { color: "t.style.color" },
+    });
+    expect(onText.text).toMatch(/its look is in props[\s\S]*Only frames have style/);
+    // Targets ending in a dot never get through.
+    const dot = await call("save_component", { ...ring, params: { a: "logo-ring.props." } });
+    expect(dot.isError).toBe(true);
+    expect(dot.text).toMatch(/Expected a target like/);
+    // Real fields save: props, a node field, a frame's style.
+    const ok = await call("save_component", {
+      ...ring,
+      params: {
+        color: "logo-ring.props.fill",
+        size: ["logo.width", "logo.height"],
+        fade: "logo.opacity",
+      },
+    });
+    expect(ok.isError).toBe(false);
+    expect((await call("list_components")).text).toContain('"Ring"');
+  });
+
+  it("component.remove deletes a component through apply_ops, and undo brings it back", async () => {
+    await connect();
+    await call("create_deck", { title: "Reuse" });
+    await call("save_component", CARD);
+    const removed = await call("apply_ops", {
+      label: "Rename: remove the old name",
+      ops: [{ op: "component.remove", name: "Feature card" }],
+    });
+    expect(removed.isError).toBe(false);
+    expect((await call("list_components")).text).toMatch(/No components yet/);
+    const again = await call("apply_ops", {
+      label: "Remove a missing component",
+      ops: [{ op: "component.remove", name: "Feature crad" }],
+    });
+    expect(again.isError).toBe(true);
+    expect(again.text).toMatch(/No component "Feature crad"/);
+    await call("undo_agent_changes", {});
+    expect((await call("list_components")).text).toContain('"Feature card"');
+    expect((await call("get_docs", { topic: "ops" })).text).toContain("component.remove");
+    const docs = (await call("get_docs", { topic: "components" })).text;
+    expect(docs).toMatch(/component\.remove/);
+    expect(docs).toMatch(/no rename/i);
   });
 
   it("saves a node already on a slide, and undo takes the component back", async () => {

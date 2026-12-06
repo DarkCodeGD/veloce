@@ -43,6 +43,12 @@ export interface ApplyContext {
    * a saved preset can't take one's name (D119). Omitted → names aren't checked.
    */
   hasEffect?: (name: string) => boolean;
+  /**
+   * The props keys an element type has (`registry.propKeys`), so `component.save` can check
+   * that a param targets a real prop. Undefined for a type it doesn't know (a third-party one
+   * that isn't installed) → that node's props keys aren't checked. Omitted → none are.
+   */
+  propKeys?: (type: string) => readonly string[] | undefined;
 }
 
 export function subtreeIds(node: Node): string[] {

@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { assetUsage } from "../assets.js";
 import { element, frame } from "../builders.js";
 import type { ElementValidator } from "../checks.js";
-import { componentProblem, instantiateComponent, instantiateSlide } from "../components.js";
+import {
+  componentProblem,
+  componentTargetProblem,
+  instantiateComponent,
+  instantiateSlide,
+} from "../components.js";
+import { formatIssues } from "../errors.js";
 import { BUILTIN_LAYOUTS, findComponent, slideLayouts } from "../layouts.js";
 import type { Op } from "../ops/schema.js";
 import { type Component, ComponentNameSchema } from "../schema/component.js";
@@ -223,6 +230,37 @@ describe("inserting a copy", () => {
     ).toThrow(expect.objectContaining({ path: "with.body" }));
   });
 
+  it("says a wrong kind of value for text content wants text or rich paragraphs", () => {
+    const content = z.object({
+      content: z.union([z.string(), z.array(z.object({ text: z.string() }))]),
+    });
+    const validateElement: ElementValidator = (_type, props) => {
+      const r = content.safeParse(props);
+      return r.success
+        ? { ok: true }
+        : { ok: false, reason: "invalid-props", message: formatIssues(r.error.issues, ["props"]) };
+    };
+    const label: Component = {
+      params: { label: { targets: ["t.props.content"] } },
+      node: element("text", { content: "x" }, { id: "t" }),
+    };
+    try {
+      instantiateComponent("Label", label, { with: { label: 5 }, validateElement });
+      throw new Error("expected a failure");
+    } catch (e) {
+      expect((e as Error).message).toMatch(
+        /props\.content: expected text \(a string\) or rich text paragraphs/,
+      );
+      expect((e as Error).message).not.toMatch(/Invalid input$/);
+    }
+    // Other unions name the kinds their branches wanted.
+    const other = z.object({ size: z.union([z.string(), z.number()]) });
+    const r = other.safeParse({ size: true });
+    expect(r.success ? "" : formatIssues(r.error.issues, ["props"])).toMatch(
+      /props\.size: Invalid input: expected text \(a string\) or a number/,
+    );
+  });
+
   it("removes a field for a null value", () => {
     const copy = instantiateComponent("Card", CARD, { with: { color: null } });
     expect(copy.kind === "frame" && copy.style).toEqual({});
@@ -306,5 +344,93 @@ describe("built-in layout names", () => {
     for (const name of Object.keys(BUILTIN_LAYOUTS)) {
       expect(ComponentNameSchema.safeParse(name).success, name).toBe(true);
     }
+  });
+});
+
+describe("param targets are real fields (save-time check)", () => {
+  const drawing = (params: Component["params"]): Component => ({
+    params,
+    node: frame({
+      id: "g",
+      layout: { mode: "absolute" },
+      children: [
+        element("shape", { shape: "rect" }, { id: "g-box" }),
+        element("text", { content: "x" }, { id: "title" }),
+        element("mystery.thing", {}, { id: "odd" }),
+        frame({ id: "g-in", layout: { mode: "stack" }, children: [] }),
+      ],
+    }),
+  });
+  const keys = (type: string) =>
+    type === "shape"
+      ? ["shape", "fill", "stroke"]
+      : type === "text"
+        ? ["content", "color"]
+        : undefined;
+  const problem = (params: Component["params"]) => componentTargetProblem(drawing(params), keys);
+
+  it("accepts real fields, nested paths, node fields and layout keys", () => {
+    expect(
+      problem({
+        a: { targets: ["g-box.props.stroke.color", "g-box.props.fill", "g-box.opacity"] },
+        b: { targets: ["g.style.fill", "g.style.stroke.color", "g.layout.gap", "g.width"] },
+        c: { targets: ["odd.props.anything"] }, // unknown element type: props unchecked
+      }),
+    ).toBeNull();
+  });
+
+  it("names the bad field with a did-you-mean and the valid fields", () => {
+    const e = problem({
+      a: { targets: ["g-box.props.fill"] },
+      b: { targets: ["g-box.props.fil"] },
+    });
+    expect(e?.message).toMatch(/Param "b" targets "g-box\.props\.fil"/);
+    expect(e?.hint).toMatch(/Did you mean "g-box\.props\.fill"\?/);
+    expect(e?.path).toBe("component.params.b.targets[0]");
+    const layout = problem({ a: { targets: ["g.layout.gapp"] } });
+    expect(layout?.hint).toMatch(/Did you mean "g\.layout\.gap"\?/);
+    const multi = problem({ a: { targets: ["g-box.props.fill", "g-box.props.nope"] } });
+    expect(multi?.message).toMatch(/"g-box\.props\.nope"/);
+    expect(multi?.path).toBe("component.params.a.targets[1]");
+    expect(multi?.hint?.match(/"props"/g)).toBeNull();
+  });
+
+  it("lists each valid node field once", () => {
+    const e = problem({ a: { targets: ["title.nope"] } });
+    expect(e?.hint?.match(/"props"/g)).toHaveLength(1);
+  });
+
+  it("component.save applies it for every caller, and keeps the pointed hints", () => {
+    const ctx = { propKeys: keys };
+    const run = (params: Component["params"], withCtx = true) =>
+      applyTransaction(
+        fixtureDeck(),
+        {
+          origin: "user",
+          label: "t",
+          ops: [{ op: "component.save", name: "Drawing", component: drawing(params) }],
+        },
+        withCtx ? ctx : {},
+      );
+    const bad = run({ a: { targets: ["g-box.props.nothing"] } });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.error.message).toMatch(/no field "props\.nothing"/);
+    // Without prop keys (no registry), props keys aren't checked.
+    expect(run({ a: { targets: ["g-box.props.nothing"] } }, false).ok).toBe(true);
+    // Style on a text element: the pointed hint, not a field list.
+    const style = run({ a: { targets: ["title.style.color"] } });
+    if (style.ok) throw new Error("expected a failure");
+    expect(style.error.hint).toMatch(/its look is in props[\s\S]*Only frames have style/);
+    // The example is a props key the element really has: text's color, a shape's fill.
+    expect(style.error.hint).toContain('"title.props.color"');
+    const shape = run({ a: { targets: ["g-box.style.color"] } });
+    if (shape.ok) throw new Error("expected a failure");
+    expect(shape.error.hint).toContain('"g-box.props.fill"');
+    const sameName = run({ a: { targets: ["g-box.style.stroke"] } });
+    if (sameName.ok) throw new Error("expected a failure");
+    expect(sameName.error.hint).toContain('"g-box.props.stroke"');
+    const props = run({ a: { targets: ["g.props.x"] } });
+    if (props.ok) throw new Error("expected a failure");
+    expect(props.error.hint).toMatch(/is a frame/);
   });
 });

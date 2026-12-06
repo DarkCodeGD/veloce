@@ -779,6 +779,7 @@ const OP_TYPES = [
   "deck.setMotionLevel",
   "preset.save",
   "preset.remove",
+  "component.remove",
 ] as const;
 
 const applyOps = defineTool({
@@ -786,7 +787,7 @@ const applyOps = defineTool({
   title: "Apply edits",
   description: [
     "Apply a batch of edits atomically (all or nothing) as one undoable step.",
-    'Ops: slide.insert/remove/move/update, node.insert/remove/move/update, animation.insert/update/remove/move, deck.updateMeta, deck.setFooter, deck.setMotionLevel, preset.save/remove. node.update uses JSON Merge Patch: { "op": "node.update", "id": "title", "set": { "props": { "content": "New" } } } (null deletes a field).',
+    'Ops: slide.insert/remove/move/update, node.insert/remove/move/update, animation.insert/update/remove/move, deck.updateMeta, deck.setFooter, deck.setMotionLevel, preset.save/remove, component.remove. node.update uses JSON Merge Patch: { "op": "node.update", "id": "title", "set": { "props": { "content": "New" } } } (null deletes a field).',
     'Full reference: get_docs("ops"). Returns lint issues for the slides that changed.',
   ].join(" "),
   input: z.strictObject({

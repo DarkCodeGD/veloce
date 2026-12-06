@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDeck, createSlide, type ElementOptions, element, frame } from "../builders.js";
-import { type LintIssue, lintDeck } from "../lint.js";
+import { graphicProbes, type LintIssue, lintDeck } from "../lint.js";
 import {
   contrastRatio,
   flattenLayers,
@@ -12,7 +12,7 @@ import {
 import { ThemeSchema } from "../schema/theme.js";
 import { appendHistory, applyChange, ClientMessageSchema, type HistoryEntry } from "../sync.js";
 import { BUILTIN_THEMES, findBuiltinTheme } from "../themes.js";
-import { resolveToken } from "../tokens.js";
+import { resolveColor, resolveToken } from "../tokens.js";
 import { applyTransaction } from "../transaction.js";
 
 const text = (id: string, content: string, options: ElementOptions = {}) =>
@@ -597,6 +597,215 @@ describe("lint: visual rules (with measurements)", () => {
     expect(far).toMatchObject({ nodeIds: ["far-line"] });
     expect(far?.message).toMatch(/runs off the slide: an end is drawn at 896,-100/);
     expect(nothing.find((i) => i.nodeIds[0] === "flat")?.message).toMatch(/0 px tall/);
+  });
+
+  it("names both ends of a line that's off the slide at both", () => {
+    const lines = createDeck({
+      title: "t",
+      slides: [
+        createSlide({
+          id: "s",
+          rootId: "root",
+          children: [
+            element("line", { from: { x: -3, y: 0.5 }, to: { x: 5, y: 0.5 } }, { id: "both" }),
+          ],
+        }),
+      ],
+    });
+    const m = measured("s", { both: box(500, 400, 400, 100) });
+    const found = lintDeck(lines, { measurements: new Map([["s", m]]) }).find(
+      (i) => i.rule === "off-canvas",
+    );
+    // It crosses the whole slide: only its ends are past the edges (retest 6).
+    expect(found).toMatchObject({ severity: "warning" });
+    expect(found?.message).toBe(
+      'line "both" crosses the slide, but both its ends lie past the slide\'s edges, at -700,450 and 2500,450 (slide 1920×1080): only its middle part shows, and its ends (and any arrowheads) are cut off.',
+    );
+    expect(found?.fix).toMatch(/edge to edge/);
+    // Both ends past the same edge: it's drawn entirely off the slide, though its box isn't.
+    const above = createDeck({
+      title: "t",
+      slides: [
+        createSlide({
+          id: "s",
+          rootId: "root",
+          children: [
+            element("line", { from: { x: 0, y: -5 }, to: { x: 1, y: -5 } }, { id: "above" }),
+          ],
+        }),
+      ],
+    });
+    const off = lintDeck(above, {
+      measurements: new Map([["s", measured("s", { above: box(500, 400, 400, 100) })]]),
+    }).find((i) => i.rule === "off-canvas");
+    expect(off).toMatchObject({ severity: "error" });
+    expect(off?.message).toMatch(/is drawn entirely off the slide, from 500,-100 to 900,-100/);
+  });
+
+  it("says when a label runs off the shape it sits on, rather than blaming its color", () => {
+    const badge = createDeck({
+      title: "t",
+      slides: [
+        createSlide({
+          id: "s",
+          rootId: "root",
+          children: [
+            element("shape", { shape: "star", fill: "$color.primary" }, { id: "lamp-star" }),
+            text("label", "Fresnel lens assembly"),
+          ],
+        }),
+      ],
+    });
+    const sample = (background: string, on?: string) => ({
+      color: "rgb(255, 255, 255)",
+      background,
+      ...(on && { on }),
+      fontSize: 28,
+      fontWeight: 400,
+    });
+    const lint = (samples: ReturnType<typeof sample>[]) =>
+      lintDeck(badge, {
+        measurements: new Map([
+          ["s", measured("s", { label: { ...box(0, 0, 400, 40), text: samples } })],
+        ]),
+      }).filter((i) => i.rule === "low-contrast");
+    // Fine on the star (white on a dark blue), 1:1 where it sticks out onto the white slide.
+    const [off] = lint([sample("rgb(30, 60, 160)", "lamp-star"), sample("rgb(255, 255, 255)")]);
+    expect(off).toMatchObject({ severity: "error", nodeIds: ["label", "lamp-star"] });
+    expect(off?.message).toBe(
+      'text "label" runs off the star "lamp-star" it sits on: the part outside it has a contrast of 1.00:1 against what\'s behind it there (needs 4.5:1).',
+    );
+    expect(off?.fix).toMatch(/shorten it.*make "lamp-star" bigger/);
+    // Hard to read on the star itself: that's the color, as before.
+    const [onIt] = lint([sample("rgb(250, 250, 250)", "lamp-star"), sample("rgb(255, 255, 255)")]);
+    expect(onIt?.message).toMatch(
+      /^text "label" has a contrast of 1\.\d+:1 against what's behind it/,
+    );
+    expect(onIt?.nodeIds).toEqual(["label"]);
+  });
+
+  it("probes a graphic where it paints, fewer points on a busy slide", () => {
+    const disc = element("shape", { shape: "ellipse" }, { id: "d" });
+    expect(graphicProbes(disc)).toHaveLength(13);
+    expect(graphicProbes(disc, true)).toHaveLength(5);
+    const line = element("line", { from: { x: 0, y: 0 }, to: { x: 1, y: 1 } }, { id: "l" });
+    expect(graphicProbes(line, true)?.map((p) => p.x)).toEqual([0.1, 0.3, 0.5, 0.7, 0.9]);
+    expect(graphicProbes(text("t", "hi"))).toBeNull();
+  });
+
+  it("flags a graphic painted in the color behind it (invisible-graphic)", () => {
+    const theme = createDeck({ title: "t" }).theme;
+    const rgb = (token: string) => {
+      const c = parseCssColor(resolveColor(theme, token) ?? "");
+      if (!c) throw new Error(token);
+      return toRgbString(c);
+    };
+    const behind = (token: string) => Array.from({ length: 13 }, () => rgb(token));
+    const drawings = createDeck({
+      title: "t",
+      slides: [
+        createSlide({
+          id: "s",
+          rootId: "root",
+          children: [
+            // On the slide's background:
+            element("line", { color: "$color.background" }, { id: "ghost-line" }),
+            element("line", {}, { id: "line" }), // $color.text by default
+            element("line", { color: "$color.background/50" }, { id: "faint-ghost" }),
+            element(
+              "shape",
+              {
+                shape: "ellipse",
+                fill: "$color.background",
+                stroke: { color: "$color.text", width: 2 },
+              },
+              { id: "ring" }, // the fill blends in, the outline shows it
+            ),
+            element("shape", { shape: "rect", fill: "$color.background" }, { id: "blank" }),
+            element("shape", { shape: "rect", fill: "$color.surface" }, { id: "panel" }),
+            element("shape", { shape: "rect", fill: "#ff0000" }, { id: "red-on-grey" }),
+            element(
+              "shape",
+              {
+                shape: "rect",
+                fill: {
+                  type: "linear-gradient",
+                  stops: [
+                    { offset: 0, color: "$color.background" },
+                    { offset: 1, color: "$color.background" },
+                  ],
+                },
+              },
+              { id: "gradient" },
+            ),
+            element("line", { color: "transparent" }, { id: "clear" }),
+            element("line", { color: "$color.background" }, { id: "unknown" }),
+            element(
+              "vector",
+              {
+                d: "M0 0 L9 9",
+                fill: "transparent",
+                stroke: { color: "$color.background", width: 2 },
+              },
+              { id: "half-known" },
+            ),
+            // A check mark on its disc, stroked in the disc's color:
+            element("shape", { shape: "ellipse", fill: "$color.primary" }, { id: "disc" }),
+            element(
+              "vector",
+              {
+                d: "M4 12 L9 17 L20 6",
+                viewBox: { x: 0, y: 0, width: 24, height: 24 },
+                fill: "transparent",
+                stroke: { color: "$color.primary", width: 2 },
+              },
+              { id: "check" },
+            ),
+          ],
+        }),
+      ],
+    });
+    const m = measured("s", {
+      "ghost-line": { ...box(100, 100, 400, 24), behind: behind("$color.background") },
+      line: { ...box(100, 200, 400, 24), behind: behind("$color.background") },
+      "faint-ghost": { ...box(100, 300, 400, 24), behind: behind("$color.background") },
+      ring: { ...box(600, 100, 200, 200), behind: behind("$color.background") },
+      blank: { ...box(900, 100, 200, 200), behind: behind("$color.background") },
+      panel: { ...box(1200, 100, 200, 200), behind: behind("$color.background") },
+      "red-on-grey": { ...box(1500, 100, 200, 200), behind: Array(13).fill("rgb(127, 127, 127)") },
+      gradient: { ...box(600, 400, 200, 200), behind: behind("$color.background") },
+      clear: { ...box(900, 400, 200, 24), behind: behind("$color.background") },
+      unknown: { ...box(900, 500, 200, 24), behind: [null, null, null, null, null] },
+      // One point on a white tower, the rest on a sky gradient: not judged.
+      "half-known": {
+        ...box(900, 600, 200, 200),
+        behind: [...Array(12).fill(null), rgb("$color.background")],
+      },
+      disc: { ...box(1200, 600, 200, 200), behind: behind("$color.background") },
+      check: { ...box(1240, 640, 120, 120), behind: behind("$color.primary") },
+    });
+    const issues = lintDeck(drawings, { measurements: new Map([["s", m]]) });
+    const invisible = issues.filter((i) => i.rule === "invisible-graphic");
+    expect(invisible.map((i) => i.nodeIds[0])).toEqual([
+      "ghost-line",
+      "faint-ghost",
+      "blank",
+      "check",
+    ]);
+    expect(invisible.every((i) => i.severity === "warning")).toBe(true);
+    const [line] = invisible;
+    expect(line?.message).toBe(
+      'line "ghost-line" can\'t be seen: its color ("$color.background") is the same as what\'s behind it ($color.background), a contrast of 1.00:1.',
+    );
+    expect(line?.fix).toBe(
+      'Give it a color that stands out from $color.background behind it ("color"), e.g. "$color.text" or "$color.primary".',
+    );
+    const check = invisible.find((i) => i.nodeIds[0] === "check");
+    expect(check?.message).toMatch(
+      /its stroke \("\$color\.primary"\) is the same as what's behind it \(\$color\.primary\)/,
+    );
+    expect(check?.fix).toMatch(/"stroke\.color"/);
+    expect(check?.fix).not.toMatch(/"\$color\.primary"/); // it suggests colors that stand out
   });
 
   it("uses the large-text threshold (3:1) for big text", () => {

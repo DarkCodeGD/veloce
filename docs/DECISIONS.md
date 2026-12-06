@@ -3966,3 +3966,102 @@ Amends D124's single `vector` element: one roadmap item, three element kinds.
       line (a diagram had been read as one badge).
     - **Not changed:** a row of steps and a row of captions under it still build as two
       lists (pairing parallel rows is a later choreography change).
+12. **After the fifth retest** (a 7-slide "How a Bicycle Works", 25+ break attempts; the
+    agent would ship the drawing tools: no crash, no silent wrong result):
+    - **`component.save` checks its param targets** (`componentTargetProblem`): the node
+      is in the template and the field exists on it (node fields, a frame's `style` and
+      `layout` keys, an element's `props` keys), with a did-you-mean. It runs in the op, so
+      the editor and MCP get it alike (golden rule 1); the element types' prop keys come
+      from an optional `ApplyContext.propKeys(type)` the registry supplies, and an unknown
+      type's props go unchecked. Save-time only: decks on disk aren't re-validated, so an
+      old deck still opens. **Why:** a typo in a target was accepted and failed only when
+      a copy was inserted, far from the mistake.
+    - **`component.remove` is in MCP's `apply_ops`.** Renaming is a save under the new name
+      and a remove; no rename op.
+    - **An SVG color we can't read (`oklch()`, `lab()`, `color()`, `color-mix()`, `var()`)
+      draws in currentColor** (the svg node's `color`, `$color.text` by default), not the
+      inherited black (supersedes §10 for these colors only; a value that isn't a color
+      at all is still ignored as SVG does). **Why:** black was invisible on the dark
+      themes, and the theme's text color is what currentColor already follows. A gradient
+      stop has no currentColor and stays black, with a note.
+    - **No viewBox and a size in % (or an empty viewBox) says so:** the import fits what
+      it draws and suggests adding a viewBox.
+    - **Errors:** `off-canvas` names both ends of a line when both are off; keyframing a
+      line's `from`/`to` says a line's ends can't be animated; the props color error says
+      named colors, `rgb()` and `hsl()` work only inside imported SVG text.
+    - **Documented:** a frame's layers don't scale when it's resized or a component copy
+      gets another size (use `fill` children, until constraints, §10); scale effects
+      thin strokes mid-motion; turning a frame turns its text; a copy's inner IDs are
+      `<copy id>-<template id minus the root's "<root id>-" prefix>`.
+    - **Moved to constraints (§10):** a drawing component's size param not scaling its
+      layers, and a lint for layers spilling out of a fixed-size frame. Constraints fix the
+      cause; the lint lands with them. **Parked:** snapping a line's end to a layer
+      (attached connectors, after 1.0).
+13. **After the sixth retest** (a 5-slide "How a Lighthouse Works" on Midnight, checking
+    §12: "yes, with fixes"; its silent failures were ones an agent can't see without a
+    render):
+    - **Choreography measures `fill` against the frame it fills** (`layerBoxes`; the root
+      against the stage). **Why:** a rect filling a 170×400 group read as a slide
+      backdrop, which `lively` doesn't move, so a lighthouse's tower hung there while its
+      stripes and label cascaded in.
+    - **A free group on a canvas, of shapes and short labels, is a drawing** (one unit, its
+      parts in turn), and the parts of any free group that's split up move together: if
+      one enters, all do. Notes name the layers that stay still and why.
+    - **Equal delays cascade** (unchanged, now said in the docs): `withPrevious` + `delay`
+      counts from the previous animation's start.
+    - **New lint `invisible-graphic`** (warning): a line, or a shape or vector whose every
+      paint matches what's painted behind it at every sampled point (a line: five along
+      it; a shape: its middle, a cross and eight points near its edge). Core picks the
+      points (`graphicProbes`), the renderer reads the flat color behind each (the text
+      contrast machinery, the layer's own paint left out). Under 1.05:1 **and** no RGB
+      channel more than 24 apart. **Why 1.05:** every built-in theme's surface on its
+      background measures 1.09–1.13, a deliberate quiet panel. **Why the channel test:**
+      contrast is lightness only, so red on a grey of equal lightness is 1.0:1 and plainly
+      visible. **Why every point:** one point landing on another layer flagged a white hub
+      on a white tower. Alpha and opacity are ignored (a matching color stays invisible at
+      any opacity); gradients, images and unreadable points are skipped. No hits on any
+      deck in `decks/`.
+    - **Text running off the shape it sits on says so** (`low-contrast`, same id): text
+      samples record the layer under them (`on`), and when the failing ones are past the
+      shape and the ones on it pass, the message names the shape and the fix.
+    - **`off-canvas` tells a line crossing the slide** (both ends past its edges, the middle
+      showing: a warning) from one drawn entirely off it (an error).
+    - **SVG import converts modern CSS colors** (`vector/modern-colors.ts`, pure math):
+      `oklch`, `oklab`, `lab`, `lch` (D50, Bradford), `color(display-p3 | srgb-linear)`
+      and `color-mix(in srgb | oklab | oklch)`, clipped to sRGB. Only `var()` and the
+      rest fall back to currentColor (§12). **Why:** with the fallback, an icon's oklch
+      fill and color-mix stroke both became the text color and its check mark vanished.
+    - **Errors and docs:** the style-on-an-element hint names a prop that type has
+      (`props.color` for text, not `props.fill`); an empty viewBox says so; a value of the
+      wrong kind for a union says what was expected ("text (a string) or rich text
+      paragraphs"). Documented: a shape's stroke is pixels and text doesn't scale in a
+      drawing component; a `from`-saved component keeps the source's inner IDs;
+      `animation.insert` without an index goes into the last click; keyframed opacity
+      multiplies a paint's alpha.
+    - **From the review, before commit:**
+      - **Parsing attacker-controlled text is linear.** The color patterns backtracked
+        on runs of spaces (`oklch(` + 4 000 spaces: 6.4 s), and `looksLikeSvg`, from the
+        first SVG import, backtracked exponentially on comments (40 comments and an `x`:
+        102 s). Color arguments are now cut by index and trimmed in code, `color-mix()`
+        is read word by word, the comment skip uses `indexOf`, and a color over 200
+        characters is unreadable (`MAX_COLOR_LENGTH`). Tests hold hostile inputs under
+        50 ms. **Why it matters:** SVG arrives from agents, pastes and downloaded decks.
+      - **Probing stays cheap on busy slides:** each measure caches bounding rects and
+        each sibling's painted box (a point outside it skips the sibling), and a slide
+        with over 40 graphics probes a shape at 5 points, not 13. 200 small drawings
+        measured in ~860 ms before, ~100 ms after (81 ms with no probes).
+      - **A union's error says "expected …" only when every branch failed on its type
+        or value**, and lists the literals (`repeat: "foreverr"` → "expected a number or
+        \"forever\""); text content's message checks the branch shape, not the name.
+      - **A group on a canvas is a drawing only with no look and no figure** (a ring
+        chart's "72%" still counts up; a card stays a card), and only groups of graphics
+        and short labels move together (at `calm`, a title + image group moves only the
+        title). **`fill` sizes:** exact for a free layer (its frame); in a stack, an upper
+        bound shared among the `fill` siblings, good enough for the backdrop check, while
+        the visual role and the hero still need an exact size; unknown in a grid.
+    - **Next round (§14), from the seventh retest** ("yes, I'd ship them as they are"):
+      an SVG shape with no fill, or colored by a `<style>` class, imports black (invisible
+      on dark themes); choreography on diagrams (a callout line before its label, a
+      nested group split into parts, a wide `zoom-in` past the slide's edge); a possible
+      timing bug in previews of delayed loops; faint graphics (alpha or opacity near 0,
+      a same-color gradient) and a line through text go unlinted.

@@ -79,6 +79,45 @@ function bestIssues(issue: Issue): Issue[] {
     .map((inner) => ({ ...inner, path: [...issue.path, ...inner.path] }));
 }
 
+const KIND_WORDS: Record<string, string> = {
+  string: "text (a string)",
+  number: "a number",
+  boolean: "true or false",
+  array: "a list",
+  object: "an object",
+};
+
+/**
+ * A union that failed on its first check says only "Invalid input". Name what its branches
+ * expected (a number or "forever", text or a number), but only when every branch failed on
+ * the value's type or its exact value: a branch that failed on anything else (a range, a
+ * pattern) isn't described, and listing the others alone would hide it, so the message
+ * stays as it was. Text content (a string or a list of paragraphs) is said plainly.
+ */
+function unionMessage(issue: Issue, path: readonly PropertyKey[]): string {
+  if (issue.code !== "invalid_union" || issue.message !== "Invalid input") return issue.message;
+  const kinds = new Set<string>();
+  const literals: string[] = [];
+  for (const branch of issue.errors) {
+    const top = branch.filter((inner) => inner.path.length === 0);
+    if (top.length === 0) return issue.message;
+    for (const inner of top) {
+      if (inner.code === "invalid_type") kinds.add(inner.expected);
+      else if (inner.code === "invalid_value") {
+        for (const v of inner.values) literals.push(JSON.stringify(v) ?? String(v));
+      } else return issue.message;
+    }
+  }
+  // A text layer's content: the string-or-paragraphs union, by its shape, not only its name.
+  const richText = kinds.size === 2 && kinds.has("string") && kinds.has("array");
+  if (richText && literals.length === 0 && path.at(-1) === "content") {
+    return "expected text (a string) or rich text paragraphs (an array of paragraph objects)";
+  }
+  const expected = [...[...kinds].map((k) => KIND_WORDS[k] ?? k), ...new Set(literals)];
+  if (expected.length === 0) return issue.message;
+  return `${issue.message}: expected ${expected.join(" or ")}`;
+}
+
 /** Readable one-line summary of Zod issues, capped so an agent's context isn't flooded. */
 export function formatIssues(
   issues: readonly Issue[],
@@ -88,7 +127,8 @@ export function formatIssues(
   const flat = issues.flatMap(bestIssues);
   const lines = flat.slice(0, max).map((issue) => {
     const where = formatPath([...basePath, ...issue.path]);
-    return where ? `${where}: ${issue.message}` : issue.message;
+    const message = unionMessage(issue, [...basePath, ...issue.path]);
+    return where ? `${where}: ${message}` : message;
   });
   if (flat.length > max) lines.push(`(+${flat.length - max} more)`);
   return lines.join("; ");

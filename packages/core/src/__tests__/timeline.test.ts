@@ -26,7 +26,7 @@ import {
   PAPER_THEME,
   STUDIO_THEME,
 } from "../themes.js";
-import { scheduleSlide } from "../timeline.js";
+import { animationProblem, scheduleSlide } from "../timeline.js";
 import { collectIds } from "../tree.js";
 import { validateDeck } from "../validate.js";
 import { deepFreeze, fixtureDeck } from "./fixtures.js";
@@ -203,6 +203,28 @@ describe("animation ops: one animation at a time, each with an exact inverse (D1
     ).not.toThrow();
     expect(failure(deck, onFrame("props.fill", "#fff")).hint).toMatch(/"style\.\*"/);
     expect(failure(deck, color("box", "style.fill", "#fff")).hint).toMatch(/"props\.\*"/);
+  });
+});
+
+describe("tracks on a line's ends", () => {
+  it("says a line's from/to can't be animated, and leaves other track errors alone", () => {
+    const slide = createSlide({
+      id: "s",
+      rootId: "root",
+      children: [
+        element("line", {}, { id: "c12" }),
+        element("text", { content: "t" }, { id: "t" }),
+      ],
+    });
+    const track = (target: string, key: string, value: unknown): Animation =>
+      ({ id: "a", target, tracks: { [key]: [{ at: 1, value }] } }) as Animation;
+    const problem = animationProblem(slide, track("c12", "props.to.x", 0.5));
+    expect(problem?.message).toMatch(/a line's "to" can't be animated/);
+    expect(problem?.hint).toMatch(/get_docs\("element\/line"\)/);
+    expect(problem?.path).toBe("tracks.props.to.x");
+    expect(animationProblem(slide, track("c12", "props.from.y", 0))?.message).toMatch(/"from"/);
+    // Other tracks are untouched.
+    expect(animationProblem(slide, track("c12", "opacity", 0.5))).toBeNull();
   });
 });
 

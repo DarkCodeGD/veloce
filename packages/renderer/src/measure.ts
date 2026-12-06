@@ -6,6 +6,7 @@
  * `verticalAlign: middle`) spills out of both ends, and `scrollHeight` only sees the bottom.
  */
 import {
+  type BoxPoint,
   compositeOver,
   contrastRatio,
   flattenLayers,
@@ -21,10 +22,16 @@ import { type Area, parseGradient, rangesUnder, samplesIn } from "./gradient-sam
 
 const MAX_TEXT_SAMPLES = 12;
 
+/**
+ * `probes`: points (fractions of the layer's box) where a graphic paints, from core's
+ * `graphicProbes`; what's painted behind each is reported as `behind`, for lint's
+ * `invisible-graphic` (D127 §13).
+ */
 export function measureSlide(
   stage: HTMLElement,
   slideId: string,
   elements: ReadonlyMap<string, HTMLElement>,
+  probes?: ReadonlyMap<string, readonly BoxPoint[]>,
 ): SlideMeasurement {
   const width = stage.offsetWidth;
   const height = stage.offsetHeight;
@@ -48,20 +55,27 @@ export function measureSlide(
   };
 
   const nodes: Record<string, NodeMeasurement> = {};
-  for (const [id, el] of elements) {
-    if (el.getClientRects().length === 0) continue; // display: none (hidden, or in a hidden frame)
-    const box = el.getBoundingClientRect();
-    const m: NodeMeasurement = { bounds: toStage(box) };
-    const isFrame = el.classList.contains("v-frame");
-    const clipped = style(el).overflow === "hidden";
-    const content = isFrame ? childRects(el, style, scale) : contentRects(el, style);
-    const overflow = clipped ? null : overflowOf(box, content, scale);
-    if (overflow) m.overflow = overflow;
-    if (!isFrame) {
-      const text = textSamples(el, stage, style);
-      if (text.length) m.text = text;
+  cache = { rects: new Map(), painted: new Map() };
+  try {
+    for (const [id, el] of elements) {
+      if (el.getClientRects().length === 0) continue; // display: none (hidden, or in a hidden frame)
+      const box = el.getBoundingClientRect();
+      const m: NodeMeasurement = { bounds: toStage(box) };
+      const isFrame = el.classList.contains("v-frame");
+      const clipped = style(el).overflow === "hidden";
+      const content = isFrame ? childRects(el, style, scale) : contentRects(el, style);
+      const overflow = clipped ? null : overflowOf(box, content, scale);
+      if (overflow) m.overflow = overflow;
+      if (!isFrame) {
+        const text = textSamples(el, stage, style);
+        if (text.length) m.text = text;
+      }
+      const points = probes?.get(id);
+      if (points?.length) m.behind = behindPoints(el, stage, style, scale, points);
+      nodes[id] = m;
     }
-    nodes[id] = m;
+  } finally {
+    cache = null;
   }
   return { slideId, stage: { width, height }, nodes };
 }
@@ -179,18 +193,64 @@ function textSamples(
     range.selectNodeContents(n);
     const drawn = range.getBoundingClientRect();
     const behind = behindText(parent, stage, style, drawn, [...range.getClientRects()]);
-    const sample: TextSample = {
-      color: s.color,
-      background: worstBackground(s.color, behind?.colors ?? null),
-      ...(behind?.gradient && { gradient: true }),
-      ...(behind?.coveredBy && { coveredBy: behind.coveredBy }),
-      fontSize: Number.parseFloat(s.fontSize) || 0,
-      fontWeight: fontWeight(s.fontWeight),
-    };
-    const key = `${sample.color}|${sample.background}|${sample.gradient}|${sample.coveredBy}|${sample.fontSize}|${sample.fontWeight}`;
-    if (!samples.has(key)) samples.set(key, sample);
+    // One sample per layer the text sits on (and one for none), so lint can tell a label
+    // that runs off its shape from one that's hard to read on it.
+    const groups = behind ? [...behind.groups] : [["", null] as const];
+    for (const [on, colors] of groups) {
+      const sample: TextSample = {
+        color: s.color,
+        background: worstBackground(s.color, colors),
+        ...(behind?.gradient && { gradient: true }),
+        ...(behind?.coveredBy && { coveredBy: behind.coveredBy }),
+        ...(on && { on }),
+        fontSize: Number.parseFloat(s.fontSize) || 0,
+        fontWeight: fontWeight(s.fontWeight),
+      };
+      const key = `${sample.color}|${sample.background}|${sample.gradient}|${sample.coveredBy}|${on}|${sample.fontSize}|${sample.fontWeight}`;
+      if (!samples.has(key)) samples.set(key, sample);
+    }
   }
   return [...samples.values()];
+}
+
+/**
+ * What's painted behind a graphic at each probe point (fractions of its box, turned with
+ * it): one opaque color, or null where it can't be told (an image or gradient behind, or
+ * a solid layer drawn over the point, which hides the graphic there anyway). The graphic's
+ * own paint is inside its layer, so it's never counted.
+ */
+function behindPoints(
+  el: HTMLElement,
+  stage: HTMLElement,
+  style: (el: Element) => CSSStyleDeclaration,
+  scale: number,
+  probes: readonly BoxPoint[],
+): (string | null)[] {
+  const box = rectOf(el);
+  const [a, b, c, d] = linearPart(style(el).transform);
+  const cx = box.left + box.width / 2;
+  const cy = box.top + box.height / 2;
+  return probes.map((p) => {
+    // From the box's centre, through the layer's own transform (about its centre).
+    const lx = (p.x - 0.5) * el.offsetWidth;
+    const ly = (p.y - 0.5) * el.offsetHeight;
+    const point = { x: cx + (a * lx + c * ly) * scale, y: cy + (b * lx + d * ly) * scale };
+    if (coverAt(el, stage, style, point)) return null;
+    const area = new DOMRect(point.x - 1, point.y - 1, 2, 2);
+    const behind = backgroundsBehind(el, stage, style, area, point);
+    // One color, or none: a real gradient behind can't be judged simply. (The slide's own
+    // background is drawn as a flat "linear-gradient(c, c)": one color.)
+    const colors = new Set(behind?.colors.map(toRgbString));
+    return colors.size === 1 ? ([...colors][0] ?? null) : null;
+  });
+}
+
+/** A CSS transform's 2D linear part (a, b, c, d); a 3D one counts as none. */
+function linearPart(transform: string): [number, number, number, number] {
+  const m = /^matrix\(([^)]*)\)$/.exec(transform || "");
+  if (!m) return [1, 0, 0, 1];
+  const [a = 1, b = 0, c = 0, d = 1] = (m[1] ?? "").split(",").map(Number);
+  return [a, b, c, d];
 }
 
 /** Lines of a text run, and points along each, sampled for what's under them. */
@@ -208,13 +268,15 @@ function behindText(
   style: (el: Element) => CSSStyleDeclaration,
   drawn: DOMRect,
   lines: readonly DOMRect[],
-): { colors: Rgba[]; gradient: boolean; coveredBy?: string } | null {
+): { groups: Map<string, Rgba[]>; gradient: boolean; coveredBy?: string } | null {
   const points = (lines.length > 0 ? lines : [drawn])
     .slice(0, MAX_SAMPLED_LINES)
     .flatMap((r) =>
       LINE_SAMPLES.map((f) => ({ x: r.left + r.width * f, y: r.top + r.height / 2 })),
     );
-  const colors = new Map<string, Rgba>();
+  // Backgrounds by the layer they're on ("" for none: the frames' and the slide's own).
+  const colors = new Map<string, Map<string, Rgba>>();
+  let count = 0;
   let gradient = false;
   let coveredBy: string | undefined;
   for (const point of points) {
@@ -222,10 +284,17 @@ function behindText(
     const behind = backgroundsBehind(from, stage, style, drawn, point);
     if (!behind) return null;
     gradient ||= behind.gradient;
-    for (const c of behind.colors) colors.set(c.join(","), c);
-    if (colors.size >= MAX_BACKGROUNDS) break;
+    const on = behind.on ?? "";
+    const group = colors.get(on) ?? new Map<string, Rgba>();
+    colors.set(on, group);
+    for (const c of behind.colors) {
+      if (!group.has(c.join(","))) count++;
+      group.set(c.join(","), c);
+    }
+    if (count >= MAX_BACKGROUNDS) break;
   }
-  return { colors: [...colors.values()], gradient, ...(coveredBy && { coveredBy }) };
+  const groups = new Map([...colors].map(([on, group]) => [on, [...group.values()]]));
+  return { groups, gradient, ...(coveredBy && { coveredBy }) };
 }
 
 /**
@@ -262,7 +331,8 @@ const MAX_BACKGROUNDS = 48;
  * stage, composited, and the layers painted below the text on the way (a shape under a free
  * label, a card under a badge: earlier siblings paint first). Gradients contribute the
  * stretch under the text (`gradient-sample.ts`). `gradient` says whether one took part.
- * `null` when an image is involved: contrast can't be computed.
+ * `null` when an image is involved: contrast can't be computed. `on`: the nearest of those
+ * earlier layers painted under the point (the shape a label sits on), by node ID.
  */
 function backgroundsBehind(
   from: Element,
@@ -270,10 +340,11 @@ function backgroundsBehind(
   style: (el: Element) => CSSStyleDeclaration,
   drawn: DOMRect,
   point: { x: number; y: number },
-): { colors: Rgba[]; gradient: boolean } | null {
+): { colors: Rgba[]; gradient: boolean; on?: string } | null {
   const opaque = (stack: readonly Rgba[]) => stack.some((c) => c[3] >= 1);
   let stacks: Rgba[][] = [[]]; // each stack lists layers top-first
   let gradient = false;
+  let on: string | undefined;
   /** Adds one painted element under what's collected so far; false if it can't be measured. */
   const under = (el: Element): boolean => {
     const s = style(el);
@@ -293,6 +364,7 @@ function backgroundsBehind(
     for (let sib = child?.previousElementSibling ?? null; sib; sib = sib.previousElementSibling) {
       const paint = paintAt(sib, point, style);
       if (paint && !under(paint)) return null;
+      if (paint) on ??= paint.closest("[data-node-id]")?.getAttribute("data-node-id") ?? undefined;
       if (stacks.every(opaque)) break;
     }
     if (stacks.every(opaque)) break;
@@ -300,7 +372,11 @@ function backgroundsBehind(
     if (stacks.every(opaque)) break;
     child = el;
   }
-  return { colors: stacks.map((stack) => flattenLayers(stack.filter((c) => c[3] > 0))), gradient };
+  return {
+    colors: stacks.map((stack) => flattenLayers(stack.filter((c) => c[3] > 0))),
+    gradient,
+    ...(on && { on }),
+  };
 }
 
 /** How many elements of one earlier sibling to search for paint under the text. */
@@ -316,18 +392,71 @@ function paintAt(
   point: { x: number; y: number },
   style: (el: Element) => CSSStyleDeclaration,
 ): Element | null {
-  const all = [root, ...root.querySelectorAll("*")].slice(0, MAX_PAINT_SEARCH);
-  for (let i = all.length - 1; i >= 0; i--) {
-    const el = all[i] as Element;
-    const r = el.getBoundingClientRect();
-    if (point.x < r.left || point.x > r.right || point.y < r.top || point.y > r.bottom) continue;
-    const s = style(el);
-    if (s.visibility === "hidden" || s.display === "none") continue;
-    const color = parseCssColor(s.backgroundColor || "transparent");
-    const painted = (color && color[3] > 0) || (s.backgroundImage && s.backgroundImage !== "none");
-    if (painted && clipCovers(el, s, point)) return el;
+  const { painted, box } = paintedIn(root, style);
+  if (!box || !inside(box, point)) return null; // nothing painted near the point
+  for (let i = painted.length - 1; i >= 0; i--) {
+    const el = painted[i] as Element;
+    if (inside(rectOf(el), point) && clipCovers(el, style(el), point)) return el;
   }
   return null;
+}
+
+const inside = (r: Extent, p: { x: number; y: number }) =>
+  p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+
+/**
+ * Caches for one `measureSlide` call: the DOM doesn't change while a slide is measured (it's
+ * synchronous), and every text run and graphic probe asks about the same layers again (a
+ * probe walks every sibling before and after it, at every level up). Without them a slide
+ * of 200 small drawings took ~800 ms; null outside a measure.
+ */
+let cache: {
+  rects: Map<Element, DOMRect>;
+  painted: Map<Element, { painted: Element[]; box: Extent | null }>;
+} | null = null;
+
+/** An element's bounding rect, from the cache during a measure. */
+function rectOf(el: Element): DOMRect {
+  if (!cache) return el.getBoundingClientRect();
+  let r = cache.rects.get(el);
+  if (!r) {
+    r = el.getBoundingClientRect();
+    cache.rects.set(el, r);
+  }
+  return r;
+}
+
+/**
+ * The painted elements in `root` (it and its first descendants), in paint order, and the
+ * box around them all: a point outside it has nothing of `root` under it.
+ */
+function paintedIn(
+  root: Element,
+  style: (el: Element) => CSSStyleDeclaration,
+): { painted: Element[]; box: Extent | null } {
+  const known = cache?.painted.get(root);
+  if (known) return known;
+  const painted = [root, ...root.querySelectorAll("*")].slice(0, MAX_PAINT_SEARCH).filter((el) => {
+    const s = style(el);
+    if (s.visibility === "hidden" || s.display === "none") return false;
+    const color = parseCssColor(s.backgroundColor || "transparent");
+    return (color && color[3] > 0) || (s.backgroundImage && s.backgroundImage !== "none");
+  });
+  let box: Extent | null = null;
+  for (const el of painted) {
+    const r = rectOf(el);
+    box = box
+      ? {
+          left: Math.min(box.left, r.left),
+          top: Math.min(box.top, r.top),
+          right: Math.max(box.right, r.right),
+          bottom: Math.max(box.bottom, r.bottom),
+        }
+      : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  }
+  const result = { painted, box };
+  cache?.painted.set(root, result);
+  return result;
 }
 
 let hitCanvas: CanvasRenderingContext2D | null | undefined;
@@ -342,7 +471,7 @@ function clipCovers(el: Element, s: CSSStyleDeclaration, point: { x: number; y: 
   const round = /^50%/.test(s.borderTopLeftRadius);
   if ((!clip || clip === "none") && !round) return true;
   if (!(el instanceof HTMLElement) || el.offsetWidth <= 0 || !isUpright(s.transform)) return true;
-  const box = el.getBoundingClientRect();
+  const box = rectOf(el);
   const scale = box.width / el.offsetWidth;
   const x = (point.x - box.left) / scale;
   const y = (point.y - box.top) / scale;
@@ -399,7 +528,7 @@ function layerOptions(
   if (layers.length > 1 || /url\(/i.test(image)) return null;
   const gradient = parseGradient(layers[0] ?? "");
   if (!gradient) return null;
-  const box = el.getBoundingClientRect();
+  const box = rectOf(el);
   const upright = isUpright(s.transform);
   const scale = el instanceof HTMLElement && el.offsetWidth > 0 ? box.width / el.offsetWidth : 1;
   const area: Area = {

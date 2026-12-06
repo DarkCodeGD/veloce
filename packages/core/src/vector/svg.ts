@@ -14,11 +14,12 @@
  * not five). One layer imports as a `vector`; several as a Free frame of them.
  */
 import { createId } from "../ids.js";
-import { parseCssColor } from "../measure.js";
+import { parseCssColor, type Rgba } from "../measure.js";
 import type { ElementNode, FrameNode } from "../schema/node.js";
 import type { Paint, Stroke } from "../schema/paint.js";
 import type { Color } from "../schema/primitives.js";
 import { CSS_NAMED_COLORS } from "./css-colors.js";
+import { MAX_COLOR_LENGTH, parseModernColor } from "./modern-colors.js";
 import {
   type Bounds,
   formatPathData,
@@ -53,8 +54,20 @@ export type SvgImport =
 
 /** Whether pasted or sent text is an SVG (and not, say, HTML that mentions one). */
 export function looksLikeSvg(text: string): boolean {
-  const start = text.trimStart().slice(0, 2000);
-  return /^(?:<\?xml[^>]*\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(start);
+  // Skipped by index, not by one regex: `(?:<!--[\s\S]*?-->\s*)*` backtracks exponentially
+  // on a run of comments that ends in something else (40 of them took 100 s).
+  let start = text.trimStart().slice(0, 2000);
+  if (start.startsWith("<?xml")) {
+    const end = start.indexOf("?>");
+    if (end < 0) return false;
+    start = start.slice(end + 2).trimStart();
+  }
+  while (start.startsWith("<!--")) {
+    const end = start.indexOf("-->", 4);
+    if (end < 0) return false;
+    start = start.slice(end + 3).trimStart();
+  }
+  return /^<svg[\s>]/i.test(start);
 }
 
 // ── What's left out ─────────────────────────────────────────────────────────────────────
@@ -133,7 +146,7 @@ const ROOT_STYLE: Style = {
 
 const NAMED = CSS_NAMED_COLORS;
 
-function parsePaint(value: string, leftOut: LeftOut): PaintRef | null {
+function parsePaint(value: string, leftOut: LeftOut, inStop = false): PaintRef | null {
   const v = value.trim();
   const lower = v.toLowerCase();
   if (lower === "none" || lower === "transparent") return { kind: "none" };
@@ -141,29 +154,49 @@ function parsePaint(value: string, leftOut: LeftOut): PaintRef | null {
   if (/^\$color\.[a-zA-Z][a-zA-Z0-9-]*$/.test(v)) return { kind: "token", token: v as Color };
   const url = /^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)\s*(.*)$/i.exec(v);
   if (url) {
-    const fallback = url[2] ? parsePaint(url[2], leftOut) : null;
+    const fallback = url[2] ? parsePaint(url[2], leftOut, inStop) : null;
     return { kind: "url", id: url[1] ?? "", ...(fallback && { fallback }) };
   }
   if (/^url\(/i.test(v)) {
     leftOut.add("a paint linking outside the SVG (only #gradient links are read; ignored)");
     return null;
   }
-  const rgba = parseCssColor(NAMED[lower] ?? v) ?? hsl(v);
+  const rgba = readColor(v);
   if (rgba) return { kind: "color", rgba: [...rgba] };
-  // A color we can't read is ignored: the inherited paint applies (fill black, stroke none).
-  // Valid CSS we don't read (oklch(), color-mix(), var()) says so; nonsense says it's invalid.
+  // Valid CSS we don't read (var(), hwb()) is drawn in currentColor, so it
+  // follows the theme instead of turning black on a dark one. A gradient stop has no
+  // currentColor, so it keeps black. Nonsense is ignored as SVG does: the inherited fill
+  // (black by default) and no stroke.
   const css = /^(?:oklch|oklab|lab|lch|color|color-mix|hwb|var)\(/i.test(v);
+  if (css && !inStop) {
+    leftOut.add(
+      `the color "${v.slice(0, 40)}" (${v.slice(0, v.indexOf("("))}() isn't read: use hex, rgb(), hsl() or a name; drawn in currentColor, the theme's text color unless you set "color")`,
+    );
+    return { kind: "current" };
+  }
   leftOut.add(
     css
-      ? `the color "${v.slice(0, 40)}" (${v.slice(0, v.indexOf("("))}() isn't read: use hex, rgb(), hsl() or a name; drawn with the inherited color, black by default)`
+      ? `the color "${v.slice(0, 40)}" (${v.slice(0, v.indexOf("("))}() isn't read: use hex, rgb(), hsl() or a name; a gradient stop drawn in black)`
       : `the color "${v.slice(0, 40)}" (not a color, so ignored as SVG does: the inherited fill, black by default, and no stroke)`,
   );
   return null;
 }
 
+/**
+ * Any color we can read as RGBA: names, hex, rgb(), hsl(), and the modern functions
+ * (oklch, oklab, lab, lch, color(), color-mix()), converted to sRGB.
+ */
+function readColor(value: string): Rgba | null {
+  if (value.length > MAX_COLOR_LENGTH) return null;
+  const v = value.trim();
+  const base = parseCssColor(NAMED[v.toLowerCase()] ?? v) ?? hsl(v);
+  return base ?? parseModernColor(v, readColor);
+}
+
 /** `hsl(h, s%, l%)` / `hsla(…)` / `hsl(h s% l% / a)` as RGBA, or null. */
 function hsl(value: string): [number, number, number, number] | null {
-  const m = /^hsla?\(\s*([^)]*)\)$/i.exec(value.trim());
+  // No `\s*` before the capture: both would match spaces, and backtrack on a long run.
+  const m = /^hsla?\(([^)]*)\)$/i.exec(value.trim());
   if (!m) return null;
   const parts = (m[1] ?? "").split(/[\s,/]+/).filter(Boolean);
   if (parts.length < 3 || parts.length > 4) return null;
@@ -191,12 +224,12 @@ function hsl(value: string): [number, number, number, number] | null {
 
 const number = (v: string | undefined): number | null => {
   if (v === undefined) return null;
-  const m = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(px)?\s*$/.exec(v);
+  const m = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(px)?$/.exec(v.trim());
   return m ? Number(m[1]) : null;
 };
 const fraction = (v: string | undefined): number | null => {
   if (v === undefined) return null;
-  const pct = /^\s*([+-]?(?:\d+\.?\d*|\.\d+))%\s*$/.exec(v);
+  const pct = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))%$/.exec(v.trim());
   return pct ? Number(pct[1]) / 100 : number(v);
 };
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -482,7 +515,7 @@ function stopsOf(
     const p = properties(stop);
     const offset = Math.max(last, clamp01(fraction(p.get("offset")) ?? 0));
     last = offset;
-    const color = parsePaint(p.get("stop-color") ?? "black", leftOut);
+    const color = parsePaint(p.get("stop-color") ?? "black", leftOut, true);
     const rgba: [number, number, number, number] =
       color?.kind === "color" ? [...color.rgba] : [0, 0, 0, 1];
     rgba[3] *= clamp01(fraction(p.get("stop-opacity")) ?? 1);
@@ -733,7 +766,7 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
   visit(root, ROOT_STYLE, IDENTITY);
 
   // The SVG's coordinate box: its viewBox, else its size, else what it draws.
-  const viewBox = rootViewBox(root, pieces);
+  const viewBox = rootViewBox(root, pieces, leftOut);
   if (pieces.length === 0 || !viewBox) {
     return {
       ok: false,
@@ -871,7 +904,7 @@ function thin<T>(items: T[], n: number): T[] {
   );
 }
 
-function rootViewBox(root: XmlElement, pieces: Piece[]): Bounds | null {
+function rootViewBox(root: XmlElement, pieces: Piece[], leftOut: LeftOut): Bounds | null {
   const vb = (root.attrs.get("viewBox") ?? "")
     .trim()
     .split(/[\s,]+/)
@@ -880,9 +913,33 @@ function rootViewBox(root: XmlElement, pieces: Piece[]): Bounds | null {
   if (vb.length === 4 && vb.every(Number.isFinite) && (vb[2] ?? 0) > 0 && (vb[3] ?? 0) > 0) {
     return { x: vb[0] ?? 0, y: vb[1] ?? 0, width: vb[2] ?? 1, height: vb[3] ?? 1 };
   }
+  const rawViewBox = root.attrs.get("viewBox");
+  const unusableViewBox = rawViewBox !== undefined && rawViewBox.trim() !== "";
   const w = number(root.attrs.get("width"));
   const h = number(root.attrs.get("height"));
-  if (w && h && w > 0 && h > 0) return { x: 0, y: 0, width: w, height: h };
+  if (w && h && w > 0 && h > 0) {
+    if (unusableViewBox) {
+      leftOut.add(
+        `an empty viewBox ("${rawViewBox.trim().slice(0, 40)}"): sized by its width and height instead`,
+      );
+    }
+    return { x: 0, y: 0, width: w, height: h };
+  }
+  // A size that isn't plain numbers ("100%", "10em") can't frame the drawing: say so.
+  const sizes = ["width", "height"].flatMap((k) => {
+    const v = root.attrs.get(k);
+    return v !== undefined && v.trim() !== "" && number(v) === null ? [`${k} "${v.trim()}"`] : [];
+  });
+  if (sizes.length > 0) {
+    const unit = sizes.some((x) => x.includes("%")) ? "in %" : "that isn't plain pixels";
+    leftOut.add(
+      `${unusableViewBox ? `an empty viewBox ("${rawViewBox.trim().slice(0, 40)}")` : "no viewBox"} and a size ${unit} (${sizes.join(", ")}): fitted to what it draws; add a viewBox to keep its framing`,
+    );
+  } else if (unusableViewBox) {
+    leftOut.add(
+      `an empty viewBox ("${rawViewBox.trim().slice(0, 40)}"): fitted to what it draws; add a real viewBox to keep its framing`,
+    );
+  }
   // Neither: what it draws, strokes included.
   let box: Bounds | null = null;
   for (const p of pieces) {

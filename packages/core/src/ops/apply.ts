@@ -14,7 +14,13 @@ import {
   assertNewIds,
   subtreeIds,
 } from "../checks.js";
-import { caseClash, componentNotFound, componentProblem, getComponent } from "../components.js";
+import {
+  caseClash,
+  componentNotFound,
+  componentProblem,
+  componentTargetProblem,
+  getComponent,
+} from "../components.js";
 import { parseOrThrow, VeloceError } from "../errors.js";
 import { diffPatch, type JsonObject, mergePatch } from "../json.js";
 import {
@@ -463,8 +469,12 @@ function componentSave(deck: Deck, op: OpOf<"component.save">, ctx: ApplyContext
       hint: "Remove components nobody uses (component.remove) before saving another.",
     });
   }
-  const problem = componentProblem(component);
+  const problem = componentProblem(component, ctx.propKeys);
   if (problem) throw problem;
+  // A save-time check only (decks loading from disk aren't held to it): a param aimed at a
+  // field its node doesn't have fails now, not when a copy is inserted.
+  const fieldProblem = componentTargetProblem(component, ctx.propKeys ?? (() => undefined));
+  if (fieldProblem) throw fieldProblem;
   assertAssetsExist(deck, component, `component "${name}"`);
   assertElementsValid(component.node, ctx, "component.node");
   return {

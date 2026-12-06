@@ -159,6 +159,21 @@ export function animationProblem(
         hint: 'Animate an element\'s look with "props.*" tracks, e.g. "props.fill".',
       };
     }
+    // A line's ends are points ({ x, y }), and a track writes one number: it can't move them.
+    if (
+      group === "props" &&
+      target.kind === "element" &&
+      target.type === "line" &&
+      path.length > 1 &&
+      (path[0] === "from" || path[0] === "to")
+    ) {
+      return {
+        code: "INVALID",
+        message: `"${key}": a line's "${path[0]}" can't be animated, so "${target.id}" can't have its ends moved by a track`,
+        path: `tracks.${key}`,
+        hint: 'A line\'s from/to are fixed. Animate the line as a layer instead (position, width, height, rotation, "scale"), or use another line. See get_docs("element/line").',
+      };
+    }
     for (const [i, keyframe] of keyframes.entries()) {
       const problem = valueProblem(target, path, keyframe.value, ctx);
       if (problem) {

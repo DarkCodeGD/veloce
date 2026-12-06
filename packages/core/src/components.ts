@@ -21,7 +21,16 @@ import { isPlainObject, type JsonObject } from "./json.js";
 import { BUILTIN_LAYOUTS } from "./layouts.js";
 import type { Component } from "./schema/component.js";
 import type { Deck, Slide } from "./schema/deck.js";
-import { type FrameNode, MAX_DEPTH, type Node, NodeSchema } from "./schema/node.js";
+import {
+  ElementNodeSchema,
+  FrameFieldsSchema,
+  type FrameNode,
+  FrameStyleSchema,
+  LayoutSchema,
+  MAX_DEPTH,
+  type Node,
+  NodeSchema,
+} from "./schema/node.js";
 import { suggest } from "./suggest.js";
 import { subtreeHeight, walkNodes } from "./tree.js";
 
@@ -90,7 +99,10 @@ export function componentNotFound(deck: WithComponents, name: string, path?: str
  * least one level below a slide's root), and params that target real nodes and fields an
  * edit may change. Null when it's sound. Elements' props are the plugins' job (`ApplyContext`).
  */
-export function componentProblem(component: Component): VeloceError | null {
+export function componentProblem(
+  component: Component,
+  propKeys?: (type: string) => readonly string[] | undefined,
+): VeloceError | null {
   const nodes = new Map<string, Node>();
   for (const { node } of walkNodes(component.node)) {
     if (nodes.has(node.id)) {
@@ -165,7 +177,7 @@ export function componentProblem(component: Component): VeloceError | null {
       }
       if (node.kind === "element" && (first === "layout" || first === "style")) {
         return new VeloceError("FORBIDDEN", `Param "${param}" targets "${target}"`, {
-          hint: `"${id}" is a ${node.type} element: its look is in props (e.g. "${id}.props.fill"). Only frames have ${first}.`,
+          hint: `"${id}" is a ${node.type} element: its look is in props (e.g. "${id}.props.${propExample(node.type, first, field[1], node.props, propKeys)}"). Only frames have ${first}.`,
           path,
         });
       }
@@ -175,6 +187,100 @@ export function componentProblem(component: Component): VeloceError | null {
           path,
         });
       }
+    }
+  }
+  return null;
+}
+
+/**
+ * A props key that really exists on an element type, standing in for the style key the caller
+ * wrote: the same name when the type has it, text's `color` for a color, else a look-ish prop.
+ */
+function propExample(
+  type: string,
+  group: string,
+  styleKey: string | undefined,
+  nodeProps: unknown,
+  propKeys: ((type: string) => readonly string[] | undefined) | undefined,
+): string {
+  const keys = propKeys?.(type) ?? (isPlainObject(nodeProps) ? Object.keys(nodeProps) : []);
+  if (styleKey && keys.includes(styleKey)) return styleKey;
+  const isColor = styleKey === "color" || styleKey === "fill";
+  if (type === "text" && isColor) return "color";
+  if (isColor) {
+    const hit = ["fill", "color", "stroke"].find((k) => keys.includes(k));
+    if (hit) return hit;
+  }
+  if (type === "text") return "color";
+  const look = ["fill", "color", "stroke"].find((k) => keys.includes(k));
+  return look ?? keys.find((k) => k !== "content") ?? (group === "style" ? "fill" : "content");
+}
+
+/** Every key a layout can have, whatever its mode (stack, grid, absolute). */
+const LAYOUT_KEYS = [...new Set(LayoutSchema.options.flatMap((o) => Object.keys(o.shape)))];
+/** Fields of any node that a param may write (not the ones in FORBIDDEN_FIELDS). */
+const ELEMENT_NODE_KEYS = Object.keys(ElementNodeSchema.shape).filter(
+  (k) => !Object.hasOwn(FORBIDDEN_FIELDS, k),
+);
+const FRAME_NODE_KEYS = Object.keys(FrameFieldsSchema.shape).filter(
+  (k) => !Object.hasOwn(FORBIDDEN_FIELDS, k),
+);
+
+/**
+ * Whether each param target is a real field of its node, so a typo fails when the component
+ * is saved, not when a copy is inserted. Checks the first two levels (`props.<key>`,
+ * `style.<key>`, `layout.<key>`, or a node field like `opacity`); deeper paths belong to the
+ * value. `propKeys` gives an element type's props keys (undefined: unknown, not checked).
+ * Targets whose node is missing or whose field is forbidden are `componentProblem`'s to report.
+ */
+export function componentTargetProblem(
+  component: Component,
+  propKeys: (type: string) => readonly string[] | undefined,
+): VeloceError | null {
+  const nodes = new Map<string, Node>();
+  for (const { node } of walkNodes(component.node)) nodes.set(node.id, node);
+  for (const [param, { targets }] of Object.entries(component.params ?? {})) {
+    for (const [i, target] of targets.entries()) {
+      const { node: id, field } = parseTarget(target);
+      const node = nodes.get(id);
+      const [first = "", second] = field;
+      if (!node || Object.hasOwn(FORBIDDEN_FIELDS, first)) continue;
+      const path = `component.params.${param}.targets[${i}]`;
+      const nodeKeys = node.kind === "frame" ? FRAME_NODE_KEYS : ELEMENT_NODE_KEYS;
+      let valid: readonly string[] | undefined;
+      let prefix = "";
+      let bad: string | undefined;
+      if (!nodeKeys.includes(first)) {
+        valid = nodeKeys;
+        bad = first;
+      } else if (node.kind === "element" && first === "props" && second !== undefined) {
+        valid = propKeys(node.type);
+        prefix = "props.";
+        bad = second;
+      } else if (node.kind === "frame" && (first === "style" || first === "layout")) {
+        if (second !== undefined) {
+          valid = first === "style" ? Object.keys(FrameStyleSchema.shape) : LAYOUT_KEYS;
+          prefix = `${first}.`;
+          bad = second;
+        }
+      }
+      if (!valid || bad === undefined || valid.includes(bad)) continue;
+      const close = suggest(bad, [...valid]);
+      const what = node.kind === "element" ? `${node.type} element` : "frame";
+      const list = valid
+        .slice(0, 30)
+        .map((k) => `"${prefix}${k}"`)
+        .join(", ");
+      return new VeloceError(
+        "INVALID",
+        `Param "${param}" targets "${target}", but "${id}" (a ${what}) has no field "${prefix}${bad}"`,
+        {
+          hint: `${
+            close.length ? `Did you mean "${id}.${prefix}${close[0]}"? ` : ""
+          }Valid fields of "${id}": ${list}.`,
+          path,
+        },
+      );
     }
   }
   return null;

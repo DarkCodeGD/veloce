@@ -221,6 +221,16 @@ export class PluginRegistry {
     };
   };
 
+  /** The top-level props keys of an element type (undefined: unknown type or no key list). */
+  readonly propKeys = (type: string): readonly string[] | undefined => {
+    const registered = this.#elements.get(type);
+    if (!registered) return undefined;
+    const properties = (
+      z.toJSONSchema(registered.definition.propsSchema) as { properties?: unknown }
+    ).properties;
+    return properties && typeof properties === "object" ? Object.keys(properties) : undefined;
+  };
+
   /** Effect names, sorted. */
   effectNames(): string[] {
     return [...this.#effects.keys()].sort();
@@ -339,6 +349,7 @@ export class PluginRegistry {
       validateElement: this.validateElement,
       validateEffect: this.validateEffect,
       hasEffect: this.hasEffect,
+      propKeys: this.propKeys,
     };
   }
 

@@ -286,14 +286,61 @@ describe("importing real SVGs (D127 §4)", () => {
   it("reads every CSS named color, and says which valid CSS it doesn't read (retest 4)", () => {
     const r = frameOf(
       svg(
-        '<path d="M0 0 H10 V10 Z" fill="Tomato"/><path d="M20 0 H30 V10 Z" fill="rebeccapurple"/><path d="M40 0 H50 V10 Z" fill="oklch(0.7 0.1 200)"/>',
+        '<path d="M0 0 H10 V10 Z" fill="Tomato"/><path d="M20 0 H30 V10 Z" fill="rebeccapurple"/><path d="M40 0 H50 V10 Z" fill="var(--c)"/>',
       ),
     );
     const fills = (r.node.children as ElementNode[]).map((c) => c.props.fill);
     expect(fills.slice(0, 2)).toEqual(["#ff6347", "#663399"]);
     expect(r.leftOut.join("; ")).toMatch(
-      /oklch\(\) isn't read: use hex, rgb\(\), hsl\(\) or a name/,
+      /var\(\) isn't read: use hex, rgb\(\), hsl\(\) or a name; drawn in currentColor, the theme's text color unless you set "color"/,
     );
+  });
+
+  it("draws a color it can't read in currentColor, so it follows the theme", () => {
+    const body = '<path d="M0 0 H10 V10 Z" fill="hwb(200 10% 10%)" stroke="var(--c)"/>';
+    const r = vector(svg(body));
+    expect(r.node.props.fill).toBe("$color.text");
+    expect(r.node.props.stroke).toMatchObject({ color: "$color.text" });
+    const own = vector(svg(body), { currentColor: "$color.accent" });
+    expect(own.node.props.fill).toBe("$color.accent");
+    // Not a color at all: SVG's own fallback (inherited fill, no stroke).
+    const junk = vector(svg('<path d="M0 0 H10 V10 Z" fill="blahblah"/>'));
+    expect(junk.node.props.fill).toBe("#000000");
+  });
+
+  it("says when there's no viewBox and the size is in percent", () => {
+    const body = '<path d="M0 0 H10 V10 Z"/>';
+    const r = vector(svg(body, 'width="100%" height="100%"'));
+    expect(r.leftOut.join("; ")).toMatch(
+      /no viewBox and a size in % \(width "100%", height "100%"\): fitted to what it draws; add a viewBox to keep its framing/,
+    );
+    const empty = vector(svg(body, 'viewBox="0 0 0 0" width="100%"'));
+    expect(empty.leftOut.join("; ")).toMatch(/^an empty viewBox \("0 0 0 0"\) and a size in %/);
+    expect(vector(svg(body, 'width="24" height="24"')).leftOut).toEqual([]);
+    expect(vector(svg(body, 'viewBox="0 0 10 10" width="100%"')).leftOut).toEqual([]);
+  });
+
+  it("always notes a viewBox that is present but unusable", () => {
+    const body = '<path d="M0 0 H10 V10 Z"/>';
+    const px = vector(svg(body, 'viewBox="0 0 0 0" width="24" height="24"'));
+    expect(px.leftOut.join("; ")).toMatch(/an empty viewBox \("0 0 0 0"\)/);
+    const none = vector(svg(body, 'viewBox="0 0 -5 10"'));
+    expect(none.leftOut.join("; ")).toMatch(
+      /an empty viewBox \("0 0 -5 10"\): fitted to what it draws/,
+    );
+    expect(vector(svg(body, "")).leftOut).toEqual([]);
+  });
+
+  it("converts modern CSS colors instead of dropping them", () => {
+    const r = vector(
+      svg(
+        '<path d="M0 0 H10 V10 Z" fill="oklch(0.628 0.2577 29.23)" stroke="color-mix(in srgb, red 50%, blue)"/>',
+      ),
+    );
+    const v = r.node;
+    expect(v.props.fill).toBe("#ff0000");
+    expect(JSON.stringify(v.props.stroke)).toContain("#800080");
+    expect(r.leftOut).toEqual([]);
   });
 
   it("tells pasted SVG text from other text", () => {
@@ -303,5 +350,27 @@ describe("importing real SVGs (D127 §4)", () => {
     ).toBe(true);
     expect(looksLikeSvg("<div><svg/></div>")).toBe(false);
     expect(looksLikeSvg("Use an <svg> for icons")).toBe(false);
+    expect(looksLikeSvg("<!-- a --><!-- b -->\n<svg>")).toBe(true);
+    expect(looksLikeSvg("<!-- never closed <svg>")).toBe(false);
+  });
+
+  it("reads hostile text in linear time (review, round 6)", () => {
+    const timed = (f: () => unknown) => {
+      const start = performance.now();
+      f();
+      return performance.now() - start;
+    };
+    // A run of comments that isn't an SVG: the old one-regex check took 100 s for 40.
+    expect(timed(() => looksLikeSvg(`${"<!---->".repeat(280)}x`))).toBeLessThan(50);
+    const blank = " ".repeat(10_000);
+    for (const paint of [`hsl(${blank}x`, `rgb(${blank}x`, `oklch(${blank}x`]) {
+      const svg = `<svg viewBox="0 0 10 10"><path d="M0 0H9V9Z" fill="${paint}"/></svg>`;
+      expect(
+        timed(() => importSvg(svg)),
+        paint.slice(0, 6),
+      ).toBeLessThan(50);
+    }
+    const wide = `<svg viewBox="0 0 10 10" width="${"1".repeat(10_000)}x"><path d="M0 0H9V9Z"/></svg>`;
+    expect(timed(() => importSvg(wide))).toBeLessThan(50);
   });
 });
