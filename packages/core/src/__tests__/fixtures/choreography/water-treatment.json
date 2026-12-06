@@ -1,0 +1,955 @@
+{
+  "id": "dk_s8a9vanw8a",
+  "formatVersion": 3,
+  "meta": { "title": "How a Water Treatment Plant Cleans Water" },
+  "stage": { "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "s1",
+      "name": "Title",
+      "motionLevel": "absurd",
+      "root": {
+        "id": "nd_baou1nkvdd",
+        "kind": "frame",
+        "layout": { "mode": "stack", "gap": 32, "padding": 96, "justify": "center" },
+        "children": [
+          {
+            "id": "s1-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "How a Water Treatment Plant Cleans Water, One Careful Stage at a Time, From River Intake to Your Kitchen Tap",
+              "style": "$text.display",
+              "align": "left"
+            }
+          },
+          {
+            "id": "s1-sub",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "A five-stage tour with diagrams",
+              "style": "$text.h3",
+              "color": "$color.muted"
+            }
+          },
+          {
+            "id": "s1-wave",
+            "width": "fill",
+            "height": 180,
+            "kind": "element",
+            "type": "vector",
+            "props": {
+              "d": "M0 50 C100 0 200 0 300 50 S500 100 600 50 S800 0 900 50 S1100 100 1200 50 L1200 100 L0 100 Z",
+              "fit": "stretch",
+              "fill": "$color.secondary/50"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Process",
+      "motionLevel": "lively",
+      "root": {
+        "id": "nd_vx6nvhhd8p",
+        "kind": "frame",
+        "layout": { "mode": "stack", "gap": 56, "padding": 64, "justify": "center" },
+        "children": [
+          {
+            "id": "s2-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Five stages turn river water into drinking water",
+              "style": "$text.h1"
+            }
+          },
+          {
+            "id": "s2-row",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "row", "gap": 8, "align": "center" },
+            "children": [
+              {
+                "id": "c1",
+                "width": "fill",
+                "height": 560,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 12, "padding": 24, "justify": "center" },
+                "style": {
+                  "fill": "$color.secondary/15",
+                  "stroke": { "color": "$color.secondary", "width": 2 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "c1-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "1. Screen", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "c1-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Bars catch sticks and debris",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "a1",
+                "width": 40,
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 3 }
+              },
+              {
+                "id": "c2",
+                "width": "fill",
+                "height": 560,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 12, "padding": 24, "justify": "center" },
+                "style": {
+                  "fill": "$color.secondary/15",
+                  "stroke": { "color": "$color.secondary", "width": 2 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "c2-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "2. Coagulate", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "c2-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Alum clumps tiny particles",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "a2",
+                "width": 40,
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 3 }
+              },
+              {
+                "id": "c3",
+                "width": "fill",
+                "height": 560,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 12, "padding": 24, "justify": "center" },
+                "style": {
+                  "fill": "$color.secondary/15",
+                  "stroke": { "color": "$color.secondary", "width": 2 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "c3-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "3. Settle", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "c3-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Heavy clumps sink to the floor",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "a3",
+                "width": 40,
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 3 }
+              },
+              {
+                "id": "c4",
+                "width": "fill",
+                "height": 560,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 12, "padding": 24, "justify": "center" },
+                "style": {
+                  "fill": "$color.secondary/15",
+                  "stroke": { "color": "$color.secondary", "width": 2 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "c4-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "4. Filter", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "c4-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Sand and gravel trap the rest",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "a4",
+                "width": 40,
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 3 }
+              },
+              {
+                "id": "c5",
+                "width": "fill",
+                "height": 560,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 12, "padding": 24, "justify": "center" },
+                "style": {
+                  "fill": "$color.accent/20",
+                  "stroke": { "color": "$color.accent", "width": 2 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "c5-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "5. Disinfect", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "c5-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Chlorine kills germs",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "s2-note",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Each stage removes something the one before could not.",
+              "style": "$text.lead",
+              "color": "$color.muted"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "name": "Cross-section",
+      "motionLevel": "lively",
+      "root": {
+        "id": "nd_4gpo03zpat",
+        "kind": "frame",
+        "layout": { "mode": "stack", "gap": 24, "padding": 64, "justify": "start" },
+        "children": [
+          {
+            "id": "s3-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Inside a sand filter, the water slows down and the grit stays behind",
+              "style": "$text.h1"
+            }
+          },
+          {
+            "id": "scene",
+            "width": "fill",
+            "height": 760,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "inlet",
+                "width": 200,
+                "height": 44,
+                "position": { "x": 0, "y": 140 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.muted" }
+              },
+              {
+                "id": "tank",
+                "width": 1000,
+                "height": 700,
+                "position": { "x": 120, "y": 30 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "rect",
+                  "fill": "$color.secondary/10",
+                  "stroke": { "color": "$color.text", "width": 4 },
+                  "radius": 12
+                }
+              },
+              {
+                "id": "water",
+                "width": 992,
+                "height": 190,
+                "position": { "x": 124, "y": 110 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.secondary/45" }
+              },
+              {
+                "id": "sand",
+                "width": 992,
+                "height": 130,
+                "position": { "x": 124, "y": 300 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.accent/45" }
+              },
+              {
+                "id": "gravel",
+                "width": 992,
+                "height": 120,
+                "position": { "x": 124, "y": 430 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.muted/40" }
+              },
+              {
+                "id": "clean",
+                "width": 992,
+                "height": 176,
+                "position": { "x": 124, "y": 550 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.secondary/20" }
+              },
+              {
+                "id": "outlet",
+                "width": 240,
+                "height": 44,
+                "position": { "x": 1060, "y": 660 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.muted" }
+              },
+              {
+                "id": "flow1",
+                "width": 24,
+                "height": 560,
+                "position": { "x": 460, "y": 130 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "end": "triangle",
+                  "color": "$color.primary",
+                  "width": 6
+                }
+              },
+              {
+                "id": "flow3",
+                "width": 24,
+                "height": 560,
+                "position": { "x": 920, "y": 130 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "end": "triangle",
+                  "color": "$color.primary",
+                  "width": 6
+                }
+              },
+              {
+                "id": "flow2",
+                "width": 24,
+                "height": 560,
+                "position": { "x": 700, "y": 130 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "end": "triangle",
+                  "color": "$color.primary",
+                  "width": 6
+                }
+              },
+              {
+                "id": "lbl-water",
+                "width": "hug",
+                "position": { "x": 160, "y": 190 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Raw water", "style": "$text.h3" }
+              },
+              {
+                "id": "lbl-sand",
+                "width": "hug",
+                "position": { "x": 160, "y": 340 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Sand", "style": "$text.h3" }
+              },
+              {
+                "id": "lbl-gravel",
+                "width": "hug",
+                "position": { "x": 160, "y": 470 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Gravel", "style": "$text.h3" }
+              },
+              {
+                "id": "lbl-clean",
+                "width": "hug",
+                "position": { "x": 160, "y": 620 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Clean water", "style": "$text.h3" }
+              },
+              {
+                "id": "callout",
+                "width": 220,
+                "height": 140,
+                "position": { "x": 1000, "y": 250 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0, "y": 1 },
+                  "to": { "x": 1, "y": 0 },
+                  "start": "circle",
+                  "color": "$color.accent",
+                  "width": 4
+                }
+              },
+              {
+                "id": "para",
+                "width": 540,
+                "height": 300,
+                "position": { "x": 1220, "y": 130 },
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 12, "padding": 28, "justify": "center" },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.accent", "width": 2 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "para-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Why sand?", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "para-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Water seeps through the gaps between grains. Particles that slipped past settling get stuck on the way down, and the water comes out clear.",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "name": "Icons",
+      "motionLevel": "absurd",
+      "root": {
+        "id": "nd_lq327r4l9n",
+        "kind": "frame",
+        "layout": { "mode": "stack", "gap": 48, "padding": 64, "justify": "center" },
+        "children": [
+          {
+            "id": "s4-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Three things we watch while the water is treated",
+              "style": "$text.h1"
+            }
+          },
+          {
+            "id": "s4-row",
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": 64,
+              "align": "start",
+              "justify": "space-around"
+            },
+            "children": [
+              {
+                "id": "pic-drop",
+                "width": "fill",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "align": "center" },
+                "children": [
+                  {
+                    "id": "ico-drop",
+                    "name": "SVG",
+                    "width": 260,
+                    "height": 260,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M12 2C12 2 5 10 5 15A7 7 0 0 0 19 15C19 10 12 2 12 2ZM8 15A1.5 1.5 0 0 1 11 15A1.5 1.5 0 0 1 8 15Z",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "#0ea5e9",
+                      "stroke": { "color": "#4f46e5", "width": 1 },
+                      "cap": "butt",
+                      "join": "miter"
+                    }
+                  },
+                  {
+                    "id": "cap-drop",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Clarity", "style": "$text.h3", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "pic-flask",
+                "width": "fill",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "align": "center" },
+                "children": [
+                  {
+                    "id": "ico-flask",
+                    "name": "SVG",
+                    "width": 260,
+                    "height": 260,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "ico-flask-1",
+                        "name": "Path 1",
+                        "width": 224.65,
+                        "height": 234.2,
+                        "position": { "x": 17.68, "y": 13.54 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M9 2L15 2L15 9L21 20A1 1 0 0 1 20 22L4 22A1 1 0 0 1 3 20L9 9Z",
+                          "viewBox": {
+                            "x": 1.632,
+                            "y": 1.2498,
+                            "width": 20.7369,
+                            "height": 21.6185
+                          },
+                          "fill": "transparent",
+                          "stroke": { "color": "#4f46e5", "width": 1.5 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ico-flask-2",
+                        "name": "Path 2",
+                        "width": 60.67,
+                        "height": 60.67,
+                        "position": { "x": 112.67, "y": 140.83 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M10.4 17A1.6 1.6 0 0 1 13.6 17A1.6 1.6 0 0 1 10.4 17ZM14 14A1 1 0 0 1 16 14A1 1 0 0 1 14 14Z",
+                          "viewBox": {
+                            "x": 10.4003,
+                            "y": 12.9997,
+                            "width": 5.6003,
+                            "height": 5.6003
+                          },
+                          "fill": "$color.text",
+                          "fit": "stretch"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "cap-flask",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Chemistry", "style": "$text.h3", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "pic-germ",
+                "width": "fill",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "align": "center" },
+                "children": [
+                  {
+                    "id": "ico-shield",
+                    "name": "SVG",
+                    "width": 260,
+                    "height": 260,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "ico-shield-1",
+                        "name": "Path 1",
+                        "width": 189.58,
+                        "height": 232.92,
+                        "position": { "x": 35.21, "y": 13.54 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M12 2L20 5L20 12C20 17 16 21 12 22C8 21 4 17 4 12L4 5Z",
+                          "viewBox": {
+                            "x": 3.2502,
+                            "y": 1.2498,
+                            "width": 17.4997,
+                            "height": 21.5003
+                          },
+                          "fill": "transparent",
+                          "stroke": { "color": "#0ea5e9", "width": 1.5 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ico-shield-2",
+                        "name": "Path 2",
+                        "width": 102.92,
+                        "height": 81.25,
+                        "position": { "x": 78.54, "y": 89.38 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M8 12L11 15L16 9",
+                          "viewBox": { "x": 7.2498, "y": 8.2505, "width": 9.5003, "height": 7.5 },
+                          "fill": "transparent",
+                          "stroke": { "color": "#f59e0b", "width": 1.5 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "cap-shield",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Safety", "style": "$text.h3", "align": "center" }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "name": "Big number",
+      "motionLevel": "lively",
+      "root": {
+        "id": "nd_drusrlwkd1",
+        "kind": "frame",
+        "layout": { "mode": "stack", "gap": 40, "padding": 64, "justify": "center" },
+        "children": [
+          {
+            "id": "s5-num",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "2.1 billion",
+              "style": "$text.display",
+              "color": "$color.primary",
+              "align": "center"
+            }
+          },
+          {
+            "id": "s5-cap",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "people still lack safely managed drinking water",
+              "style": "$text.h3",
+              "color": "$color.muted",
+              "align": "center"
+            }
+          },
+          {
+            "id": "s5-steps",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "row", "gap": 24, "justify": "center" },
+            "children": [
+              {
+                "id": "st1",
+                "width": "hug",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "1. Screen", "style": "$text.lead" }
+              },
+              {
+                "id": "st2",
+                "width": "hug",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "2. Settle", "style": "$text.lead" }
+              },
+              {
+                "id": "st3",
+                "width": "hug",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "3. Filter", "style": "$text.lead" }
+              },
+              {
+                "id": "st4",
+                "width": "hug",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "4. Disinfect", "style": "$text.lead" }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "name": "Wrap-up",
+      "motionLevel": "lively",
+      "root": {
+        "id": "nd_tfkzyla7fy",
+        "kind": "frame",
+        "layout": { "mode": "stack", "gap": 32, "padding": 64, "justify": "center" },
+        "children": [
+          {
+            "id": "s6-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Clean water takes layers, not luck", "style": "$text.h1" }
+          },
+          {
+            "id": "s6-grid",
+            "kind": "frame",
+            "layout": { "mode": "grid", "columns": 3, "gap": 24 },
+            "children": [
+              {
+                "id": "w1",
+                "width": "fill",
+                "height": 260,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 12, "padding": 24, "justify": "center" },
+                "style": {
+                  "fill": "$color.secondary/15",
+                  "stroke": { "color": "$color.secondary", "width": 2 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "w1-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Remove", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "w1-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Debris and clumps never reach the tap",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "w2",
+                "width": "fill",
+                "height": 260,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 12, "padding": 24, "justify": "center" },
+                "style": {
+                  "fill": "$color.secondary/15",
+                  "stroke": { "color": "$color.secondary", "width": 2 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "w2-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Filter", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "w2-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Sand and gravel catch what is left",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "w3",
+                "width": "fill",
+                "height": 260,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 12, "padding": 24, "justify": "center" },
+                "style": {
+                  "fill": "$color.accent/20",
+                  "stroke": { "color": "$color.accent", "width": 2 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "w3-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Protect", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "w3-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Chlorine keeps pipes safe all the way home",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "s6-wave",
+            "width": "fill",
+            "height": 140,
+            "kind": "element",
+            "type": "vector",
+            "props": {
+              "d": "M0 50 C100 0 200 0 300 50 S500 100 600 50 S800 0 900 50 S1100 100 1200 50",
+              "fit": "stretch",
+              "fill": "transparent",
+              "stroke": { "color": "$color.secondary", "width": 4 }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {},
+  "motionLevel": "lively",
+  "theme": {
+    "name": "Veloce Light",
+    "colors": {
+      "background": "#ffffff",
+      "surface": "#f4f5f7",
+      "text": "#111318",
+      "muted": "#5b6170",
+      "border": "#e3e5ea",
+      "primary": "#4f46e5",
+      "on-primary": "#ffffff",
+      "secondary": "#0ea5e9",
+      "accent": "#f59e0b",
+      "success": "#16a34a",
+      "danger": "#dc2626"
+    },
+    "fonts": {
+      "heading": "Inter, system-ui, sans-serif",
+      "body": "Inter, system-ui, sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 800,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 700,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": { "font": "heading", "size": 56, "weight": 700, "lineHeight": 1.15 },
+      "h3": { "font": "heading", "size": 40, "weight": 600, "lineHeight": 1.2 },
+      "lead": { "font": "body", "size": 48, "weight": 400, "lineHeight": 1.4 },
+      "body": { "font": "body", "size": 32, "weight": 400, "lineHeight": 1.4 },
+      "small": { "font": "body", "size": 24, "weight": 400, "lineHeight": 1.4 },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 500,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.02
+      },
+      "code": { "font": "mono", "size": 26, "weight": 400, "lineHeight": 1.5 }
+    },
+    "space": { "xs": 8, "sm": 16, "md": 32, "lg": 64, "xl": 96, "xxl": 160 },
+    "radius": { "sm": 8, "md": 16, "lg": 32, "full": 9999 },
+    "shadow": {
+      "sm": { "x": 0, "y": 2, "blur": 6, "color": "#0000001a" },
+      "md": { "x": 0, "y": 8, "blur": 24, "color": "#00000026" },
+      "lg": { "x": 0, "y": 24, "blur": 64, "color": "#00000033" }
+    },
+    "motion": {
+      "fast": 200,
+      "normal": 400,
+      "slow": 700,
+      "stagger": 80,
+      "enter": { "cubicBezier": [0.16, 1, 0.3, 1] },
+      "exit": { "cubicBezier": [0.7, 0, 0.84, 0] },
+      "move": { "cubicBezier": [0.65, 0, 0.35, 1] },
+      "transition": { "type": "fade", "duration": "$motion.normal" }
+    }
+  }
+}

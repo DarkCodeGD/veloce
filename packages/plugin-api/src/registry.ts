@@ -18,6 +18,7 @@ import {
   getPreset,
   type MotionLintHooks,
   type Node,
+  schemaKeysAt,
   suggest,
   TracksSchema,
   walkNodes,
@@ -217,7 +218,9 @@ export class PluginRegistry {
     return {
       ok: false,
       reason: "invalid-props",
-      message: formatIssues(result.error.issues, ["props"]),
+      message: formatIssues(result.error.issues, ["props"], 5, (at) =>
+        schemaKeysAt(registered.definition.propsSchema, at),
+      ),
     };
   };
 
@@ -229,6 +232,22 @@ export class PluginRegistry {
       z.toJSONSchema(registered.definition.propsSchema) as { properties?: unknown }
     ).properties;
     return properties && typeof properties === "object" ? Object.keys(properties) : undefined;
+  };
+
+  /**
+   * The required fields of an object-valued top-level prop (`stroke` → `["color", "width"]`),
+   * or undefined when the prop isn't an object (or the type or prop is unknown).
+   */
+  readonly propObjectFields = (type: string, key: string): readonly string[] | undefined => {
+    const registered = this.#elements.get(type);
+    if (!registered) return undefined;
+    const properties = (
+      z.toJSONSchema(registered.definition.propsSchema) as { properties?: Record<string, unknown> }
+    ).properties;
+    const prop = properties?.[key] as JsonSchemaNode | undefined;
+    const object =
+      prop && [prop, ...(prop.anyOf ?? []), ...(prop.oneOf ?? [])].find(isObjectSchema);
+    return object ? (object.required ?? []) : undefined;
   };
 
   /** Effect names, sorted. */
@@ -350,6 +369,7 @@ export class PluginRegistry {
       validateEffect: this.validateEffect,
       hasEffect: this.hasEffect,
       propKeys: this.propKeys,
+      propObjectFields: this.propObjectFields,
     };
   }
 
@@ -404,3 +424,15 @@ function paramNames(schema: z.ZodType): string[] {
   };
   return Object.keys(json.properties ?? {});
 }
+
+/** The bit of a JSON Schema `propObjectFields` reads. */
+interface JsonSchemaNode {
+  type?: string;
+  properties?: unknown;
+  required?: string[];
+  anyOf?: JsonSchemaNode[];
+  oneOf?: JsonSchemaNode[];
+}
+
+const isObjectSchema = (s: JsonSchemaNode): boolean =>
+  s.type === "object" || (s.type === undefined && s.properties !== undefined);

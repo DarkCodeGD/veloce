@@ -8,14 +8,16 @@
  *
  * How it reads a slide:
  * 1. **Units, in reading order.** Each layer that would animate on its own: a text, an
- *    image, a shape, a card (a frame with a fill, stroke or shadow, animated whole), or a
- *    list (a stack or grid of two or more alike children, played one by one). Plain frames
- *    are see-through: their children are the units.
- * 2. **Roles.** `title` (the first display/h1 heading, else the first h2), `number` (a
- *    short, large text that's mostly a figure: "42%", "$4.2M"), `body` (other text),
- *    `visual` (images, and plugin elements like charts), `accent` (shapes: icons,
- *    dividers) and `backdrop` (a free layer covering most of the slide). A card or list
- *    takes the strongest role inside it.
+ *    image, a shape, a card (D7), an icon or a picture with its caption (D10), a list (a
+ *    stack or grid of two or more alike children with no look, played one by one), or a
+ *    drawing (see below). Plain frames are see-through: their children are the units.
+ * 2. **Roles.** `title` (the first display/h1 text, else the first h2, that isn't a
+ *    number; read once for the whole slide, before any unit), `number` (a
+ *    short, large text that's a figure, D8: "42%", "$4.2M"), `body` (other text), `visual`
+ *    (images, plugin elements like charts, and graphics at least 160 px both ways: a full-
+ *    width trace in a column is one), `accent` (small shapes: dots, dividers) and `backdrop`
+ *    (a free layer covering most of the slide). A card or list takes the strongest role
+ *    inside it; alike siblings share one (D9).
  * 3. **The level decides how much moves** (`MOTION_LEVEL_SCALES`): its reach picks the
  *    roles that animate (calm: the title and the main point only), its effects-per-layer
  *    cap bounds entrance + emphasis + loop, and its ambient reach picks what keeps moving.
@@ -27,9 +29,104 @@
  *
  * Effects are the built-in effect presets by name (the effects and text plugins). When the
  * caller says one isn't installed, a plain fade stands in, so the result always applies.
+ *
+ * ── Drawings and connectors (D128) ──────────────────────────────────────────────────────
+ * These rules replace the per-retest patches of D127 §11–§14. They are few on purpose, so an
+ * agent can predict what a slide will do:
+ *
+ * D0. **Sizes:** where the slide gives a size (a number, `fill`) it's used, padding and gaps
+ *     taken off; where it doesn't (`hug`), the engine estimates it: a text from its
+ *     characters (each about 0.55 of its font size wide) wrapped at its width, a stack from
+ *     its children, a grid from its columns. Core has no fonts, so it's an estimate, the
+ *     same on every machine, used for nearness (D3, D4) and growth (D6), never for roles.
+ *
+ * D1. **A part** is a graphic (shape, line, vector), a short label (a caption/small/label
+ *     style, or a non-heading text of 24 characters or less), or a group of parts (a
+ *     free-form frame with no look, recursively). Inside a group, an image and a figure
+ *     ("72%" on a ring chart) are parts too. A group may have a look when its only texts
+ *     are label-styled (a framed picture, like a tile with its name).
+ * D2. **A drawing** is a free-form frame (absolute, or every child free) with no look whose
+ *     children are all parts, at least two of them drawn (not text). On a canvas that also
+ *     holds other things (reading text, headings, cards, images), the canvas's parts are
+ *     its **picture**: one drawing with no frame of its own (at least two drawn parts).
+ *     A drawing is ONE unit: one entrance moment, never split across clicks; under `build`
+ *     it is one point. It takes the strongest role inside it (a group counts as a visual).
+ * D3. **Inside a drawing** parts enter one after another, `$motion.stagger` apart, in flow
+ *     order (left to right by 40 px columns, then top to bottom). A nested group enters
+ *     whole. **The ground goes first:** a graphic or image painted behind two or more drawn
+ *     parts whose middles it holds, bigger than each (a tank behind its layers of water
+ *     and sand), whatever its column. **A label follows the part it sits on:** the
+ *     smallest drawn part painted below it that holds its middle; only a label sitting on
+ *     nothing follows the part a line joins it to (a callout). A line waits for the labels
+ *     on the parts it joins. A line whose end touches a
+ *     part (within 80 px) enters right after the later of the parts it touches; a line
+ *     touching nothing, or spanning 60 % of the frame (an axis), goes first when it's
+ *     painted behind the rest and last otherwise, as does any graphic that wide.
+ *     Lines and outlines (a shape or vector drawn by its stroke alone) fade: grown from
+ *     small, a stroke is a hairline. A figure counts up; the rest play the drawing's
+ *     entrance, all one feel (D6 judges the drawing as a whole). At `calm` a drawing fades
+ *     in whole instead.
+ * D4. **A connector** is a line between two units: a free line on a canvas whose end
+ *     touches a unit that isn't in the picture (a callout to a paragraph), or a line in a
+ *     stack between two siblings of the same kind (an arrow in a row of steps). It enters
+ *     right after the later of its ends, by when they actually enter (their click, then
+ *     their place in it), and moves whenever one of its ends moves. Ends are found only
+ *     where positions are real (free layers), never from a stack child's position, by
+ *     estimated size (D0: a paragraph card's height counts). At each end both the nearest
+ *     label and the nearest other layer count (an arrow with "yes" by its head waits for
+ *     the box it points at too).
+ * D5. **Loops:** a connector, anything a connector touches, and a picture never loop. Below
+ *     `intense` only the hero loops: the biggest visual that is one thing (a layer or a
+ *     drawing), not a diagram (a drawing with lines in it) and not on a canvas with lines.
+ *     A drawing loops only as a whole, never a part of it.
+ * D6. **Growing entrances:** a layer zooms or pops only if its grown size fits the stage.
+ *     Otherwise atmosphere (a faint layer, or one running the stage's full width or
+ *     height: a scrim, a band, a glow) fades in and anything else slides in. A layer grows
+ *     from its box's middle, so a text set left or right is judged by its box (its words
+ *     reach the box's edge, and fly past the slide's when a slide-wide title zooms); a
+ *     centered text by its estimated ink (D0), at most its box. Each part of a drawing is
+ *     judged on its own; when one would overflow, none grows (one feel). Only a layer
+ *     covering the stage may grow past it (the slide clips it): a backdrop smaller than
+ *     the stage (a tank behind a diagram) is judged like any layer, and never loops
+ *     (drifting, it slides out from under what's on it). Lint asks the same (effect-
+ *     misfit, through `slideGeometry`), so choreography never writes what lint flags.
+ *
+ * ── Cards, figures, alike siblings, icons (D128 amendments: the heart and water retests) ─
+ * D7. **A card** (a frame with a look that shows: a fill or stroke not transparent nor at
+ *     alpha 0, a stroke wider than 0, a shadow) enters as itself, its contents riding with
+ *     it: one unit, one point under `build`. Never a list (its texts one by one in an empty
+ *     box), never a drawing whose frame stands empty (a framed picture is a card that is a
+ *     visual at least). A list of cards still plays card by card. **A section isn't a
+ *     card:** a frame with a look covering half the stage or more both ways, holding the
+ *     slide's title, or holding two or more cards is a region of the slide, see-through
+ *     (its bullets build one by one on its panel).
+ * D8. **Only a figure counts up:** one well-formed number ("42", "4.2", "1,200") with at
+ *     most three symbols before it and a short unit after: a symbol ("%", "×", "°C"), up
+ *     to three letters ("k", "M", "kg") or a counting word ("million", "billion", "days");
+ *     in the display style, any one word ("70 cherries"). Never a numbered label ("1.
+ *     Fill", "#2"), a heading led by a number ("10 tips", "5 Ways"), a year ("2026",
+ *     "2026 roadmap") or a digit run ("1,2,3", "1.000.000"). A list counts up only when
+ *     every item is a figure. Lint warns on count-up over a step's number or a year.
+ * D9. **Alike siblings play alike:** frames in one frame built the same way (copies of one
+ *     component: kinds, types, text styles, sizes, inner positions; words aside) are read
+ *     as one: they play the first kind (icon, drawing, badge, card, captioned, list) any
+ *     of them is (a 60-character caption doesn't split its copy from 30-character ones),
+ *     take one role, the strongest among them (a title reads as body), and enter with the
+ *     same effect; when one is the main point, they all are, and none is the hero (D5).
+ * D10. **An icon enters whole:** a free-form frame with no look holding only vectors (what
+ *     a multi-layer SVG import makes), at most 8 of them and no bigger than 60 % of the
+ *     stage's height either way, is one layer; a bigger one is an illustration (a
+ *     drawing, D2). A column stack of a picture and a short caption (48 characters or
+ *     less) is one unit, the picture with its name: under an image the caption is
+ *     label-styled (caption, small, label…) or h3; under an icon, a drawing or a graphic,
+ *     a short body line counts too. A photo beside a lead, or over a body sentence, is two
+ *     units.
+ * D11. **Emphasis punches what's named:** a text in a card or one card of a grid pulses
+ *     itself, not the card or the whole grid; the unit it's in is what enters on its own
+ *     click (a note says so).
  */
+import { DEFAULT_THEME } from "./default-theme.js";
 import { createId } from "./ids.js";
-import { parentOf } from "./layout-motion.js";
 import { MOTION_LEVEL_SCALES, slideMotionLevel } from "./motion-tokens.js";
 import type { Op } from "./ops/schema.js";
 import type { Animation } from "./schema/animation.js";
@@ -37,6 +134,8 @@ import type { Deck, Slide } from "./schema/deck.js";
 import type { MotionLevel, Time } from "./schema/motion.js";
 import { type ElementNode, type FrameNode, isFreeLayer, type Node } from "./schema/node.js";
 import { toPlainText } from "./schema/rich-text.js";
+import type { Theme } from "./schema/theme.js";
+import { resolveToken } from "./tokens.js";
 import { morphPartners } from "./transition.js";
 import { walkNodes } from "./tree.js";
 import { isGraphic } from "./vector/graphics.js";
@@ -88,39 +187,85 @@ const ROLE_STRENGTH: readonly LayerRole[] = [
 const stronger = (a: LayerRole, b: LayerRole) =>
   ROLE_STRENGTH.indexOf(a) <= ROLE_STRENGTH.indexOf(b) ? a : b;
 
-/** Something the engine animates as one: a layer, or a list played one by one. */
+/** A line inside a drawing and the parts at its ends (D3). */
+export interface DrawingLink {
+  line: string;
+  ends: string[];
+}
+
+/** Something the engine animates as one: a layer, a list played one by one, or a drawing. */
 export interface ChoreographyUnit {
   /**
    * A kicker above the title (or the big number) or a subtitle under it: plays as part of
    * the heading, with it (D126).
    */
   companion?: boolean;
-  /** A drawing (a free-form frame of shapes): its parts cascade in, but it's one point. */
+  /** A drawing (D2): its parts (`items`) enter one after another, as one moment. */
   drawing?: boolean;
+  /**
+   * A drawing with no frame of its own (D2): the parts loose on a canvas (`node`) beside
+   * other things. Its parts animate; the canvas never does.
+   */
+  picture?: boolean;
   node: Node;
   role: LayerRole;
-  /** A list's items in reading order (the frame staggers them); absent for one layer. */
+  /** A list's items in reading order, or a drawing's parts in the order they enter. */
   items?: Node[];
+  /** A connector (D4): the units at its ends. It enters right after the later of them. */
+  ends?: ChoreographyUnit[];
+  /** A connector's end layers (IDs): what it touches, inside those units. */
+  touches?: string[];
+  /** A drawing's own lines and the parts they join (D3). */
+  links?: DrawingLink[];
 }
 
 const HEADINGS = new Set(["display", "h1"]);
 const LARGE = new Set(["display", "h1", "h2", "h3", "lead"]);
 /**
- * A figure: digits with at most a few symbols or one unit word around them ("42%",
- * "$4.2M", "3×", "12k users", "70 cherries", "1,200 °C"). A year with a word ("2026 roadmap") is a
- * heading, not a figure: counting a year up from 0 looks broken.
+ * A figure (D8): one well-formed number ("42", "4.2", "1,200", "1,200.5") with at most three
+ * symbols before it ("$", "~", "−") and a short unit after it: a symbol ("%", "×", "°C"), a
+ * word of up to three letters ("k", "M", "kg", "mph") or a counting word ("million",
+ * "billion", "days"…). Not a numbered label ("1. Fill", "#2": counting a step's number up
+ * from 0 says nothing), not a heading that starts with a number ("10 tips", "5 Ways"), not a
+ * year alone or with a word ("2026", "2026 roadmap": a year counting up from 0 looks broken),
+ * and not a run of digits the count-up would misread ("1,2,3", "1.000.000").
  */
-const FIGURE = /^[^\p{L}\d]{0,3}[\d.,]+\s?[\p{L}%×x+°]{0,12}$/u;
-const YEAR_HEADING = /^(?:19|20)\d\d\s+\p{L}/u;
+const COUNTING_WORDS =
+  "thousand|million|billion|trillion|percent|hours|days|weeks|months|years|minutes|seconds|times|people|users";
+const NUMBER = String.raw`^[^\p{L}\d#№]{0,3}(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s?`;
+/** A figure's unit: a symbol, a short unit ("k", "kg", "mph") or a counting word. */
+const FIGURE = new RegExp(
+  `${NUMBER}(?:[%×x+]|°\\s?[CF]?|\\p{L}{1,3}|(?:${COUNTING_WORDS}))?$`,
+  "iu",
+);
+/** In the display style (the big-number style), any one word: "70 cherries". */
+const DISPLAY_FIGURE = new RegExp(`${NUMBER}(?:[%×x+]|°\\s?[CF]?|\\p{L}{1,12})?$`, "iu");
+const YEAR = /^(?:19|20)\d\d(?:\s+\p{L}.*)?$/u;
 const STEP_NUMBER = /^\s*\d[.)]?\s*$/;
+/** A numbered label: a step's number before its words ("1. Fill", "2) Settle", "#3 Pick"). */
+const NUMBERED_LABEL = /^\s*(?:[#№]\s?\d+[.):]?\s*|\d+[.):]\s*)\p{L}/u;
 
-/** A figure, not a year heading or a step's lone digit. */
-const isFigure = (text: string) =>
-  FIGURE.test(text) && !YEAR_HEADING.test(text) && !STEP_NUMBER.test(text);
+/**
+ * A figure (D8), not a year or a step's lone digit. `display` reads it as the display style
+ * does, where any one word may follow ("70 cherries"); lint asks that, the loosest, before
+ * calling a count-up a misfit.
+ */
+export const isFigure = (text: string, display = false): boolean => {
+  const t = text.trim();
+  return (display ? DISPLAY_FIGURE : FIGURE).test(t) && !YEAR.test(t) && !STEP_NUMBER.test(t);
+};
 
-/** A text layer that reads as a figure, in any style. */
-const isFigureText = (node: Node): boolean =>
-  node.kind === "element" && node.type === "text" && isFigure(textOf(node));
+/**
+ * Why counting this text up from 0 says nothing (D8), or nothing when it may count: a step's
+ * number with its words ("1. Fill") or a year ("2026", "2026 roadmap"). Other text with a
+ * number may count up when asked ("1 in 3 bites"); lint warns on these two (effect-misfit).
+ */
+export function countUpMisfit(text: string): string | undefined {
+  const t = text.trim();
+  if (NUMBERED_LABEL.test(t)) return "a step's number with its words, not a figure";
+  if (YEAR.test(t)) return "a year: counting it up from 0 looks broken";
+  return undefined;
+}
 
 const textStyle = (node: ElementNode): string | undefined => {
   const style = node.props.style;
@@ -135,15 +280,99 @@ const textOf = (node: ElementNode): string => {
   }
 };
 
+/** A text layer reading as a figure in its own style (the display style takes any word). */
+const isFigureText = (node: Node): boolean =>
+  node.kind === "element" &&
+  node.type === "text" &&
+  isFigure(textOf(node), textStyle(node) === "display");
+
+/** A text set large that reads as a figure: what counts up (a `number`, or a drawing's). */
+const isLargeFigure = (node: Node): boolean =>
+  isFigureText(node) &&
+  LARGE.has(textStyle(node as ElementNode) ?? "body") &&
+  textOf(node as ElementNode).length <= 16;
+
+const isLine = (node: Node): node is ElementNode => node.kind === "element" && node.type === "line";
+const isText = (node: Node): node is ElementNode => node.kind === "element" && node.type === "text";
+
 /** A layer's size in stage pixels, where the slide says it (unknown for `hug`). */
 interface Box {
   width?: number;
   height?: number;
   /**
-   * Both sizes are known exactly: numbers, or `fill` as a free layer of a frame whose size
-   * is exact (it fills it). Otherwise they're the most the layer can get.
+   * Both sizes are known exactly: numbers, `fill` as a free layer of a frame whose size is
+   * exact (it fills it), or `fill` across a stack whose own size is exact (its content box).
+   * Otherwise they're the most the layer can get.
    */
   exact: boolean;
+  exactWidth: boolean;
+  exactHeight: boolean;
+}
+
+/** A layer's estimated size (D0): its box where known, else estimated from what it holds. */
+interface Extent {
+  width: number;
+  height: number;
+  /** A text's ink starts this far into its box (centered or right-aligned text). */
+  dx?: number;
+}
+
+/** Glyphs average about this share of the font size wide (a deterministic estimate, D0). */
+const GLYPH_WIDTH = 0.55;
+
+/**
+ * A token's value, or undefined: a partial theme (a test's, a deck mid-migration) misses
+ * whole groups, and an estimate must never throw.
+ */
+function tokenValue(theme: Theme, ref: unknown): unknown {
+  if (typeof ref !== "string") return undefined;
+  try {
+    return resolveToken(theme, ref);
+  } catch {
+    return undefined;
+  }
+}
+
+/** A space in pixels: a number, or a `$space` token. */
+function pixels(theme: Theme, value: unknown): number {
+  if (typeof value === "number") return value;
+  const token = tokenValue(theme, value);
+  return typeof token === "number" ? token : 0;
+}
+
+/** A frame's padding in pixels, each axis both sides together; tokens read from the theme. */
+function paddingOf(frame: FrameNode, theme: Theme): { x: number; y: number } {
+  const px = (v: unknown) => pixels(theme, v);
+  const p = (frame.layout as { padding?: unknown }).padding;
+  if (p === undefined) return { x: 0, y: 0 };
+  if (typeof p !== "object" || p === null) return { x: 2 * px(p), y: 2 * px(p) };
+  const o = p as Record<string, unknown>;
+  if ("x" in o || "y" in o) return { x: 2 * px(o.x), y: 2 * px(o.y) };
+  return { x: px(o.left) + px(o.right), y: px(o.top) + px(o.bottom) };
+}
+
+/** A grid's column width: its width less padding and gaps, over its columns. */
+function gridColumn(frame: FrameNode, width: number | undefined, theme: Theme) {
+  if (width === undefined || frame.layout.mode !== "grid") return undefined;
+  const columns = Math.max(1, frame.layout.columns);
+  const gaps = gapOf(frame, theme) * (columns - 1);
+  return Math.max(0, width - paddingOf(frame, theme).x - gaps) / columns;
+}
+
+/** A stack's gap in pixels. */
+function gapOf(frame: FrameNode, theme: Theme): number {
+  return pixels(theme, (frame.layout as { gap?: unknown }).gap);
+}
+
+/** A text's font size and line height, from its own overrides, else its theme style. */
+function fontOf(node: ElementNode, theme: Theme): { size: number; lineHeight: number } {
+  const style = tokenValue(theme, node.props.style ?? "$text.body") as
+    | { size?: number; lineHeight?: number }
+    | undefined;
+  const size = typeof node.props.fontSize === "number" ? node.props.fontSize : (style?.size ?? 32);
+  const lineHeight =
+    typeof node.props.lineHeight === "number" ? node.props.lineHeight : (style?.lineHeight ?? 1.3);
+  return { size, lineHeight };
 }
 
 /**
@@ -152,49 +381,187 @@ interface Box {
  * lighthouse's tower) read as the slide's backdrop and stayed still while the stripes on it
  * animated in.
  *
- * A free layer's `fill` is its frame's size, exactly. In a stack, `fill` along the stack
- * shares what fixed-size siblings leave among the `fill` siblings, and across it is the
- * frame's size; gaps, padding and `hug` siblings aren't known here, so that's an upper
- * bound (`exact: false`). In a grid it's unknown (the tracks decide). An upper bound is
- * fine for "too small to be a backdrop" (an inner frame's free layers); being the slide's
- * visual or its hero needs an exact size, as before, so a `fill` shape in a row stays an
- * accent.
+ * A free layer's `fill` is its frame's size, exactly (padding only spaces the flow). Across a
+ * stack, `fill` is the frame's size less its padding, exactly when the frame's is (D0: a
+ * full-width trace in a column is as wide as the column). Along a stack, `fill` shares what
+ * fixed-size siblings, gaps and padding leave among the `fill` siblings; `hug` siblings
+ * aren't known here, so that's an upper bound (`exact: false`). In a grid it's unknown (the
+ * tracks decide). An upper bound is fine for "too small to be a backdrop" (an inner frame's
+ * free layers); being the slide's visual or its hero needs an exact size, so a `fill` shape
+ * along a row stays an accent.
  */
-function layerBoxes(slide: Slide, stage: Deck["stage"]): Map<string, Box> {
+function layerBoxes(slide: Slide, stage: Deck["stage"], theme: Theme): Map<string, Box> {
   const boxes = new Map<string, Box>();
   const fixed = (size: unknown) => (typeof size === "number" ? size : undefined);
+  // A text with no width fills its frame, as the renderer draws it (its default size).
+  const sizing = (node: Node, axis: "width" | "height") =>
+    node[axis] ?? (axis === "width" && isText(node) ? "fill" : undefined);
+  // What a stack's fixed-size flow children leave, shared among its `fill` ones: once per
+  // frame (a long row of fill children stays linear).
+  const shares = new Map<string, number | undefined>();
   const visit = (node: Node, frame: FrameNode, parent: Box) => {
     let width = fixed(node.width);
     let height = fixed(node.height);
-    // Each axis is exact when it's a number, or a free layer's fill of an exact frame.
+    // Each axis is exact when it's a number, or a fill the frame's size decides exactly.
     let exactWidth = width !== undefined;
     let exactHeight = height !== undefined;
     const layout = frame.layout;
+    const w = sizing(node, "width");
+    const h = sizing(node, "height");
     if (isFreeLayer(node, layout)) {
-      if (node.width === "fill") [width, exactWidth] = [parent.width, parent.exact];
-      if (node.height === "fill") [height, exactHeight] = [parent.height, parent.exact];
+      // A free fill takes the frame less its inset from the anchored edge, as the renderer
+      // draws it: its offset from a start or end edge, twice its offset when centered.
+      const rest = (size: number | undefined, at: number | undefined, anchored: unknown) =>
+        size === undefined
+          ? undefined
+          : Math.max(0, size - (anchored === "center" ? 2 * Math.abs(at ?? 0) : (at ?? 0)));
+      if (w === "fill") {
+        width = rest(parent.width, node.position?.x, node.anchor?.x);
+        exactWidth = parent.exactWidth;
+      }
+      if (h === "fill") {
+        height = rest(parent.height, node.position?.y, node.anchor?.y);
+        exactHeight = parent.exactHeight;
+      }
     } else if (layout.mode === "stack") {
       const row = (layout.direction ?? "column") === "row";
       const main = row ? "width" : "height";
+      const pad = paddingOf(frame, theme);
+      const inner = (size: number | undefined, padding: number) =>
+        size === undefined ? undefined : Math.max(0, size - padding);
       const share = () => {
-        const flow = frame.children.filter((c) => !c.hidden && !isFreeLayer(c, layout));
-        const taken = flow.reduce((sum, c) => sum + (fixed(c[main]) ?? 0), 0);
-        const fills = flow.filter((c) => c[main] === "fill").length;
-        const room = parent[main];
-        return room === undefined ? undefined : Math.max(0, room - taken) / Math.max(1, fills);
+        if (!shares.has(frame.id)) {
+          const flow = frame.children.filter((c) => !c.hidden && !isFreeLayer(c, layout));
+          const taken = flow.reduce((sum, c) => sum + (fixed(c[main]) ?? 0), 0);
+          const fills = flow.filter((c) => sizing(c, main) === "fill").length;
+          const gaps = gapOf(frame, theme) * Math.max(0, flow.length - 1);
+          const room = inner(parent[main], row ? pad.x : pad.y);
+          shares.set(
+            frame.id,
+            room === undefined ? undefined : Math.max(0, room - taken - gaps) / Math.max(1, fills),
+          );
+        }
+        return shares.get(frame.id);
       };
-      if (node.width === "fill") width = row ? share() : parent.width;
-      if (node.height === "fill") height = row ? parent.height : share();
+      if (w === "fill") {
+        width = row ? share() : inner(parent.width, pad.x);
+        exactWidth = !row && parent.exactWidth && width !== undefined;
+      }
+      if (h === "fill") {
+        height = row ? inner(parent.height, pad.y) : share();
+        exactHeight = row && parent.exactHeight && height !== undefined;
+      }
+    } else if (layout.mode === "grid" && w === "fill") {
+      // Equal columns: a cell is the frame's width less padding and gaps, shared.
+      width = gridColumn(frame, parent.width, theme);
     }
     const exact = exactWidth && exactHeight && width !== undefined && height !== undefined;
-    const box: Box = { width, height, exact };
+    const box: Box = { width, height, exact, exactWidth, exactHeight };
     boxes.set(node.id, box);
     if (node.kind === "frame") for (const child of node.children) visit(child, node, box);
   };
-  const stageBox: Box = { width: stage.width, height: stage.height, exact: true };
+  const stageBox: Box = {
+    width: stage.width,
+    height: stage.height,
+    exact: true,
+    exactWidth: true,
+    exactHeight: true,
+  };
   boxes.set(slide.root.id, stageBox);
   for (const child of slide.root.children) visit(child, slide.root, stageBox);
   return boxes;
+}
+
+/**
+ * Every layer's estimated size (D0): its box where the slide says it, else what it holds.
+ * A text wraps its characters (about `GLYPH_WIDTH` of its font size each) at its width; a
+ * stack adds up its children, gaps and padding; a free-form frame reaches its farthest
+ * child. Core has no fonts, so it's an estimate, the same on every machine; it's used for
+ * nearness (D4) and growth (D6), never for roles. One walk, children first.
+ */
+function layerExtents(
+  slide: Slide,
+  stage: Deck["stage"],
+  theme: Theme,
+  boxes: Map<string, Box>,
+): Map<string, Extent> {
+  const extents = new Map<string, Extent>();
+  const visit = (node: Node, room: number): Extent => {
+    const box = boxes.get(node.id) ?? NO_BOX;
+    let extent: Extent;
+    if (node.kind === "element" && node.type === "text") {
+      const { size, lineHeight } = fontOf(node, theme);
+      const paragraphs = textOf(node).split("\n");
+      const natural = Math.max(0, ...paragraphs.map((p) => p.length)) * size * GLYPH_WIDTH;
+      // It wraps at its box's width; its ink is its longest line, where its alignment puts it.
+      const wrap = box.width ?? Math.min(natural, room);
+      const lines = paragraphs.reduce(
+        (n, p) => n + Math.max(1, Math.ceil((p.length * size * GLYPH_WIDTH) / Math.max(1, wrap))),
+        0,
+      );
+      const ink = Math.min(wrap, natural);
+      const align = node.props.align;
+      extent = {
+        width: ink,
+        height: box.height ?? lines * size * lineHeight,
+        dx: align === "center" ? (wrap - ink) / 2 : align === "right" ? wrap - ink : 0,
+      };
+    } else if (node.kind === "frame") {
+      const pad = paddingOf(node, theme);
+      const inside = gridColumn(node, box.width ?? room, theme) ?? (box.width ?? room) - pad.x;
+      const kids = node.children
+        .filter((c) => !c.hidden)
+        .map((c) => [c, visit(c, Math.max(0, inside))] as const);
+      const flow = kids.filter(([c]) => !isFreeLayer(c, node.layout));
+      const row = node.layout.mode === "stack" && (node.layout.direction ?? "column") === "row";
+      const gaps = gapOf(node, theme) * Math.max(0, flow.length - 1);
+      const sum = (axis: "width" | "height") => flow.reduce((s, [, e]) => s + e[axis], 0);
+      const most = (axis: "width" | "height") => Math.max(0, ...flow.map(([, e]) => e[axis]));
+      const reach = (axis: "width" | "height", at: "x" | "y") =>
+        Math.max(
+          0,
+          ...kids
+            .filter(([c]) => isFreeLayer(c, node.layout))
+            .map(([c, e]) => (c.position?.[at] ?? 0) + e[axis]),
+        );
+      // A grid's cells line up in rows of its columns.
+      const grid = node.layout.mode === "grid" ? node.layout.columns : 0;
+      const rows = grid > 0 ? Math.ceil(flow.length / grid) : 0;
+      const gridAlong = (axis: "width" | "height") =>
+        axis === "width"
+          ? most(axis) * Math.min(grid, flow.length) + gapOf(node, theme) * (grid - 1)
+          : most(axis) * rows + gapOf(node, theme) * Math.max(0, rows - 1);
+      const along = (axis: "width" | "height") =>
+        node.layout.mode === "stack" && (axis === "width") === row
+          ? sum(axis) + gaps
+          : grid > 0
+            ? gridAlong(axis)
+            : most(axis);
+      extent = {
+        width: box.width ?? Math.max(along("width") + pad.x, reach("width", "x")),
+        height: box.height ?? Math.max(along("height") + pad.y, reach("height", "y")),
+      };
+    } else {
+      extent = { width: box.width ?? 0, height: box.height ?? 0 };
+    }
+    extents.set(node.id, extent);
+    return extent;
+  };
+  visit(slide.root, stage.width);
+  return extents;
+}
+
+/** Each layer's frame, by ID: one walk, so lookups up the tree stay cheap on big slides. */
+function parentMap(root: FrameNode): Map<string, FrameNode> {
+  const parents = new Map<string, FrameNode>();
+  const visit = (frame: FrameNode) => {
+    for (const child of frame.children) {
+      parents.set(child.id, frame);
+      if (child.kind === "frame") visit(child);
+    }
+  };
+  visit(root);
+  return parents;
 }
 
 /** A free layer that covers at least half the stage both ways: it sets the scene. */
@@ -203,27 +570,563 @@ function isBackdrop(node: Node, parent: FrameNode, box: Box, stage: Deck["stage"
   return (box.width ?? 0) >= stage.width / 2 && (box.height ?? 0) >= stage.height / 2;
 }
 
-const hasLook = (frame: FrameNode): boolean =>
-  Boolean(frame.style?.fill || frame.style?.stroke || frame.style?.shadow);
+/** A paint that shows: not transparent, "none" or at alpha 0 (`/0`, `#rrggbb00`). */
+function shows(paint: unknown): boolean {
+  if (paint === undefined || paint === null || paint === "none" || paint === "transparent") {
+    return false;
+  }
+  if (typeof paint !== "string") return true; // a gradient, a token object
+  return !/\/0+$/.test(paint) && !/^#(?:[0-9a-f]{3}0|[0-9a-f]{6}00)$/i.test(paint);
+}
+
+/**
+ * A frame's look (D7): a fill, stroke or shadow that shows. A transparent fill, a stroke of
+ * width 0 or an invisible color draw nothing, so they don't make a card.
+ */
+const hasLook = (frame: FrameNode): boolean => {
+  const style = frame.style;
+  if (!style) return false;
+  const stroke = style.stroke as { width?: unknown; color?: unknown } | undefined;
+  return (
+    shows(style.fill) ||
+    (stroke !== undefined && Number(stroke.width ?? 1) > 0 && shows(stroke.color ?? "#000")) ||
+    style.shadow !== undefined
+  );
+};
 
 /** Children alike enough to be a list: all text, all cards, all images… */
 const kindOf = (node: Node): string =>
   node.kind === "frame" ? (hasLook(node) ? "card" : "frame") : node.type;
 
+const shownOf = (frame: FrameNode): Node[] => frame.children.filter((c) => !c.hidden);
+
+/** Laid out freely: an absolute frame, or one whose every child is a free layer. */
+const freeForm = (frame: FrameNode, shown: readonly Node[] = shownOf(frame)): boolean =>
+  frame.layout.mode === "absolute" || shown.every((c) => isFreeLayer(c, frame.layout));
+
+/** Small text styles that label rather than say: kickers, captions on drawings. */
+const LABELS = new Set(["caption", "small", "overline", "label", "eyebrow"]);
+/** Styles a subtitle under a title is set in. */
+const SUBTITLES = new Set(["h2", "h3", "lead"]);
+/** Short enough to be a label on a shape, not something to read. */
+const SHORT_LABEL = 24;
+
+/**
+ * A label (D1): a label style, or a short text that isn't a heading. Inside a group, a
+ * figure is one too ("72%" on a ring chart): it counts up as one of the drawing's parts.
+ */
+function isLabel(node: ElementNode, inGroup: boolean): boolean {
+  const style = textStyle(node) ?? "body";
+  if (LABELS.has(style)) return true;
+  const text = textOf(node);
+  if (inGroup && text.length <= 16 && isFigureText(node)) return true;
+  return !HEADINGS.has(style) && style !== "h2" && text.length <= SHORT_LABEL;
+}
+
+/** Drawn, not text: what a drawing needs two of. */
+const isDrawn = (node: Node): boolean => node.kind === "frame" || !isText(node);
+
+/**
+ * Reads a slide's parts and drawings (D1, D2), memoized per frame: whether a frame is a
+ * group of parts is asked at every level of a deep drawing.
+ */
+function partReader() {
+  const groups = new Map<string, boolean>();
+  /** A group of parts (D1): free-form, no look, every shown child a part. */
+  const isGroup = (frame: FrameNode): boolean => {
+    let known = groups.get(frame.id);
+    if (known === undefined) {
+      const shown = shownOf(frame);
+      // A frame with a look is a card, unless what's on it is drawn, with at most captions
+      // in a label style (a framed picture: a pixel-art block on its tile).
+      const framed = shown.every((c) => !isText(c) || LABELS.has(textStyle(c) ?? "body"));
+      known =
+        (!hasLook(frame) || framed) &&
+        shown.length > 0 &&
+        freeForm(frame, shown) &&
+        shown.every((c) => isPart(c, true));
+      groups.set(frame.id, known);
+    }
+    return known;
+  };
+  /** A part (D1). Loose on a canvas (`inGroup` false), images and big figures aren't. */
+  const isPart = (node: Node, inGroup: boolean): boolean => {
+    if (node.kind === "frame") return isGroup(node);
+    if (isGraphic(node)) return true;
+    if (node.type === "image") return inGroup;
+    return node.type === "text" && isLabel(node, inGroup);
+  };
+  /** A drawing with a frame of its own (D2). */
+  const isDrawing = (frame: FrameNode, shown: readonly Node[]): boolean =>
+    shown.length >= 2 && !hasLook(frame) && isGroup(frame) && shown.filter(isDrawn).length >= 2;
+  return { isPart, isDrawing, isGroup };
+}
+
+/**
+ * An icon (D10): a free-form frame with no look holding only vectors, at least two: what an
+ * SVG import makes of a multi-layer file. It's one picture, so it enters whole.
+ */
+function isIcon(frame: FrameNode, shown: readonly Node[]): boolean {
+  return (
+    shown.length >= 2 &&
+    !hasLook(frame) &&
+    freeForm(frame, shown) &&
+    shown.every((c) => c.kind === "element" && c.type === "vector")
+  );
+}
+
+/** Most layers an icon has (D10); more is an illustration, a drawing. */
+const ICON_LAYERS = 8;
+/** Biggest an icon is, both ways, as a share of the stage's height (D10). */
+const ICON_SIZE = 0.6;
+
+/** Longest caption that still rides with its picture (D10), in characters. */
+const CAPTION = 48;
+
+/**
+ * An outline: a shape or vector drawn by its stroke alone (no fill). Like a line, it fades
+ * (D3): grown from small, a stroke reads as a hairline.
+ */
+function outline(node: Node): boolean {
+  if (node.kind !== "element" || (node.type !== "shape" && node.type !== "vector")) return false;
+  const fill = node.props.fill;
+  const clear =
+    fill === "transparent" || fill === "none" || (typeof fill === "string" && /\/0+$/.test(fill));
+  const stroke = node.props.stroke as { width?: unknown } | undefined;
+  return clear && Number(stroke?.width ?? 0) > 0;
+}
+
+/** Lines and outlines fade in (D3). */
+const fades = (node: Node): boolean => isLine(node) || outline(node);
+
+/**
+ * A badge: a label on its shape (a star with "22%" and a caption, a numbered circle, a
+ * chevron step). At most two shapes and three texts, and no lines. It enters whole.
+ */
+function isBadge(frame: FrameNode, shown: readonly Node[]): boolean {
+  if (!freeForm(frame, shown)) return false;
+  const graphics = shown.filter(isGraphic);
+  const texts = shown.filter(isText).length;
+  return (
+    !graphics.some(isLine) &&
+    graphics.length > 0 &&
+    graphics.length <= 2 &&
+    texts > 0 &&
+    texts <= 3 &&
+    graphics.length + texts === shown.length
+  );
+}
+
+/** Columns this close (stage pixels, by their middles) read as one. */
+const FLOW_COLUMN = 40;
+/** Share of its frame's width past which a graphic spans it: scenery, not a column. */
+const SPANNING = 0.6;
+/** How far (stage pixels) a line's end may stop short of the layer it touches. */
+const CONNECTOR_REACH = 80;
+/** Layers this much farther than the nearest from a line's end still count as at it. */
+const END_SLACK = 24;
+
+/**
+ * A free-form canvas's layers in the order a diagram reads: left to right by their middles,
+ * then top to bottom, so a box, its label and the arrow after it come in together rather
+ * than every box, then every arrow, then every label (layer order is paint order, not flow).
+ * Other frames keep their order: a stack already reads in it. A stack whose every layer is
+ * free is a canvas too: its positions are real.
+ *
+ * A graphic spanning the canvas (an altitude curve under a timeline, an axis) isn't a
+ * column: by its middle it landed between two milestones. Drawn behind the rest, it's the
+ * ground the row is built on and comes first; drawn over them, it's the finishing stroke
+ * and comes last.
+ */
+function flowOrder(
+  frame: FrameNode,
+  shown: readonly Node[],
+  isWide: (node: Node) => boolean = () => false,
+): Node[] {
+  if (!freeForm(frame, shown)) return [...shown];
+  const middle = (n: Node) =>
+    (n.position?.x ?? 0) + (typeof n.width === "number" ? n.width / 2 : 0);
+  const column = (n: Node) => Math.round(middle(n) / FLOW_COLUMN);
+  const paint = paintIndex(frame);
+  const wide = shown.filter(isWide);
+  const isWideNode = new Set(wide);
+  const rest = shown.filter((n) => !isWideNode.has(n));
+  const firstRest = rest.reduce((m, n) => Math.min(m, paint(n)), Number.POSITIVE_INFINITY);
+  const flow = [...rest].sort(
+    (a, b) =>
+      column(a) - column(b) || (a.position?.y ?? 0) - (b.position?.y ?? 0) || paint(a) - paint(b),
+  );
+  return [
+    ...wide.filter((n) => paint(n) < firstRest),
+    ...flow,
+    ...wide.filter((n) => paint(n) > firstRest),
+  ];
+}
+
+/**
+ * The ground of a free-form frame (D3): free graphics or images painted behind at least two
+ * other drawn layers whose middles they hold, and bigger than them (a tank behind its layers
+ * of water and sand, a panel behind a diagram). A shape holding only its label isn't one:
+ * the label follows it anyway. Linear: candidates come from a spatial index.
+ */
+function groundsOf(
+  frame: FrameNode,
+  shown: readonly Node[],
+  extentOf: (node: Node) => Extent,
+): Set<Node> {
+  const grounds = new Set<Node>();
+  if (!freeForm(frame, shown)) return grounds;
+  const paint = paintIndex(frame);
+  const free = shown.filter((n) => isFreeLayer(n, frame.layout));
+  const candidates = spatialIndex<{ node: Node; rect: Rect; area: number; paint: number }>(
+    NEAR_CELL,
+    0,
+  );
+  for (const n of free) {
+    if (isText(n) || isLine(n) || n.kind === "frame") continue;
+    const r = inkRect(n, extentOf(n));
+    candidates.add(r, { node: n, rect: r, area: r.width * r.height, paint: paint(n) });
+  }
+  const held = new Map<Node, number>();
+  for (const n of free) {
+    if (isText(n) || isLine(n)) continue;
+    const r = inkRect(n, extentOf(n));
+    const middle = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    const area = r.width * r.height;
+    for (const c of candidates.at(middle)) {
+      if (c.node === n || c.paint > paint(n) || c.area <= area) continue;
+      if (distanceTo(middle, c.rect) > 0) continue;
+      const count = (held.get(c.node) ?? 0) + 1;
+      held.set(c.node, count);
+      if (count >= 2) grounds.add(c.node);
+    }
+  }
+  return grounds;
+}
+
+/** A frame's children by paint order (index), in constant time per lookup. */
+function paintIndex(frame: FrameNode): (node: Node) => number {
+  const index = new Map(frame.children.map((c, i) => [c, i]));
+  return (node) => index.get(node) ?? -1;
+}
+
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * At most this many layers are weighed in one cell (2 × `CONNECTOR_REACH` square): far
+ * more than any slide puts there (a pile of a thousand layers on one spot stays linear),
+ * so the nearest is never dropped on a real slide (70 dots beside a box and its label).
+ */
+const NEAR_CAP = 512;
+/** The spatial index's cell: small enough that a cell holds what's near, not the slide. */
+const NEAR_CELL = 2 * CONNECTOR_REACH;
+
+/**
+ * Rects in a grid of square cells, for "what's near this point" in constant time: each
+ * entry sits in every cell its rect (grown by `margin`) overlaps, and a cell keeps at most
+ * `NEAR_CAP` entries (the first painted), so thousands of layers piled on one spot cost
+ * thousands of lookups of at most 512, not millions.
+ */
+function spatialIndex<T>(cell: number, margin: number) {
+  const cells = new Map<string, T[]>();
+  const key = (x: number, y: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+  return {
+    add(rect: Rect, item: T) {
+      if (![rect.x, rect.y, rect.width, rect.height].every(Number.isFinite)) return;
+      const [x0, y0] = [Math.floor((rect.x - margin) / cell), Math.floor((rect.y - margin) / cell)];
+      const [x1, y1] = [
+        Math.floor((rect.x + rect.width + margin) / cell),
+        Math.floor((rect.y + rect.height + margin) / cell),
+      ];
+      // A rect bigger than the stage many times over is no one's end: skip what can't matter.
+      if ((x1 - x0 + 1) * (y1 - y0 + 1) > 4096) return;
+      for (let cx = x0; cx <= x1; cx++) {
+        for (let cy = y0; cy <= y1; cy++) {
+          const k = `${cx},${cy}`;
+          const list = cells.get(k);
+          if (!list) cells.set(k, [item]);
+          else if (list.length < NEAR_CAP) list.push(item);
+        }
+      }
+    },
+    at(point: { x: number; y: number }): readonly T[] {
+      return cells.get(key(point.x, point.y)) ?? [];
+    },
+  };
+}
+
+/** Where a free layer draws in its frame: its position and estimated size (D0). */
+const inkRect = (node: Node, { width, height, dx = 0 }: Extent): Rect => ({
+  x: (node.position?.x ?? 0) + dx,
+  y: node.position?.y ?? 0,
+  width,
+  height,
+});
+
+const distanceTo = (p: { x: number; y: number }, r: Rect) =>
+  Math.hypot(
+    Math.max(r.x - p.x, 0, p.x - (r.x + r.width)),
+    Math.max(r.y - p.y, 0, p.y - (r.y + r.height)),
+  );
+
+/** What one end of a line touches: the label there, and the part there (D3, D4). */
+interface LineEnd {
+  text?: Node;
+  solid?: Node;
+}
+
+/** Every layer a line's ends touch, labels first, each once. */
+const endLayers = (ends: readonly LineEnd[]): Node[] => {
+  const found: Node[] = [];
+  for (const end of ends) {
+    for (const n of [end.text, end.solid]) if (n && !found.includes(n)) found.push(n);
+  }
+  return found;
+};
+
+/**
+ * Where each free line's ends touch (D3, D4), by estimated size (D0): at each end, the
+ * nearest label within `CONNECTOR_REACH` and the nearest other layer (the smallest of those
+ * about as near: a cog on a wheel, not the wheel's box around it), the topmost on a tie.
+ * Both count: an arrow ending at a box with its "yes" beside the head waits for the box
+ * too. Only free layers have real positions, so stack and grid children are never
+ * candidates (a stack child's `position` is ignored by layout and read as 0,0, which made a
+ * free line pair with a headline it nowhere near). Linear: candidates come from a spatial
+ * index, scanned without allocating.
+ */
+function lineEnds(
+  frame: FrameNode,
+  shown: readonly Node[],
+  extentOf: (node: Node) => Extent,
+): Map<ElementNode, LineEnd[]> {
+  const ends = new Map<ElementNode, LineEnd[]>();
+  const free = shown.filter((c) => isFreeLayer(c, frame.layout));
+  const lines = free.filter(isLine);
+  if (lines.length === 0) return ends;
+  const rectOf = (node: Node): Rect => inkRect(node, extentOf(node));
+  interface Entry {
+    node: Node;
+    rect: Rect;
+    area: number;
+    paint: number;
+    text: boolean;
+  }
+  const index = spatialIndex<Entry>(NEAR_CELL, CONNECTOR_REACH);
+  const paint = paintIndex(frame);
+  for (const node of free) {
+    if (isLine(node)) continue;
+    const rect = rectOf(node);
+    index.add(rect, {
+      node,
+      rect,
+      area: rect.width * rect.height,
+      paint: paint(node),
+      text: isText(node),
+    });
+  }
+  for (const line of lines) {
+    const box = rectOf(line);
+    if (box.width === 0 && box.height === 0) continue;
+    const point = (value: unknown, fallback: { x: number; y: number }) => {
+      const p = (value ?? {}) as { x?: unknown; y?: unknown };
+      return {
+        x: box.x + (typeof p.x === "number" ? p.x : fallback.x) * box.width,
+        y: box.y + (typeof p.y === "number" ? p.y : fallback.y) * box.height,
+      };
+    };
+    const found: LineEnd[] = [];
+    for (const at of [
+      point(line.props.from, { x: 0, y: 0.5 }),
+      point(line.props.to, { x: 1, y: 0.5 }),
+    ]) {
+      const near = index.at(at);
+      let text: Entry | undefined;
+      let textDistance = Number.POSITIVE_INFINITY;
+      let nearest = Number.POSITIVE_INFINITY;
+      for (const c of near) {
+        const d = distanceTo(at, c.rect);
+        if (d > CONNECTOR_REACH) continue;
+        if (!c.text) nearest = Math.min(nearest, d);
+        else if (d < textDistance || (d === textDistance && text && c.paint > text.paint)) {
+          [text, textDistance] = [c, d];
+        }
+      }
+      let solid: Entry | undefined;
+      for (const c of near) {
+        if (c.text) continue;
+        const d = distanceTo(at, c.rect);
+        if (d > CONNECTOR_REACH || d > nearest + END_SLACK) continue;
+        if (!solid || c.area < solid.area || (c.area === solid.area && c.paint > solid.paint)) {
+          solid = c;
+        }
+      }
+      found.push({ text: text?.node, solid: solid?.node });
+    }
+    if (found.some((e) => e.text || e.solid)) ends.set(line, found);
+  }
+  return ends;
+}
+
+/**
+ * The order a drawing's parts enter in (D3), and its lines with the parts they join. Flow
+ * order; a label sitting on a part right after it; a line right after the later of the
+ * parts it touches; a line touching nothing, and anything spanning the frame, first when
+ * painted behind the rest and last otherwise.
+ */
+function drawingOrder(
+  frame: FrameNode,
+  parts: readonly Node[],
+  extentOf: (node: Node) => Extent,
+  wide: (node: Node) => boolean,
+): { items: Node[]; links: DrawingLink[] } {
+  // A line spanning the frame is an axis, ordered by paint, even when its ends touch parts.
+  const ends = new Map([...lineEnds(frame, parts, extentOf)].filter(([line]) => !wide(line)));
+  // The ground (D3): a part painted behind two or more others, holding them (a tank behind
+  // its layers of sand and water). It enters first, whatever its column.
+  const grounds = groundsOf(frame, parts, extentOf);
+  const isWide = (n: Node) => !grounds.has(n) && (wide(n) || (isLine(n) && !ends.has(n)));
+  const flow = flowOrder(frame, parts, (n) => isWide(n) || grounds.has(n));
+  const paint = paintIndex(frame);
+  const firstSolid = parts
+    .filter((n) => !isWide(n) && !grounds.has(n))
+    .reduce((m, n) => Math.min(m, paint(n)), Number.POSITIVE_INFINITY);
+
+  // A label follows the part it sits on: the smallest drawn part painted under it that holds
+  // its middle. A label on nothing follows the part a line joins it to (a callout). **Why
+  // sitting first:** a flow arrow passing near "Clean water" made the label follow the water
+  // at the arrow's other end, so it showed long before the layer it names.
+  const rect = (n: Node): Rect => inkRect(n, extentOf(n));
+  const hosts = parts.filter((n) => isDrawn(n) && !isLine(n) && !isWide(n));
+  const isHost = new Set(hosts);
+  const hostOf = new Map<Node, Node>();
+  const hostIndex = spatialIndex<{ node: Node; rect: Rect; area: number; paint: number }>(
+    NEAR_CELL,
+    0,
+  );
+  for (const host of hosts) {
+    if (!isFreeLayer(host, frame.layout)) continue;
+    const r = rect(host);
+    hostIndex.add(r, { node: host, rect: r, area: r.width * r.height, paint: paint(host) });
+  }
+  for (const label of flow) {
+    if (!isText(label) || !isFreeLayer(label, frame.layout)) continue;
+    const r = rect(label);
+    const anchor = { x: r.x + Math.max(1, r.width / 2), y: r.y + Math.max(1, r.height / 2) };
+    const below = paint(label);
+    let best: { node: Node; area: number } | undefined;
+    for (const h of hostIndex.at(anchor)) {
+      if (h.node === label || h.paint > below || distanceTo(anchor, h.rect) > 0) continue;
+      if (!best || h.area < best.area) best = h;
+    }
+    if (best) hostOf.set(label, best.node);
+  }
+  const sitting = new Map(hostOf);
+  for (const [, [a, b]] of ends) {
+    for (const [here, there] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const label = here?.text;
+      const host = there?.solid;
+      if (label && host && !hostOf.has(label) && isHost.has(host)) hostOf.set(label, host);
+    }
+  }
+
+  const solid = flow.filter((n) => !isWide(n) && !grounds.has(n) && !(isLine(n) && ends.has(n)));
+  const order: Node[] = [];
+  const after = new Map<Node, Node[]>();
+  for (const [label, host] of hostOf) {
+    const list = after.get(host);
+    if (list) list.push(label);
+    else after.set(host, [label]);
+  }
+  const place = (n: Node) => {
+    order.push(n);
+    for (const label of after.get(n) ?? []) place(label);
+  };
+  // The ground first (in paint order), with what sits on nothing smaller.
+  for (const n of [...grounds].sort((x, y) => paint(x) - paint(y))) place(n);
+  const groundEnd = order.length;
+  for (const n of solid) if (!hostOf.has(n)) place(n);
+  // Behind-the-rest and over-the-rest layers around the flow, after the ground.
+  const behind = flow.filter((n) => isWide(n) && paint(n) < firstSolid);
+  const over = flow.filter((n) => isWide(n) && !(paint(n) < firstSolid));
+  const seq = [...order.slice(0, groundEnd), ...behind, ...order.slice(groundEnd), ...over];
+  // Lines after the later of their ends (the labels sitting on a part count as it: an arrow
+  // to a shape waits for the name on it), in flow order among themselves.
+  const position = new Map(seq.map((n, i) => [n, i]));
+  for (const [label, host] of sitting) {
+    const at = position.get(label);
+    if (at !== undefined && at > (position.get(host) ?? -1)) position.set(host, at);
+  }
+  const joined = flow.filter((n): n is ElementNode => isLine(n) && ends.has(n));
+  const slots = new Map<number, Node[]>();
+  for (const line of joined) {
+    const at = endLayers(ends.get(line) ?? []).reduce(
+      (m, e) => Math.max(m, position.get(e) ?? -1),
+      -1,
+    );
+    const list = slots.get(at);
+    if (list) list.push(line);
+    else slots.set(at, [line]);
+  }
+  const items: Node[] = [...(slots.get(-1) ?? [])];
+  seq.forEach((n, i) => {
+    items.push(n, ...(slots.get(i) ?? []));
+  });
+  const links = [...ends].map(([line, e]) => ({
+    line: line.id,
+    ends: endLayers(e).map((n) => n.id),
+  }));
+  return { items, links };
+}
+
 /**
  * A slide's units in reading order, each with its role. The footer and hidden layers never
  * animate.
  */
-export function choreographyUnits(slide: Slide, stage: Deck["stage"]): ChoreographyUnit[] {
+export function choreographyUnits(
+  slide: Slide,
+  stage: Deck["stage"],
+  theme: Theme = DEFAULT_THEME,
+): ChoreographyUnit[] {
+  return readSlide(slide, stage, theme).units;
+}
+
+interface SlideReading {
+  units: ChoreographyUnit[];
+  /** Units built alike (D9), each with its whole group. */
+  alike: Map<ChoreographyUnit, ChoreographyUnit[]>;
+  boxes: Map<string, Box>;
+  extents: Map<string, Extent>;
+  parents: Map<string, FrameNode>;
+}
+
+const NO_BOX: Box = { exact: false, exactWidth: false, exactHeight: false };
+const NO_EXTENT: Extent = { width: 0, height: 0 };
+
+function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReading {
   const units: ChoreographyUnit[] = [];
-  let titled = false;
-  const boxes = layerBoxes(slide, stage);
-  const boxOf = (node: Node): Box => boxes.get(node.id) ?? { exact: false };
+  const titleId = slideTitle(slide);
+  const boxes = layerBoxes(slide, stage, theme);
+  const extents = layerExtents(slide, stage, theme, boxes);
+  const parents = parentMap(slide.root);
+  const parts = partReader();
+  const structure = structureReader();
+  const boxOf = (node: Node): Box => boxes.get(node.id) ?? NO_BOX;
+  const extentOf = (node: Node): Extent => extents.get(node.id) ?? NO_EXTENT;
   const backdrop = (node: Node, parent: FrameNode) => isBackdrop(node, parent, boxOf(node), stage);
   const sized = (node: Node, min: number) => {
     const { width, height, exact } = boxOf(node);
     return exact && width !== undefined && height !== undefined && Math.min(width, height) >= min;
   };
+  /** A connector's end layers, until every unit is known (then they become units). */
+  const connectorEnds = new Map<ChoreographyUnit, Node[]>();
 
   const elementRole = (node: ElementNode, parent: FrameNode): LayerRole => {
     if (backdrop(node, parent)) return "backdrop";
@@ -236,14 +1139,10 @@ export function choreographyUnits(slide: Slide, stage: Deck["stage"]): Choreogra
     const style = textStyle(node) ?? "body";
     const text = textOf(node);
     // A lone digit is a step's number ("1" in a circle), not a figure to count up to.
-    if (LARGE.has(style) && text.length <= 16 && isFigure(text)) {
+    if (LARGE.has(style) && text.length <= 16 && isFigure(text, style === "display")) {
       return "number";
     }
-    if (!titled && (HEADINGS.has(style) || style === "h2")) {
-      titled = true;
-      return "title";
-    }
-    return "body";
+    return node.id === titleId ? "title" : "body";
   };
 
   /** The strongest role inside a frame (a card, or a list's items). */
@@ -258,160 +1157,539 @@ export function choreographyUnits(slide: Slide, stage: Deck["stage"]): Choreogra
     return role === "backdrop" ? "accent" : role;
   };
 
+  /** A spanning layer of `frame` (D3): a curve or an axis under a row. */
+  const spanning = (frame: FrameNode) => (node: Node) => {
+    const width = boxOf(node).width;
+    const room = boxOf(frame).width ?? stage.width;
+    return (
+      node.kind === "element" &&
+      (isGraphic(node) || node.type === "image") &&
+      width !== undefined &&
+      width >= room * SPANNING
+    );
+  };
+
+  /** A drawing unit (D2): a frame of parts, or a canvas's picture. */
+  const drawing = (frame: FrameNode, shown: readonly Node[], picture: boolean) => {
+    const { items, links } = drawingOrder(frame, shown, extentOf, spanning(frame));
+    // The strongest role inside: a group counts as a visual, a big figure as the number. A
+    // frame of its own is a visual at least (D127 §13); a picture of small loose shapes is
+    // still an accent.
+    let role: LayerRole = picture ? "accent" : "visual";
+    for (const part of shown) {
+      if (part.kind === "frame") role = stronger(role, "visual");
+      else if (!isText(part)) role = stronger(role, elementRole(part, frame));
+    }
+    for (const { node } of shown.flatMap((p) => [...walkNodes(p)])) {
+      if (isLargeFigure(node)) role = stronger(role, "number");
+    }
+    const unit: ChoreographyUnit = { node: frame, role, items, drawing: true };
+    if (picture) unit.picture = true;
+    if (links.length > 0) unit.links = links;
+    units.push(unit);
+  };
+
+  /** A line between two units (D4): it waits for them. */
+  const connector = (line: ElementNode, parent: FrameNode, ends: Node[]) => {
+    const unit: ChoreographyUnit = { node: line, role: elementRole(line, parent) };
+    units.push(unit);
+    connectorEnds.set(unit, ends);
+  };
+
+  /**
+   * A free-form canvas that isn't a drawing (D2): its picture, its texts, its connectors. A
+   * canvas reads in flow order; the slide's own root keeps its layer order, as it always has.
+   */
+  const canvas = (frame: FrameNode, shown: readonly Node[]) => {
+    // The ground of a canvas (a backdrop panel behind a diagram) comes first (D3).
+    const grounds = groundsOf(frame, shown, extentOf);
+    const order =
+      frame === slide.root
+        ? [...shown]
+        : [
+            ...shown.filter((c) => grounds.has(c)),
+            ...flowOrder(frame, shown, spanning(frame)).filter((c) => !grounds.has(c)),
+          ];
+    const ends = lineEnds(frame, shown, extentOf);
+    const inPicture = new Set(shown.filter((c) => !backdrop(c, frame) && parts.isPart(c, false)));
+    // A line touching anything outside the picture connects units, not parts.
+    for (const [line, e] of ends) {
+      if (endLayers(e).some((n) => !inPicture.has(n))) inPicture.delete(line);
+    }
+    const drawn = [...inPicture].filter(isDrawn).length;
+    const picture = drawn >= 2 ? order.filter((c) => inPicture.has(c)) : [];
+    const pictured = new Set(picture);
+    let placed = false;
+    for (const child of order) {
+      if (pictured.has(child)) {
+        if (!placed) drawing(frame, picture, true);
+        placed = true;
+      } else if (isLine(child) && ends.has(child)) {
+        connector(child, frame, endLayers(ends.get(child) ?? []));
+      } else {
+        visit(child, frame);
+      }
+    }
+  };
+
+  /** A stack's lines between two siblings of the same kind (an arrow in a row of steps). */
+  const stackLinks = (frame: FrameNode, shown: readonly Node[]) => {
+    const links = new Map<Node, Node[]>();
+    if (frame.layout.mode !== "stack") return links;
+    shown.forEach((child, i) => {
+      if (!isLine(child) || isFreeLayer(child, frame.layout)) return;
+      const before = shown[i - 1];
+      const after = shown[i + 1];
+      if (!before || !after || isLine(before) || isLine(after)) return;
+      if (isFreeLayer(before, frame.layout) || isFreeLayer(after, frame.layout)) return;
+      if (kindOf(before) === kindOf(after) && alongStack(child, frame)) {
+        links.set(child, [before, after]);
+      }
+    });
+    return links;
+  };
+
+  /** A line running along its stack (an arrow to the next step), not across it (a rule). */
+  const alongStack = (line: ElementNode, frame: FrameNode) => {
+    const row = frame.layout.mode === "stack" && (frame.layout.direction ?? "column") === "row";
+    const point = (value: unknown, fallback: number[]) => {
+      const p = (value ?? {}) as { x?: unknown; y?: unknown };
+      return [
+        typeof p.x === "number" ? p.x : (fallback[0] ?? 0),
+        typeof p.y === "number" ? p.y : (fallback[1] ?? 0),
+      ];
+    };
+    const [fx = 0, fy = 0] = point(line.props.from, [0, 0.5]);
+    const [tx = 1, ty = 0.5] = point(line.props.to, [1, 0.5]);
+    const box = boxOf(line);
+    const dx = Math.abs(tx - fx) * (box.width ?? 1);
+    const dy = Math.abs(ty - fy) * (box.height ?? 1);
+    return row ? dx >= dy : dy >= dx;
+  };
+
+  /**
+   * A picture and its caption (D10): a stack of two flowing layers, one an image, a graphic
+   * (not a line), an icon or a drawing, the other a short text that isn't a heading.
+   */
+  const captioned = (frame: FrameNode, shown: readonly Node[]): boolean => {
+    if (frame.layout.mode !== "stack" || (frame.layout.direction ?? "column") !== "column") {
+      return false;
+    }
+    if (shown.length !== 2 || shown.some((c) => isFreeLayer(c, frame.layout))) return false;
+    const caption = shown.find(isText);
+    const picture = shown.find((c) => c !== caption);
+    if (!caption || !picture || textOf(caption).length > CAPTION) return false;
+    // A caption's style: a label style or h3 under anything; under a drawn picture (an icon,
+    // a drawing, a graphic) a short body line too ("Open: blood flows through"). A photo with
+    // a body sentence or a lead under it is a picture and a point, two units.
+    const style = textStyle(caption) ?? "body";
+    const named = LABELS.has(style) || style === "h3";
+    if (picture.kind === "frame") {
+      const inner = shownOf(picture);
+      const drawn = icon(picture, inner) || parts.isDrawing(picture, inner);
+      return drawn && (named || style === "body");
+    }
+    if (picture.type === "image") return named;
+    return isGraphic(picture) && !isLine(picture) && (named || style === "body");
+  };
+
+  /**
+   * A section (D7): a frame with a look that is a region of the slide, not a card. It covers
+   * half the stage or more both ways, holds the slide's title, or holds two or more cards.
+   * It's see-through: what's in it builds as usual, on its panel.
+   */
+  const section = (frame: FrameNode): boolean => {
+    const { width, height } = extentOf(frame);
+    if (width >= stage.width / 2 && height >= stage.height / 2) return true;
+    let cards = 0;
+    for (const { node } of walkNodes(frame)) {
+      if (node === frame || node.hidden) continue;
+      if (node.id === titleId) return true;
+      if (node.kind === "frame" && hasLook(node) && ++cards >= 2) return true;
+    }
+    return false;
+  };
+
+  /** An icon (D10): vectors only, at most `ICON_LAYERS` of them, in an icon-sized frame. */
+  const icon = (frame: FrameNode, shown: readonly Node[]): boolean => {
+    if (!isIcon(frame, shown) || shown.length > ICON_LAYERS) return false;
+    const { width, height } = extentOf(frame);
+    return Math.max(width, height) <= stage.height * ICON_SIZE;
+  };
+
+  /** How a frame plays (the first that fits): one decision, shared by alike siblings (D9). */
+  type FrameKind = "icon" | "drawing" | "badge" | "card" | "captioned" | "list" | "see";
+  const KIND_ORDER: readonly FrameKind[] = [
+    "icon",
+    "drawing",
+    "badge",
+    "card",
+    "captioned",
+    "list",
+    "see",
+  ];
+  const kinds = new Map<FrameNode, FrameKind>();
+  const classify = (node: FrameNode): FrameKind => {
+    const known = kinds.get(node);
+    if (known) return known;
+    const shown = shownOf(node);
+    let kind: FrameKind = "see";
+    if (icon(node, shown)) kind = "icon";
+    else if (parts.isDrawing(node, shown)) kind = "drawing";
+    else if (isBadge(node, shown)) kind = "badge";
+    else if (hasLook(node) && !section(node)) kind = "card";
+    else if (captioned(node, shown)) kind = "captioned";
+    else if (listOf(node, shown)) kind = "list";
+    kinds.set(node, kind);
+    return kind;
+  };
+  /** A stack or grid of alike children: bullets, a row of stats, cards. */
+  const listOf = (node: FrameNode, shown: readonly Node[]): boolean => {
+    const kinds = new Set(shown.map(kindOf));
+    const flowing = shown.every((c) => !isFreeLayer(c, node.layout));
+    if (node.layout.mode === "absolute" || shown.length < 2 || kinds.size !== 1 || !flowing) {
+      return false;
+    }
+    // A list of headings isn't a list: the first is the title, the rest its subtitle.
+    const [only] = kinds;
+    return !(
+      only === "text" && shown.some((c) => c.kind === "element" && HEADINGS.has(textStyle(c) ?? ""))
+    );
+  };
+  /**
+   * Alike siblings decide together (D9): copies of one component whose words differ (a
+   * 60-character caption beside 30-character ones) play the way the first fitting kind
+   * says for any of them, so one copy never splits from the rest.
+   */
+  const siblingGroups = new Map<FrameNode, Map<number, FrameNode[]>>();
+  const groupKind = new Map<FrameNode[], FrameKind>();
+  const kindFor = (node: FrameNode, parent: FrameNode): FrameKind => {
+    let groups = siblingGroups.get(parent);
+    if (!groups) {
+      groups = new Map();
+      for (const c of parent.children) {
+        if (c.kind !== "frame" || c.hidden) continue;
+        const list = groups.get(structure(c));
+        if (list) list.push(c);
+        else groups.set(structure(c), [c]);
+      }
+      siblingGroups.set(parent, groups);
+    }
+    const group = groups.get(structure(node)) ?? [node];
+    let kind = groupKind.get(group);
+    if (kind === undefined) {
+      kind = group
+        .map(classify)
+        .reduce<FrameKind>(
+          (a, b) => (KIND_ORDER.indexOf(b) < KIND_ORDER.indexOf(a) ? b : a),
+          "see",
+        );
+      groupKind.set(group, kind);
+    }
+    return kind;
+  };
+
   const visit = (node: Node, parent: FrameNode) => {
     if (node.hidden) return;
     if (node.kind === "element") {
       units.push({ node, role: elementRole(node, parent) });
       return;
     }
-    const shown = node.children.filter((c) => !c.hidden);
+    const shown = shownOf(node);
     if (shown.length === 0) return;
     if (backdrop(node, parent)) {
       units.push({ node, role: "backdrop" });
       return;
     }
-    // A drawing: a free-form frame of shapes (labels allowed). One visual, built in parts.
-    if (isDrawing(node, shown)) {
-      units.push({ node, role: "visual", items: [...flowOrder(node, shown)], drawing: true });
-      return;
-    }
-    // A badge: shapes with their label on them (a star with "22%", a numbered circle, a
-    // chevron step). One unit, so the label never drifts off its shape.
-    if (isBadge(node, shown)) {
-      units.push({ node, role: roleInside(node) });
-      return;
-    }
-    // A group on a canvas (a lighthouse's tower: a rect, its stripes and "TOWER" on it) is a
-    // drawing too, whatever its labels are set in: too many shapes for a badge, but its
-    // parts belong together. One unit whose parts cascade in (D127 §13): played as separate
-    // units, the level's reach could leave one part still while the rest enter, so a
-    // shape hung on the slide before the parts drawn on it. Not a card (it has a look of
-    // its own, and keeps the role inside it), nor a group with a figure on it (a ring
-    // chart's "72%" is the slide's number, and counts up on its own).
-    if (
-      isFreeLayer(node, parent.layout) &&
-      !hasLook(node) &&
-      !shown.some(isFigureText) &&
-      isDrawing(node, shown, true)
-    ) {
-      units.push({ node, role: "visual", items: [...flowOrder(node, shown)], drawing: true });
-      return;
-    }
-    // A stack or grid of alike children reads as a list: bullets, a row of stats, cards.
-    const kinds = new Set(shown.map(kindOf));
-    const flowing = shown.every((c) => !isFreeLayer(c, node.layout));
-    if (node.layout.mode !== "absolute" && shown.length >= 2 && kinds.size === 1 && flowing) {
-      const [only] = kinds;
-      // A list of headings isn't a list: the first is the title, the rest its subtitle.
-      const headings =
-        only === "text" &&
-        shown.some((c) => c.kind === "element" && HEADINGS.has(textStyle(c) ?? ""));
-      if (!headings) {
+    switch (kindFor(node, parent)) {
+      // An icon (D10): vectors only, what an SVG import makes. It enters whole, as one layer.
+      case "icon":
+        units.push({ node, role: "visual" });
+        return;
+      // A drawing (D2): one unit, its parts entering in turn.
+      case "drawing":
+        drawing(node, shown, false);
+        return;
+      // A badge: shapes with their label on them (a star with "22%", a numbered circle, a
+      // chevron step). One unit, so the label never drifts off its shape.
+      case "badge":
+        units.push({ node, role: roleInside(node) });
+        return;
+      // A card (D7): anything with a look enters as itself, its contents riding with it.
+      // Never a list (its texts one by one in an empty box) and never a drawing's frame left
+      // standing. A framed picture (a tile with its art) is a visual at least, like a drawing.
+      case "card": {
+        const role = roleInside(node);
+        units.push({ node, role: parts.isGroup(node) ? stronger(role, "visual") : role });
+        return;
+      }
+      // A picture with its caption (D10): an icon and its short label enter as one.
+      case "captioned": {
+        const pictured = shown.some((c) => c.kind === "frame" || (!isText(c) && !isGraphic(c)));
+        const role = roleInside(node);
+        units.push({ node, role: pictured ? stronger(role, "visual") : role });
+        return;
+      }
+      case "list": {
         const role = roleInside(node);
         units.push({ node, role: role === "title" ? "body" : role, items: shown });
         return;
       }
+      default:
+        see(node, shown);
     }
-    if (hasLook(node)) {
-      units.push({ node, role: roleInside(node) });
-      return;
-    }
-    for (const child of flowOrder(node, shown)) visit(child, node);
   };
 
-  for (const child of slide.root.children) visit(child, slide.root);
-  markCompanions(slide, units);
-  return units;
+  /** A see-through frame: a canvas, or its children in order (with a stack's connectors). */
+  const see = (frame: FrameNode, shown: readonly Node[]) => {
+    if (freeForm(frame, shown)) {
+      canvas(frame, shown);
+      return;
+    }
+    const links = stackLinks(frame, shown);
+    for (const child of flowOrder(frame, shown, spanning(frame))) {
+      const ends = links.get(child);
+      if (ends && isLine(child)) connector(child, frame, ends);
+      else visit(child, frame);
+    }
+  };
+
+  see(slide.root, shownOf(slide.root));
+  markCompanions(units, parents);
+  const alike = matchAlike(units, parents, structure);
+
+  // A connector's ends, as units: the unit playing the layer (or holding it), else the
+  // first unit inside it (a plain frame shows when its first layer does).
+  if (connectorEnds.size > 0) {
+    const ownerOf = owners(units.filter((u) => !connectorEnds.has(u)));
+    for (const [unit, layers] of connectorEnds) {
+      const found = new Set<ChoreographyUnit>();
+      for (const layer of layers) {
+        let owner = ownerOf.get(layer.id);
+        if (!owner) {
+          for (const { node } of walkNodes(layer)) {
+            owner = ownerOf.get(node.id);
+            if (owner) break;
+          }
+        }
+        if (owner && owner !== unit) found.add(owner);
+      }
+      unit.ends = [...found];
+      unit.touches = layers.map((l) => l.id);
+    }
+  }
+  return { units, boxes, extents, parents, alike };
+}
+
+const LEADING_NUMBER = /^[^\p{L}\d]{0,3}\d/u;
+
+/**
+ * How far a layer reaches when it grows from its box middle (D6): its ink, but a text's
+ * whole box unless it's centered (a left-aligned title grows from its box's middle, so its
+ * words swing out as far as the box is wide).
+ */
+function reachIn(node: Node, boxes: Map<string, Box>, extents: Map<string, Extent>): Extent {
+  const extent = extents.get(node.id) ?? NO_EXTENT;
+  const box = boxes.get(node.id)?.width;
+  if (!isText(node) || node.props.align === "center" || box === undefined) return extent;
+  return { width: box, height: extent.height };
+}
+
+/**
+ * Lint's view of a slide, read the way choreography reads it (D128), so the two never
+ * disagree: how far each layer reaches when it grows (`reach`, estimated from styles and
+ * sizes, D0), and the connectors (free lines with a layer at each end) with the layers they
+ * join.
+ */
+export interface SlideGeometry {
+  reach(id: string): { width: number; height: number } | undefined;
+  /** Connector line ID → the IDs of the layers at its ends (labels and parts). */
+  connectors: Map<string, string[]>;
+}
+
+export function slideGeometry(
+  slide: Slide,
+  stage: Deck["stage"],
+  theme: Theme = DEFAULT_THEME,
+): SlideGeometry {
+  const boxes = layerBoxes(slide, stage, theme);
+  const extents = layerExtents(slide, stage, theme, boxes);
+  const extentOf = (node: Node): Extent => extents.get(node.id) ?? NO_EXTENT;
+  const nodes = new Map<string, Node>();
+  const connectors = new Map<string, string[]>();
+  for (const { node } of walkNodes(slide.root)) {
+    nodes.set(node.id, node);
+    if (node.kind !== "frame" || node.hidden || !node.children.some(isLine)) continue;
+    for (const [line, [a, b]] of lineEnds(node, shownOf(node), extentOf)) {
+      const at = endLayers([a ?? {}]);
+      const to = endLayers([b ?? {}]);
+      if (at.length > 0 && to.length > 0) {
+        connectors.set(
+          line.id,
+          [...at, ...to].map((n) => n.id),
+        );
+      }
+    }
+  }
+  return {
+    reach: (id) => {
+      const node = nodes.get(id);
+      return node && extents.has(id) ? reachIn(node, boxes, extents) : undefined;
+    },
+    connectors,
+  };
+}
+
+/**
+ * The slide's title (D121): its first display or h1 text, else its first h2, in layer order,
+ * shown, and not a figure (a big "42%" or "1–2%" is a number). Read once, before the units, so
+ * reading a card's role never decides it.
+ */
+function slideTitle(slide: Slide): string | undefined {
+  const headings: { id: string; level: number }[] = [];
+  const visit = (node: Node) => {
+    if (node.hidden) return;
+    if (node.kind === "frame") {
+      for (const child of node.children) visit(child);
+      return;
+    }
+    if (node.type !== "text") return;
+    const style = textStyle(node) ?? "body";
+    const level = HEADINGS.has(style) ? 0 : style === "h2" ? 1 : -1;
+    if (level < 0 || isFigure(textOf(node), style === "display")) return;
+    // A display text led by a number is a big number ("1–2%"), not the slide's title.
+    if (style === "display" && LEADING_NUMBER.test(textOf(node))) return;
+    headings.push({ id: node.id, level });
+  };
+  visit(slide.root);
+  return (headings.find((h) => h.level === 0) ?? headings[0])?.id;
+}
+
+/** The unit playing each layer, by ID (a connector plays only itself). */
+function owners(units: readonly ChoreographyUnit[]): Map<string, ChoreographyUnit> {
+  const ownerOf = new Map<string, ChoreographyUnit>();
+  for (const unit of units) {
+    if (unit.ends) continue;
+    for (const layer of unit.picture ? (unit.items ?? []) : [unit.node]) {
+      for (const { node } of walkNodes(layer))
+        if (!ownerOf.has(node.id)) ownerOf.set(node.id, unit);
+    }
+  }
+  return ownerOf;
+}
+
+/** Whether a layer is, or holds at any depth, a layer that `test` picks. */
+function holdsAny(node: Node, test: (node: Node) => boolean): boolean {
+  for (const { node: inner } of walkNodes(node)) if (test(inner)) return true;
+  return false;
 }
 
 /** Shapes at least this big both ways are visuals (stage pixels). */
 const HERO_SHAPE = 160;
 
 /** Drawn at under half strength: the layer's opacity, or its fill's ("$color.primary/30"). */
-function faint(node: ElementNode): boolean {
+function faint(node: Node): boolean {
   if ((node.opacity ?? 1) < 0.5) return true;
+  if (node.kind !== "element") return false;
   const fill = node.props.fill;
   const alpha = typeof fill === "string" ? /\/(\d+)$/.exec(fill) : null;
   return alpha !== null && Number(alpha[1]) < 50;
 }
 
-/** Small text styles that label rather than say: kickers, captions on drawings. */
-const LABELS = new Set(["caption", "small", "overline", "label", "eyebrow"]);
-/** Styles a subtitle under a title is set in. */
-const SUBTITLES = new Set(["h2", "h3", "lead"]);
+/**
+ * A glow: a gradient fill whose every stop is under half strength (`$color.primary/40` to
+ * `/0`, `#ff8c4255` to `#ff8c4200`). Atmosphere, like a faint layer (D6).
+ */
+function glow(node: ElementNode): boolean {
+  const fill = node.props.fill as { stops?: unknown } | undefined;
+  const stops = fill && typeof fill === "object" ? fill.stops : undefined;
+  if (!Array.isArray(stops) || stops.length === 0) return false;
+  return stops.every((stop) => {
+    const color = (stop as { color?: unknown }).color;
+    if (typeof color !== "string") return false;
+    const token = /\/(\d+)$/.exec(color);
+    if (token) return Number(token[1]) < 50;
+    const hex = /^#(?:[0-9a-f]{3}([0-9a-f])|[0-9a-f]{6}([0-9a-f]{2}))$/i.exec(color);
+    const alpha = hex?.[1] ? hex[1].repeat(2) : hex?.[2];
+    return alpha !== undefined && Number.parseInt(alpha, 16) < 128;
+  });
+}
 
 /**
- * A drawing: a free-form frame of two or more shapes (or images), and labels. Labels are
- * small text styles; with `anyLabel` (a group sitting on a canvas), any short text that
- * isn't a heading ("TOWER" in body on a tower).
+ * Layers' structure, words aside (D9): kinds, types, text styles, sizes, looks and inner
+ * positions, interned to small numbers bottom-up, so comparing two copies is constant time
+ * and reading a slide stays linear.
  */
-function isDrawing(frame: FrameNode, shown: readonly Node[], anyLabel = false): boolean {
-  const free = frame.layout.mode === "absolute" || shown.every((c) => isFreeLayer(c, frame.layout));
-  if (!free || shown.length < 2) return false;
-  let shapes = 0;
-  for (const child of shown) {
-    if (child.kind !== "element") return false;
-    if (isGraphic(child) || child.type === "image") shapes++;
-    else if (child.type !== "text" || !isLabel(child, anyLabel)) return false;
+function structureReader(): (node: Node) => number {
+  const interned = new Map<string, number>();
+  const known = new Map<Node, number>();
+  const shape = (node: Node): number => {
+    const seen = known.get(node);
+    if (seen !== undefined) return seen;
+    const own =
+      node.kind === "element"
+        ? [node.type, node.type === "text" ? (textStyle(node) ?? "body") : ""]
+        : [
+            node.layout.mode,
+            (node.layout as { direction?: string }).direction ?? "",
+            hasLook(node) ? "look" : "",
+            node.children
+              .map(
+                (c) => `${c.hidden ? "-" : shape(c)}@${c.position?.x ?? ""},${c.position?.y ?? ""}`,
+              )
+              .join(";"),
+          ];
+    const key = [node.kind, String(node.width), String(node.height), ...own].join("|");
+    let id = interned.get(key);
+    if (id === undefined) {
+      id = interned.size;
+      interned.set(key, id);
+    }
+    known.set(node, id);
+    return id;
+  };
+  return shape;
+}
+
+/**
+ * Alike siblings play alike (D9): frames in one frame built the same way (copies of one
+ * component: the same kinds, types, text styles, sizes and inner positions, whatever their
+ * words) take one role, the strongest among them (a title reads as body), so they enter
+ * with the same effect. **Why:** a row of four step cards where two titles happened to read
+ * as figures counted up in two and slid in the other two. Structure is interned to small
+ * numbers bottom-up, so it's linear.
+ */
+function matchAlike(
+  units: ChoreographyUnit[],
+  parents: Map<string, FrameNode>,
+  shape: (node: Node) => number,
+): Map<ChoreographyUnit, ChoreographyUnit[]> {
+  const alike = new Map<ChoreographyUnit, ChoreographyUnit[]>();
+  const groups = new Map<string, ChoreographyUnit[]>();
+  for (const unit of units) {
+    if (unit.node.kind !== "frame" || unit.picture || unit.ends) continue;
+    const key = `${parents.get(unit.node.id)?.id}|${shape(unit.node)}`;
+    const group = groups.get(key);
+    if (group) group.push(unit);
+    else groups.set(key, [unit]);
   }
-  return shapes >= 2;
-}
-
-/** Short enough to be a label on a shape, not something to read. */
-const SHORT_LABEL = 24;
-
-function isLabel(node: ElementNode, anyStyle: boolean): boolean {
-  const style = textStyle(node) ?? "body";
-  if (LABELS.has(style)) return true;
-  return anyStyle && !HEADINGS.has(style) && style !== "h2" && textOf(node).length <= SHORT_LABEL;
-}
-
-/** Columns this close (stage pixels, by their middles) read as one. */
-const FLOW_COLUMN = 40;
-
-/**
- * A free-form canvas's layers in the order a diagram reads: left to right by their middles,
- * then top to bottom, so a box, its label and the arrow after it come in together rather
- * than every box, then every arrow, then every label (layer order is paint order, not flow).
- * Other frames keep their order: a stack already reads in it.
- */
-function flowOrder(frame: FrameNode, shown: readonly Node[]): readonly Node[] {
-  if (frame.layout.mode !== "absolute") return shown;
-  const middle = (n: Node) =>
-    (n.position?.x ?? 0) + (typeof n.width === "number" ? n.width / 2 : 0);
-  const column = (n: Node) => Math.round(middle(n) / FLOW_COLUMN);
-  return [...shown].sort(
-    (a, b) => column(a) - column(b) || (a.position?.y ?? 0) - (b.position?.y ?? 0),
-  );
-}
-
-/**
- * A badge: a label on its shape (a star with "22%" and a caption, a numbered circle, a
- * chevron step). At most two shapes and three texts, and no lines: more, or a connector,
- * makes it a diagram, which builds in parts.
- */
-function isBadge(frame: FrameNode, shown: readonly Node[]): boolean {
-  const free = frame.layout.mode === "absolute" || shown.every((c) => isFreeLayer(c, frame.layout));
-  if (!free) return false;
-  const graphics = shown.filter(isGraphic);
-  const texts = shown.filter((c) => c.kind === "element" && c.type === "text").length;
-  const lines = graphics.some((g) => g.kind === "element" && g.type === "line");
-  return (
-    !lines &&
-    graphics.length > 0 &&
-    graphics.length <= 2 &&
-    texts > 0 &&
-    texts <= 3 &&
-    graphics.length + texts === shown.length
-  );
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const role = group.reduce<LayerRole>((r, u) => stronger(r, u.role), "backdrop");
+    for (const unit of group) {
+      unit.role = role === "title" ? "body" : role;
+      alike.set(unit, group);
+    }
+  }
+  return alike;
 }
 
 /**
  * A kicker ("Stage 1 · Nebula") right before the title or the big number, and a subtitle
  * right after the title, in the same frame: they come with the heading, not on a click.
  */
-function markCompanions(slide: Slide, units: ChoreographyUnit[]): void {
-  const parent = (u: ChoreographyUnit | undefined) => u && parentOf(slide.root, u.node.id);
+function markCompanions(units: ChoreographyUnit[], parents: Map<string, FrameNode>): void {
+  const parent = (u: ChoreographyUnit | undefined) => u && parents.get(u.node.id);
   const style = (u: ChoreographyUnit) =>
     u.node.kind === "element" && u.node.type === "text" && !u.items
       ? (textStyle(u.node) ?? "body")
@@ -507,6 +1785,26 @@ const EMPHASIS: Record<MotionLevel, Move> = {
   absurd: { effect: "bounce" },
 };
 
+const FADE: Move = { effect: "fade-in" };
+
+/**
+ * How much bigger than its size a growing entrance starts or swings: `zoom-in` from
+ * `1 + ZOOM_GROWTH × distance` (the level's travel; plugins/effects `bigger()`), `pop-in`
+ * overshooting by about a tenth as it springs.
+ */
+export const ZOOM_GROWTH = 0.25;
+export const POP_GROWTH = 1.1;
+/** Share of the stage's width or height from which a layer runs edge to edge (D6). */
+export const FULL_BLEED = 0.95;
+/** What a layer too big to grow into place enters with (D6): no scale, the level's feel. */
+const STEADY: Record<MotionLevel, Move> = {
+  calm: FADE,
+  subtle: FADE,
+  lively: { effect: "slide-in" },
+  intense: { effect: "slide-in" },
+  absurd: { effect: "slide-in" },
+};
+
 /** Keeps moving once it's in: a slow drift, made to loop. */
 const AMBIENT: Move = { effect: "float", duration: 3000 };
 
@@ -528,12 +1826,25 @@ const STAGGER_FROM: Record<MotionLevel, StaggerFrom> = {
   absurd: "random",
 };
 
-/** The step a unit's play goes in, and what punches it. */
+/** A unit that moves, and what it plays. */
 interface Planned {
   unit: ChoreographyUnit;
   entrance: Move;
   emphasis: boolean;
   ambient: boolean;
+}
+
+/** One entrance in a moment: a unit, or one item of a list built item by item. */
+interface Slot {
+  p: Planned;
+  item?: Node;
+}
+
+/** What plays together: as the slide appears (the first), or on one click. */
+interface Moment {
+  enter: Slot[];
+  punch: Planned[];
+  loop: Planned[];
 }
 
 // ── The engine ────────────────────────────────────────────────────────────────────────
@@ -555,11 +1866,18 @@ export function choreograph(
   const installed = options.hasEffect ?? (() => true);
   const notes: string[] = [];
 
-  const units = choreographyUnits(slide, deck.stage);
-  const owner = (id: string) =>
-    units.find((u) => u.node.id === id || u.items?.some((i) => i.id === id || contains(i, id)));
+  const theme = deck.theme ?? DEFAULT_THEME;
+  const { units, boxes, extents, parents, alike } = readSlide(slide, deck.stage, theme);
+  /** The layers a unit plays: a picture's parts (it has no frame), else its node. */
+  const layersOf = (u: ChoreographyUnit): readonly Node[] =>
+    u.picture ? (u.items ?? []) : [u.node];
   const contains = (node: Node, id: string): boolean =>
     node.kind === "frame" && node.children.some((c) => c.id === id || contains(c, id));
+  // The unit playing a layer: its own, a list or picture holding it, or a card around it.
+  const owner = (id: string) =>
+    units.find((u) => !u.picture && u.node.id === id) ??
+    units.find((u) => u.items?.some((i) => i.id === id || contains(i, id))) ??
+    units.find((u) => !u.picture && !u.ends && contains(u.node, id));
 
   // The main point: what calm still moves, and what focus punches by default.
   const main =
@@ -570,7 +1888,8 @@ export function choreograph(
 
   // Morph partners (D123): an arriving one comes in by the morph, so it gets no entrance; a
   // leaving one must be at rest at the cut, so it gets no loop. Either would turn its glide
-  // into a fade (D126).
+  // into a fade (D126). A unit holds a partner when it is one, has one inside, or sits
+  // inside one (a frame keyed for morph carries its children with it).
   const partners =
     deck.slides && deck.theme
       ? morphPartners(
@@ -578,21 +1897,18 @@ export function choreograph(
           slide,
         )
       : { arriving: new Set<string>(), leaving: new Set<string>() };
-  // A unit holds a partner when it is one, has one inside, or sits inside one (a frame
-  // keyed for morph carries its children with it).
-  const carried = (ids: ReadonlySet<string>) => {
-    const inside = new Set<string>();
+  const marked = (ids: ReadonlySet<string>) => {
+    const related = new Set<string>();
     for (const { node } of walkNodes(slide.root)) {
       if (!ids.has(node.id)) continue;
-      for (const { node: inner } of walkNodes(node)) if (inner !== node) inside.add(inner.id);
+      for (const { node: inner } of walkNodes(node)) related.add(inner.id);
+      for (let up = parents.get(node.id); up; up = parents.get(up.id)) related.add(up.id);
     }
-    return inside;
+    return related;
   };
-  const carriedBy = { arriving: carried(partners.arriving), leaving: carried(partners.leaving) };
+  const markedBy = { arriving: marked(partners.arriving), leaving: marked(partners.leaving) };
   const holds = (unit: ChoreographyUnit, side: "arriving" | "leaving") =>
-    partners[side].has(unit.node.id) ||
-    [...partners[side]].some((id) => contains(unit.node, id)) ||
-    carriedBy[side].has(unit.node.id);
+    layersOf(unit).some((n) => markedBy[side].has(n.id));
   const morphed = units.filter((u) => holds(u, "arriving"));
   if (morphed.length > 0) {
     notes.push(
@@ -601,26 +1917,35 @@ export function choreograph(
   }
 
   // Who to punch: the layers asked for, by the unit that plays them.
+  // The emphasis plays on the layer named (a text in a card, one card of a grid), not on
+  // everything its unit holds.
   const punched = new Set<ChoreographyUnit>();
+  const punchTargets = new Map<ChoreographyUnit, string[]>();
   for (const id of intent.emphasize ?? []) {
     const unit = owner(id);
-    if (unit) punched.add(unit);
-    else notes.push(`"${id}" isn't a layer on this slide that animates, so it's not emphasized.`);
+    if (!unit) {
+      notes.push(`"${id}" isn't a layer on this slide that animates, so it's not emphasized.`);
+      continue;
+    }
+    punched.add(unit);
+    punchTargets.set(unit, [...(punchTargets.get(unit) ?? []), id]);
   }
   if (pacing === "focus" && punched.size === 0 && main) punched.add(main);
 
-  // What moves: the level's reach, plus anything asked to be punched.
+  // What moves: the level's reach, plus anything asked to be punched; never a morph partner.
+  // A main point built alike with its siblings (D9) brings them: they're one point together.
+  const mainGroup = new Set(main ? (alike.get(main) ?? [main]) : []);
   const reach =
     scale.reach === "key"
-      ? new Set(units.filter((u) => u.role === "title" || u === main))
+      ? new Set(units.filter((u) => u.role === "title" || mainGroup.has(u)))
       : new Set(units.filter((u) => REACH[scale.reach]?.has(u.role)));
   for (const unit of punched) reach.add(unit);
-  // A group's parts move together: when one of them enters, they all do, so a shape never
-  // waits fully drawn while the parts on it fly in (or a label floats before its shape).
-  for (const group of groupsOf(slide, units)) {
-    if (group.some((u) => reach.has(u))) for (const u of group) reach.add(u);
-  }
   for (const unit of morphed) reach.delete(unit);
+  // A connector moves whenever one of its ends does (D4): a still line beside a label
+  // sliding in would point at empty space until it lands.
+  for (const unit of units) {
+    if (unit.ends?.some((e) => reach.has(e)) && !morphed.includes(unit)) reach.add(unit);
+  }
   notes.push(
     ...stillNotes(
       units.filter((u) => !reach.has(u) && !morphed.includes(u)),
@@ -628,44 +1953,134 @@ export function choreograph(
     ),
   );
 
+  // Big layers don't grow into place (D6).
+  const grown = new Set<string>();
+  const flattened = new Set<string>();
+  const growsTooBig = (node: Node, effect: string): boolean => {
+    const growth =
+      effect === "zoom-in"
+        ? 1 + ZOOM_GROWTH * scale.distance
+        : effect === "pop-in"
+          ? POP_GROWTH
+          : 1;
+    if (growth <= 1) return false;
+    const { width, height } = reachOf(node);
+    return width * growth > deck.stage.width || height * growth > deck.stage.height;
+  };
+  /**
+   * How far a layer reaches from its box's middle, where growing scales it from (D6), both
+   * ways: its estimated size (D0). A text set left or right reaches its box's edge, however
+   * short; a centered one only its ink, at most its box.
+   */
+  const coversStage = (node: Node): boolean => {
+    const { width, height } = reachOf(node);
+    return width >= deck.stage.width * FULL_BLEED && height >= deck.stage.height * FULL_BLEED;
+  };
+  const reachOf = (node: Node): Extent => reachIn(node, boxes, extents);
+  const atmosphere = (node: Node): boolean => {
+    if (node.kind === "frame" || (!isGraphic(node) && node.type !== "image")) return false;
+    const box = boxes.get(node.id);
+    return (
+      faint(node) ||
+      glow(node) ||
+      (box?.width ?? 0) >= deck.stage.width * FULL_BLEED ||
+      (box?.height ?? 0) >= deck.stage.height * FULL_BLEED
+    );
+  };
+  /**
+   * The move a layer (or a list's items) really plays: a flip with no perspective zooms (and
+   * a note says how to flip), and a layer that would grow past the stage doesn't grow.
+   */
+  const settle = (
+    move: Move,
+    target: string,
+    sized: readonly Node[],
+    space: Node | undefined,
+    backdrop: boolean,
+    nameParts = false,
+  ): { move: Move; steady: boolean } => {
+    const flat = move.effect === "flip-in" && !(space?.kind === "frame" && space.perspective);
+    const wanted: Move = flat ? { ...move, effect: "zoom-in" } : move;
+    // A backdrop covering the stage may grow (the slide clips it); a smaller one, like any
+    // layer, mustn't grow past the stage (a tank behind a diagram zoomed over the title).
+    const big = sized.filter(
+      (n) => !fades(n) && !(backdrop && coversStage(n)) && growsTooBig(n, wanted.effect),
+    );
+    if (big.length > 0) {
+      // A drawing names its parts too big to grow: its frame isn't what grows.
+      for (const id of nameParts ? big.map((n) => n.id) : [target]) {
+        grown.add(id);
+      }
+      return { move: sized.every(atmosphere) ? FADE : STEADY[level], steady: true };
+    }
+    if (flat) flattened.add(target);
+    return { move: wanted, steady: false };
+  };
+
   const cap = scale.effectsPerLayer ?? Number.POSITIVE_INFINITY;
-  // What keeps moving: the slide's visual (key), what carries the slide (content), or all.
-  // Reading text never drifts below absurd, and nothing a morph carries on loops. The hero
-  // is one thing to look at (a drawing counts): a whole row of steps floating forever reads
-  // as a glitch, so a list is never it.
-  // The hero is the biggest visual (a small icon listed first isn't it), never a part of a
-  // connected diagram: lines in its frame point at it, and would detach as it drifted.
-  const boxes = layerBoxes(slide, deck.stage);
+  // Loops (D5). Tied: a connector, what one touches (all of it: every unit in a step it
+  // points at), a picture (no frame to move as one).
+  const touched = new Set<ChoreographyUnit>();
+  const nodes = new Map([...walkNodes(slide.root)].map(({ node }) => [node.id, node]));
+  const ownerOf = owners(units);
+  for (const unit of units) {
+    for (const id of unit.touches ?? []) {
+      const layer = nodes.get(id);
+      for (const { node } of layer ? walkNodes(layer) : []) {
+        const owner = ownerOf.get(node.id);
+        if (owner) touched.add(owner);
+      }
+    }
+  }
+  const tied = (u: ChoreographyUnit) => Boolean(u.ends) || touched.has(u) || u.picture === true;
   const size = (n: Node) => {
     const box = boxes.get(n.id);
     return box?.exact ? (box.width ?? 0) * (box.height ?? 0) : 0;
   };
-  const connected = (u: ChoreographyUnit) => {
-    // Up the frames it's placed freely in: a canvas with a line on it is a diagram.
+  /** Up the frames it's placed freely in: a canvas with a line on it is a diagram. */
+  const lineCount = new Map<FrameNode, number>();
+  const linesIn = (frame: FrameNode) => {
+    const known = lineCount.get(frame);
+    if (known !== undefined) return known;
+    const n = frame.children.filter(isLine).length;
+    lineCount.set(frame, n);
+    return n;
+  };
+  const onDiagram = (u: ChoreographyUnit) => {
     let node: Node = u.node;
-    for (let frame = parentOf(slide.root, node.id); frame; frame = parentOf(slide.root, node.id)) {
+    for (let frame = parents.get(node.id); frame; frame = parents.get(node.id)) {
       // In a stack a line is a divider; on a free-form canvas it's a connector.
       if (!isFreeLayer(node, frame.layout)) return false;
-      const self = node;
-      if (frame.children.some((c) => c !== self && c.kind === "element" && c.type === "line")) {
-        return true;
-      }
+      if (linesIn(frame) > (isLine(node) ? 1 : 0)) return true;
       if (frame === slide.root) return false;
       node = frame;
     }
     return false;
   };
+  // The hero (below intense, the one thing that loops): the biggest visual that is one
+  // thing, a layer or a drawing, never a list (a row of steps floating forever reads as a
+  // glitch), a diagram, or a layer on a canvas with lines (they'd detach as it drifts).
   const hero = units
     .filter(
       (u) =>
-        u.role === "visual" && (!u.items || u.drawing) && !holds(u, "leaving") && !connected(u),
+        u.role === "visual" &&
+        (!u.items || u.drawing) &&
+        !tied(u) &&
+        !alike.has(u) &&
+        !(u.items ?? []).some((n) => holdsAny(n, isLine)) &&
+        !holds(u, "leaving") &&
+        !onDiagram(u),
     )
     .reduce<ChoreographyUnit | undefined>(
       (best, u) => (!best || size(u.node) > size(best.node) ? u : best),
       undefined,
     );
+  // A backdrop short of the stage frames what's on it (a tank behind its layers): drifting,
+  // it would slide out from under them.
   const keepsMoving = (unit: ChoreographyUnit) =>
     !holds(unit, "leaving") &&
+    !tied(unit) &&
+    !(unit.role === "backdrop" && !coversStage(unit.node)) &&
     (scale.ambient === "all" ||
       (scale.ambient === "content" && AMBIENT_CONTENT.has(unit.role)) ||
       (scale.ambient === "key" && unit === hero));
@@ -673,7 +2088,8 @@ export function choreograph(
     .filter((u) => reach.has(u))
     .map((unit) => {
       const loops = keepsMoving(unit);
-      const emphasis = punched.has(unit) && cap >= 2;
+      // A picture has no frame to pulse: punched, it enters on its own click instead.
+      const emphasis = punched.has(unit) && cap >= 2 && !unit.picture;
       return {
         unit,
         entrance: entranceFor(unit, level),
@@ -689,23 +2105,13 @@ export function choreograph(
 
   // ── Timing ──────────────────────────────────────────────────────────────────────
   const out: Animation[] = [];
-  const flattened = new Set<string>();
   const play = (
     target: string,
-    move: Move,
+    m0: Move,
     timing: Pick<Animation, "trigger" | "delay" | "stagger" | "repeat">,
   ): Animation => {
-    // A flip turns in 3D: without a perspective on the layer's frame it draws as a flat
-    // squash, so it zooms instead, and a note says how to get the flip (D126).
-    // A staggered list flips its items, which sit in the list's own frame.
-    const space = timing.stagger
-      ? units.find((u) => u.node.id === target)?.node
-      : parentOf(slide.root, target);
-    const flat = move.effect === "flip-in" && !(space?.kind === "frame" && space.perspective);
-    if (flat) flattened.add(target);
-    const wanted: Move = flat ? { ...move, effect: "zoom-in" } : move;
     // An effect that isn't installed: a plain fade in its place, so the result applies.
-    const m: Move = installed(wanted.effect) ? wanted : { effect: "", duration: wanted.duration };
+    const m: Move = installed(m0.effect) ? m0 : { effect: "", duration: m0.duration };
     const animation: Animation = {
       id: newId(),
       target,
@@ -721,142 +2127,237 @@ export function choreograph(
     out.push(animation);
     return animation;
   };
+  /** One layer enters: settled against its frame (a flip's perspective) and its size. */
+  const enterLayer = (
+    node: Node,
+    move: Move,
+    timing: Pick<Animation, "trigger" | "delay">,
+    backdrop = false,
+  ) => play(node.id, settle(move, node.id, [node], parents.get(node.id), backdrop).move, timing);
 
-  /** A unit's entrance: the frame staggers a list, or one animation per item when an item's effect can't play on the frame (count-up). */
+  /** A drawing's part (D3): lines fade, figures count up, the rest play the drawing's move. */
+  const partMove = (part: Node, unit: ChoreographyUnit): Move => {
+    if (fades(part)) return FADE;
+    const role = unit.role === "number" ? "visual" : unit.role;
+    if (isLargeFigure(part) && ENTRANCES[level].number.effect === "count-up") {
+      return ENTRANCES[level].number;
+    }
+    return ENTRANCES[level][role];
+  };
+
+  /**
+   * A unit's entrance: a drawing part by part, a list staggered by its frame (or one
+   * animation per item when an item's effect can't play on the frame: count-up), else one.
+   */
   const enter = (p: Planned, first: Animation["trigger"], delay?: Time) => {
     const { unit } = p;
+    const backdrop = unit.role === "backdrop";
+    if (unit.drawing && unit.items) {
+      // Calm brings a drawing in whole: one fade (a picture's parts fade together).
+      if (level === "calm") {
+        if (!unit.picture) return enterLayer(unit.node, p.entrance, { trigger: first, delay });
+        unit.items.forEach((part, i) => {
+          enterLayer(
+            part,
+            p.entrance,
+            i === 0 ? { trigger: first, delay } : { trigger: "withPrevious" },
+          );
+        });
+        return;
+      }
+      // One drawing, one feel: when a part would grow past the slide, none of them grows.
+      const space = unit.picture ? unit.node : parents.get(unit.items[0]?.id ?? "");
+      const shape = settle(partMove(unit.node, unit), unit.node.id, unit.items, space, false, true);
+      unit.items.forEach((part, i) => {
+        const own = partMove(part, unit);
+        const move =
+          own.effect === "count-up" || fades(part)
+            ? own
+            : shape.steady && atmosphere(part)
+              ? FADE
+              : shape.move;
+        play(
+          part.id,
+          move,
+          i === 0
+            ? { trigger: first, delay }
+            : { trigger: "withPrevious", delay: "$motion.stagger" },
+        );
+      });
+      return;
+    }
     // Calm brings a list in whole: one thing moving, not one per item.
     if (!unit.items || level === "calm") {
-      return play(unit.node.id, p.entrance, { trigger: first, delay });
+      return enterLayer(unit.node, p.entrance, { trigger: first, delay }, backdrop);
     }
     if (p.entrance.effect === "count-up") {
       unit.items.forEach((item, i) => {
-        play(item.id, p.entrance, {
+        enterLayer(item, p.entrance, {
           trigger: i === 0 ? first : "withPrevious",
           delay: i === 0 ? delay : "$motion.stagger",
         });
       });
       return;
     }
+    // A staggered list flips its items, which sit in the list's own frame.
     const from = STAGGER_FROM[level];
-    return play(unit.node.id, p.entrance, {
+    const { move } = settle(p.entrance, unit.node.id, unit.items, unit.node, backdrop);
+    return play(unit.node.id, move, {
       trigger: first,
       delay,
       stagger: from === "start" ? {} : { from },
     });
   };
+  const enterSlot = (slot: Slot, first: Animation["trigger"], delay?: Time) =>
+    slot.item
+      ? enterLayer(slot.item, slot.p.entrance, { trigger: first })
+      : enter(slot.p, first, delay);
   const emphasize = (p: Planned, trigger: Animation["trigger"]) =>
-    play(p.unit.node.id, EMPHASIS[level], { trigger });
-  const loop = (p: Planned, trigger: Animation["trigger"], delay?: Time) =>
-    play(p.unit.node.id, AMBIENT, { trigger, delay, repeat: "forever" });
-
-  /** Units cascade in as the slide appears (or on one click), then punches, then loops. */
-  const cascade = (list: Planned[], firstTrigger: Animation["trigger"], punch = true) => {
-    list.forEach((p, i) => {
-      enter(p, i === 0 ? firstTrigger : "withPrevious", i === 0 ? undefined : "$motion.fast");
+    (punchTargets.get(p.unit) ?? [p.unit.node.id]).forEach((id, i) => {
+      play(id, EMPHASIS[level], { trigger: i === 0 ? trigger : "withPrevious" });
     });
-    const punches = punch ? list.filter((p) => p.emphasis) : [];
-    punches.forEach((p, i) => {
-      emphasize(p, i === 0 ? "afterPrevious" : "withPrevious");
-    });
-    list
-      .filter((p) => p.ambient)
-      .forEach((p, i) => {
-        loop(p, i === 0 ? "afterPrevious" : "withPrevious");
-      });
-  };
+  const loop = (p: Planned, trigger: Animation["trigger"]) =>
+    play(p.unit.node.id, AMBIENT, { trigger, repeat: "forever" });
 
+  // Connectors that wait for an end (D4) are placed after it below; the rest play in turn.
+  const moves = new Set(planned.map((p) => p.unit));
+  const waiting = planned.filter((p) => p.unit.ends?.some((e) => moves.has(e)));
+  const waits = new Set(waiting);
+  const inTurn = planned.filter((p) => !waits.has(p));
+  const ownClick = (p: Planned) => cap < 2 || p.unit.picture === true;
+
+  const moments: Moment[] = [];
+  const all = (list: Planned[]): Moment => ({
+    enter: list.map((p) => ({ p })),
+    punch: list.filter((p) => p.emphasis),
+    loop: list.filter((p) => p.ambient),
+  });
   if (pacing === "auto") {
-    cascade(planned, "withPrevious");
+    moments.push(all(inTurn));
   } else if (pacing === "build") {
     // The heading and the scenery come with the slide; then each point on its own click.
     // With no heading, the big number is the headline: it comes with the slide, its
     // caption with it, so the slide never opens empty (D126).
     const heading = units.some((u) => u.role === "title" && !u.companion);
     const headline = !heading && main?.role === "number" ? main : undefined;
-    const after = headline ? units[units.indexOf(headline) + 1] : undefined;
+    const reading = units.filter((u) => !u.ends);
+    const after = headline ? reading[reading.indexOf(headline) + 1] : undefined;
     const caption =
       after && after.node.kind === "element" && after.node.type === "text" && !after.items
         ? after
         : undefined;
-    // A visual with nothing else to say beside the heading (a title slide's art) is scenery.
+    // A visual with nothing else to say beside the heading (a title slide's art) is scenery;
+    // a drawing with labels or lines on it is a diagram, something to explain: a point.
     const points = units.filter((u) => u.role === "body" || u.role === "number").length;
-    const withSlide = planned.filter(
-      (p) =>
-        ["title", "accent", "backdrop"].includes(p.unit.role) ||
-        (p.unit.role === "visual" && points === 0) ||
-        p.unit === headline ||
-        p.unit === caption,
-    );
-    cascade(withSlide, "withPrevious");
-    for (const p of planned.filter((q) => !withSlide.includes(q))) {
+    const diagram = (u: ChoreographyUnit) =>
+      u.drawing === true && (u.items ?? []).some((n) => holdsAny(n, (m) => isText(m) || isLine(m)));
+    const scenery = (p: Planned) =>
+      ["title", "accent", "backdrop"].includes(p.unit.role) ||
+      (p.unit.role === "visual" && points === 0 && !diagram(p.unit)) ||
+      p.unit === headline ||
+      p.unit === caption;
+    moments.push(all(inTurn.filter(scenery)));
+    for (const p of inTurn.filter((q) => !scenery(q))) {
+      const tail = { punch: p.emphasis ? [p] : [], loop: p.ambient ? [p] : [] };
       if (p.unit.items && !p.unit.drawing) {
-        for (const item of p.unit.items) play(item.id, p.entrance, { trigger: "onClick" });
+        p.unit.items.forEach((item, i, items) => {
+          const last = i === items.length - 1;
+          moments.push({
+            enter: [{ p, item }],
+            punch: last ? tail.punch : [],
+            loop: last ? tail.loop : [],
+          });
+        });
       } else {
-        enter(p, "onClick");
+        moments.push({ enter: [{ p }], ...tail });
       }
-      if (p.emphasis) emphasize(p, "afterPrevious");
-      if (p.ambient) loop(p, "afterPrevious");
     }
   } else {
     // Focus: everything in as the slide appears; then a click punches the main point.
-    // One effect per layer (calm, subtle): the punched layer enters on that click instead.
-    const ownClick = cap < 2;
-    cascade(
-      planned.filter((p) => !(ownClick && punched.has(p.unit))),
-      "withPrevious",
-      false,
-    );
-    const punches = planned.filter((p) => punched.has(p.unit));
-    punches.forEach((p, i) => {
-      const trigger = i === 0 ? "onClick" : "withPrevious";
-      if (ownClick) enter(p, trigger);
-      else emphasize(p, trigger);
-    });
+    // One effect per layer (calm, subtle), or a picture: the punched layer enters on that
+    // click instead, and the connectors to it with it.
+    const late = (p: Planned) => punched.has(p.unit) && ownClick(p);
+    // A layer named inside a bigger unit that enters on its own click: say what comes.
+    for (const p of inTurn.filter(late)) {
+      const inside = (punchTargets.get(p.unit) ?? []).filter((id) => id !== p.unit.node.id);
+      if (inside.length > 0) {
+        notes.push(
+          `${inside.map((id) => `"${id}"`).join(", ")} ${inside.length === 1 ? "is" : "are"} part of "${p.unit.node.id}", which enters on its own click as a whole.`,
+        );
+      }
+    }
+    const now = inTurn.filter((p) => !late(p));
+    moments.push({ enter: now.map((p) => ({ p })), punch: [], loop: now.filter((p) => p.ambient) });
+    const punches = inTurn.filter((p) => punched.has(p.unit));
+    if (punches.length > 0) {
+      moments.push({
+        enter: punches.filter(late).map((p) => ({ p })),
+        punch: punches.filter((p) => !late(p) && p.emphasis),
+        loop: [],
+      });
+    }
   }
+
+  // Each waiting connector right after the later of its ends to enter: by moment, then by
+  // its place in the moment (for a list built item by item, its last item).
+  const where = new Map<ChoreographyUnit, [number, number]>();
+  moments.forEach((m, mi) => {
+    m.enter.forEach((slot, si) => {
+      where.set(slot.p.unit, [mi, si]);
+    });
+  });
+  const followers = new Map<Slot, Planned[]>();
+  for (const c of waiting) {
+    let later: [number, number] | undefined;
+    for (const e of c.unit.ends ?? []) {
+      const at = where.get(e);
+      if (at && (!later || at[0] > later[0] || (at[0] === later[0] && at[1] > later[1]))) {
+        later = at;
+      }
+    }
+    const slot = later && moments[later[0]]?.enter[later[1]];
+    if (slot) followers.set(slot, [...(followers.get(slot) ?? []), c]);
+    else moments.at(-1)?.enter.push({ p: c });
+  }
+
+  moments.forEach((m, mi) => {
+    const start: Animation["trigger"] = mi === 0 ? "withPrevious" : "onClick";
+    let opened = false;
+    const next = (): [Animation["trigger"], Time | undefined] => {
+      if (opened) return ["withPrevious", "$motion.fast"];
+      opened = true;
+      return [start, undefined];
+    };
+    for (const slot of m.enter) {
+      enterSlot(slot, ...next());
+      for (const c of followers.get(slot) ?? []) enter(c, ...next());
+    }
+    m.punch.forEach((p, i) => {
+      emphasize(p, !opened ? start : i === 0 ? "afterPrevious" : "withPrevious");
+      opened = true;
+    });
+    m.loop.forEach((p, i) => {
+      loop(p, !opened ? start : i === 0 ? "afterPrevious" : "withPrevious");
+      opened = true;
+    });
+  });
 
   const oneByOne = pacing === "build" || level !== "calm";
   const moving = planned.reduce((n, p) => n + (oneByOne ? (p.unit.items?.length ?? 1) : 1), 0);
   if (planned.length === 0) notes.push("Nothing on this slide animates at this level.");
+  if (grown.size > 0) {
+    const ids = [...grown].map((id) => `"${id}"`).join(", ");
+    const one = grown.size === 1;
+    notes.push(
+      `${ids} ${one ? "enters" : "enter"} without growing into place: grown, ${one ? "it" : "they"} would be bigger than the slide. A layer running its full width or height (a scrim, a band, a glow) fades in; anything else slides in.`,
+    );
+  }
   if (flattened.size > 0) {
     notes.push(
       `${[...flattened].map((id) => `"${id}"`).join(", ")} zoom in instead of flipping: a flip turns in 3D, which needs a perspective on its frame. Give the slide (or that frame) "perspective": 1200 and animate again to flip.`,
     );
   }
   return { animations: out, level, moving, notes };
-}
-
-/**
- * Units that are parts of one drawing on a canvas: the units inside a frame that sits freely
- * in a free-form frame, is itself free-form, and holds only graphics and short labels
- * (figures included; not images or headings) but wasn't taken as one unit (a ring chart with its "72%", a group
- * of groups). A group with a heading, body text or an image in it is a layout, not a drawing: at calm,
- * its title entering mustn't pull the picture beside it along. A big free frame is a
- * backdrop unit, never a group.
- */
-function groupsOf(slide: Slide, units: readonly ChoreographyUnit[]): ChoreographyUnit[][] {
-  const drawn = (node: Node): boolean =>
-    node.hidden === true ||
-    (node.kind === "frame"
-      ? node.children.every(drawn)
-      : isGraphic(node) || (node.type === "text" && isLabel(node, true)));
-  const freeForm = (frame: FrameNode) =>
-    (frame.layout.mode === "absolute" ||
-      frame.children.every((c) => isFreeLayer(c, frame.layout))) &&
-    drawn(frame);
-  const groups = new Map<string, ChoreographyUnit[]>();
-  for (const unit of units) {
-    // The outermost group it's in: a group inside a group moves with the outer one.
-    let group: FrameNode | undefined;
-    let frame = parentOf(slide.root, unit.node.id);
-    while (frame && frame !== slide.root) {
-      const above = parentOf(slide.root, frame.id);
-      if (above && freeForm(frame) && isFreeLayer(frame, above.layout)) group = frame;
-      frame = above;
-    }
-    if (group) groups.set(group.id, [...(groups.get(group.id) ?? []), unit]);
-  }
-  return [...groups.values()].filter((g) => g.length > 1);
 }
 
 /** Why a role stays still at a level whose reach leaves it out. */
@@ -895,15 +2396,15 @@ function stillNotes(still: readonly ChoreographyUnit[], level: MotionLevel): str
 
 /** The entrance a unit plays at a level: a card or list can't count up, its items can. */
 function entranceFor(unit: ChoreographyUnit, level: MotionLevel): Move {
-  // Lines and arrows fade in: growing from their middle, or popping, reads as a glitch.
+  // Lines, arrows and outlines fade in: growing from their middle, or popping, reads as a
+  // glitch, and a stroke grown from small is a hairline (D3).
   const lines = unit.items ?? [unit.node];
-  if (lines.every((i) => i.kind === "element" && i.type === "line")) return { effect: "fade-in" };
+  if (lines.every(fades)) return FADE;
   const move = ENTRANCES[level][unit.role];
   if (move.effect !== "count-up") return move;
-  const texts = unit.items
-    ? unit.items.every((i) => i.kind === "element" && i.type === "text")
-    : unit.node.kind === "element";
-  return texts ? move : CARD_NUMBER[level];
+  // Only a figure counts up (D8): a list only when every item is one.
+  const figures = unit.items ? unit.items.every(isFigureText) : isFigureText(unit.node);
+  return figures ? move : CARD_NUMBER[level];
 }
 
 /**

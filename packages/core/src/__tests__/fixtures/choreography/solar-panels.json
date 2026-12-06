@@ -1,0 +1,1567 @@
+{
+  "id": "dk_6sx2u9lf1t",
+  "formatVersion": 3,
+  "meta": { "title": "How Solar Panels Work" },
+  "stage": { "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "s1",
+      "name": "Title",
+      "hideFooter": true,
+      "root": {
+        "id": "nd_54bf7r9p82",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "row",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "align": "center"
+        },
+        "children": [
+          {
+            "id": "nd_dvhhf8inqg",
+            "width": "fill",
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "column",
+              "gap": "$space.sm",
+              "align": "start"
+            },
+            "children": [
+              {
+                "id": "s1-kicker",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Energy, explained",
+                  "style": "$text.caption",
+                  "color": "$color.primary"
+                }
+              },
+              {
+                "id": "s1-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "How Solar Panels Work", "style": "$text.display" }
+              },
+              {
+                "id": "s1-sub",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "From a photon to your kettle, in six drawings",
+                  "style": "$text.h3",
+                  "color": "$color.muted"
+                }
+              },
+              {
+                "id": "nd_t4yqwdjr5l",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "row",
+                  "gap": "$space.sm",
+                  "align": "center"
+                },
+                "children": [
+                  {
+                    "id": "s1-bolt",
+                    "width": 64,
+                    "height": 64,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M13 2 L4 14 H11 L10 22 L20 9 H13 Z",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "s1-sunicon",
+                    "width": 64,
+                    "height": 64,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M12 8 A4 4 0 1 1 12 16 A4 4 0 1 1 12 8 Z M12 2 V4 M12 20 V22 M2 12 H4 M20 12 H22 M4.9 4.9 L6.3 6.3 M17.7 17.7 L19.1 19.1 M4.9 19.1 L6.3 17.7 M17.7 6.3 L19.1 4.9",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.secondary", "width": 2 }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sunlogo",
+            "name": "SVG",
+            "matchKey": "sun",
+            "width": 600,
+            "height": 600,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "sunlogo-1",
+                "name": "Path 1",
+                "width": 342,
+                "height": 342,
+                "position": { "x": 129, "y": 99 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M45 90A55 55 0 0 1 155 90A55 55 0 0 1 45 90Z",
+                  "viewBox": { "x": 43, "y": 33, "width": 114, "height": 114 },
+                  "fill": {
+                    "type": "radial-gradient",
+                    "center": { "x": 0.5, "y": 0.5 },
+                    "radius": { "x": 0.5, "y": 0.5 },
+                    "stops": [
+                      { "offset": 0, "color": "#fff3b0" },
+                      { "offset": 1, "color": "$color.primary" }
+                    ]
+                  },
+                  "stroke": { "color": "$color.primary", "width": 4 },
+                  "cap": "butt",
+                  "join": "miter",
+                  "fit": "stretch"
+                }
+              },
+              {
+                "id": "sunlogo-2",
+                "name": "Path 2",
+                "width": 489,
+                "height": 129,
+                "position": { "x": 55.5, "y": 445.5 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M40 150L160 150L180 190L20 190Z",
+                  "viewBox": { "x": 18.5, "y": 148.5, "width": 163, "height": 43 },
+                  "fill": {
+                    "type": "linear-gradient",
+                    "angle": 135,
+                    "stops": [
+                      { "offset": 0, "color": "$color.secondary" },
+                      { "offset": 1, "color": "#1e3a8a" }
+                    ]
+                  },
+                  "stroke": { "color": "#0f172a", "width": 3 },
+                  "cap": "butt",
+                  "join": "miter",
+                  "fit": "stretch"
+                }
+              },
+              {
+                "id": "sunlogo-3",
+                "name": "Path 3",
+                "width": 426,
+                "height": 126,
+                "position": { "x": 87, "y": 447 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M70 150L62 190M100 150L100 190M130 150L138 190M30 170L170 170",
+                  "viewBox": { "x": 29, "y": 149, "width": 142, "height": 42 },
+                  "fill": "transparent",
+                  "stroke": { "color": "#93c5fd", "width": 2 },
+                  "cap": "butt",
+                  "join": "miter",
+                  "fit": "stretch"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Three moves",
+      "transition": { "type": "morph", "duration": 900 },
+      "root": {
+        "id": "nd_vchfjcxmtc",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s2-title",
+            "width": 1300,
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Sunlight becomes current in three moves", "style": "$text.h1" }
+          },
+          {
+            "id": "sunlogo2",
+            "name": "SVG",
+            "matchKey": "sun",
+            "width": 220,
+            "height": 220,
+            "position": { "x": 1560, "y": 60 },
+            "positioning": "free",
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "sunlogo2-1",
+                "name": "Path 1",
+                "width": 125.4,
+                "height": 125.4,
+                "position": { "x": 47.3, "y": 36.3 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M45 90A55 55 0 0 1 155 90A55 55 0 0 1 45 90Z",
+                  "viewBox": { "x": 43, "y": 33, "width": 114, "height": 114 },
+                  "fill": {
+                    "type": "radial-gradient",
+                    "center": { "x": 0.5, "y": 0.5 },
+                    "radius": { "x": 0.5, "y": 0.5 },
+                    "stops": [
+                      { "offset": 0, "color": "#fff3b0" },
+                      { "offset": 1, "color": "$color.primary" }
+                    ]
+                  },
+                  "stroke": { "color": "$color.primary", "width": 4 },
+                  "cap": "butt",
+                  "join": "miter",
+                  "fit": "stretch"
+                }
+              },
+              {
+                "id": "sunlogo2-2",
+                "name": "Path 2",
+                "width": 179.3,
+                "height": 47.3,
+                "position": { "x": 20.35, "y": 163.35 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M40 150L160 150L180 190L20 190Z",
+                  "viewBox": { "x": 18.5, "y": 148.5, "width": 163, "height": 43 },
+                  "fill": {
+                    "type": "linear-gradient",
+                    "angle": 135,
+                    "stops": [
+                      { "offset": 0, "color": "$color.secondary" },
+                      { "offset": 1, "color": "#1e3a8a" }
+                    ]
+                  },
+                  "stroke": { "color": "#0f172a", "width": 3 },
+                  "cap": "butt",
+                  "join": "miter",
+                  "fit": "stretch"
+                }
+              },
+              {
+                "id": "sunlogo2-3",
+                "name": "Path 3",
+                "width": 156.2,
+                "height": 46.2,
+                "position": { "x": 31.9, "y": 163.9 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M70 150L62 190M100 150L100 190M130 150L138 190M30 170L170 170",
+                  "viewBox": { "x": 29, "y": 149, "width": 142, "height": 42 },
+                  "fill": "transparent",
+                  "stroke": { "color": "#93c5fd", "width": 2 },
+                  "cap": "butt",
+                  "join": "miter",
+                  "fit": "stretch"
+                }
+              }
+            ]
+          },
+          {
+            "id": "nd_e1r5lwpxtb",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "row", "gap": 8 },
+            "children": [
+              {
+                "id": "st1",
+                "width": "fill",
+                "height": 180,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "st1-shape",
+                    "width": "fill",
+                    "height": 180,
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "chevron", "depth": 0.15, "fill": "$color.primary" }
+                  },
+                  {
+                    "id": "st1-label",
+                    "width": "hug",
+                    "position": { "x": 10, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "1  Light hits",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "st2",
+                "width": "fill",
+                "height": 180,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "st2-shape",
+                    "width": "fill",
+                    "height": 180,
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "chevron", "depth": 0.15, "fill": "$color.secondary" }
+                  },
+                  {
+                    "id": "st2-label",
+                    "width": "hug",
+                    "position": { "x": 10, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "2  Charge separates",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "st3",
+                "width": "fill",
+                "height": 180,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "st3-shape",
+                    "width": "fill",
+                    "height": 180,
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "chevron", "depth": 0.15, "fill": "$color.accent" }
+                  },
+                  {
+                    "id": "st3-label",
+                    "width": "hug",
+                    "position": { "x": 10, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "3  Current flows",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "nd_1arnx577yu",
+            "kind": "frame",
+            "layout": { "mode": "grid", "columns": 3, "gap": "$space.md" },
+            "children": [
+              {
+                "id": "c1",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Photons knock electrons loose inside the silicon.",
+                  "style": "$text.body",
+                  "color": "$color.muted"
+                }
+              },
+              {
+                "id": "c2",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "A built-in electric field pushes them one way.",
+                  "style": "$text.body",
+                  "color": "$color.muted"
+                }
+              },
+              {
+                "id": "c3",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Wires carry the flow out as direct current.",
+                  "style": "$text.body",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "s2-travel",
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": "$space.sm",
+              "padding": "$space.md",
+              "align": "center"
+            },
+            "style": { "fill": "$color.surface", "radius": "$radius.md" },
+            "children": [
+              {
+                "id": "s2-t-sun",
+                "width": 72,
+                "height": 72,
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M12 8 A4 4 0 1 1 12 16 A4 4 0 1 1 12 8 Z M12 2 V4 M12 20 V22 M2 12 H4 M20 12 H22 M4.9 4.9 L6.3 6.3 M17.7 17.7 L19.1 19.1 M4.9 19.1 L6.3 17.7 M17.7 6.3 L19.1 4.9",
+                  "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.primary", "width": 2 }
+                }
+              },
+              {
+                "id": "s2-t-line",
+                "width": "fill",
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "end": "triangle",
+                  "color": "$color.primary",
+                  "width": 4,
+                  "dash": "dashed"
+                }
+              },
+              {
+                "id": "s2-t-panel",
+                "width": 72,
+                "height": 72,
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M4 8 H20 L22 16 H2 Z M8.7 8 L7.3 16 M15.3 8 L16.7 16 M3 12 H21 M12 16 V21 M8 21 H16",
+                  "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.secondary", "width": 2 }
+                }
+              },
+              {
+                "id": "s2-t-text",
+                "width": "hug",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "8 minutes, 150 million km", "style": "$text.body" }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "name": "Anatomy",
+      "root": {
+        "id": "nd_ws5yiuwdrh",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s3-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Four parts do all the work", "style": "$text.h1" }
+          },
+          {
+            "id": "nd_82tpvrkeph",
+            "kind": "frame",
+            "layout": { "mode": "grid", "columns": 4, "gap": "$space.md" },
+            "children": [
+              {
+                "id": "k1",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": "$space.sm",
+                  "padding": "$space.md",
+                  "align": "start"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "k1-icon",
+                    "width": 96,
+                    "height": 96,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M4 8 H20 L22 16 H2 Z M8.7 8 L7.3 16 M15.3 8 L16.7 16 M3 12 H21 M12 16 V21 M8 21 H16",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.primary", "width": 2 }
+                    }
+                  },
+                  {
+                    "id": "k1-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Cells", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "k1-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Silicon slices that free electrons",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "k2",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": "$space.sm",
+                  "padding": "$space.md",
+                  "align": "start"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "k2-icon",
+                    "width": 96,
+                    "height": 96,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M13 2 L4 14 H11 L10 22 L20 9 H13 Z",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.accent", "width": 2 }
+                    }
+                  },
+                  {
+                    "id": "k2-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Wiring", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "k2-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Collects the direct current",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "k3",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": "$space.sm",
+                  "padding": "$space.md",
+                  "align": "start"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "k3-icon",
+                    "width": 96,
+                    "height": 96,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M9 2 V7 M15 2 V7 M6 7 H18 V12 A6 6 0 0 1 6 12 Z M12 18 V22",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.secondary", "width": 2 }
+                    }
+                  },
+                  {
+                    "id": "k3-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Inverter", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "k3-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Turns DC into household AC",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "k4",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": "$space.sm",
+                  "padding": "$space.md",
+                  "align": "start"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "k4-icon",
+                    "width": 96,
+                    "height": 96,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M3 11 L12 3 L21 11 M5 10 V20 H19 V10 M10 20 V14 H14 V20",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.primary", "width": 2 }
+                    }
+                  },
+                  {
+                    "id": "k4-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Home", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "k4-body",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Uses it or sends it to the grid",
+                      "style": "$text.body",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "nd_f6ph4xyck4",
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": "$space.sm",
+              "align": "center"
+            },
+            "children": [
+              {
+                "id": "bulb",
+                "name": "SVG",
+                "width": 72,
+                "height": 72,
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M9 18L15 18M10 21L14 21M12 3A6 6 0 0 0 8 13.5C8.7 14.2 9 15 9 16L15 16C15 15 15.3 14.2 16 13.5A6 6 0 0 0 12 3Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.primary", "width": 2 },
+                  "cap": "round",
+                  "join": "round"
+                }
+              },
+              {
+                "id": "s3-note",
+                "width": "fill",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "No moving parts, so panels keep working for 25 years or more.",
+                  "style": "$text.lead"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "name": "Flow diagram",
+      "root": {
+        "id": "nd_cgb5ql0guk",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.md",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s4-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Follow the electrons: panel, inverter, house",
+              "style": "$text.h1"
+            }
+          },
+          {
+            "id": "canvas",
+            "width": "fill",
+            "height": 700,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "d-sun",
+                "width": 120,
+                "height": 120,
+                "position": { "x": 130, "y": 0 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M12 8 A4 4 0 1 1 12 16 A4 4 0 1 1 12 8 Z M12 2 V4 M12 20 V22 M2 12 H4 M20 12 H22 M4.9 4.9 L6.3 6.3 M17.7 17.7 L19.1 19.1 M4.9 19.1 L6.3 17.7 M17.7 6.3 L19.1 4.9",
+                  "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                  "fill": "$color.accent/30",
+                  "stroke": { "color": "$color.accent", "width": 1.5 }
+                }
+              },
+              {
+                "id": "d-panel",
+                "width": 380,
+                "height": 330,
+                "position": { "x": 0, "y": 140 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M60 20 H290 L330 210 H10 Z M105 20 L82 210 M175 20 L170 210 M245 20 L258 210 M35 115 H310 M170 210 V290 M110 290 H230",
+                  "viewBox": { "x": 0, "y": 0, "width": 340, "height": 300 },
+                  "fill": {
+                    "type": "linear-gradient",
+                    "angle": 135,
+                    "stops": [
+                      { "offset": 0, "color": "#1e3a8a" },
+                      { "offset": 1, "color": "#3b82f6" }
+                    ]
+                  },
+                  "stroke": { "color": "#0f172a", "width": 6 }
+                }
+              },
+              {
+                "id": "d-l1",
+                "width": 280,
+                "height": 24,
+                "position": { "x": 410, "y": 288 },
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.primary", "width": 6 }
+              },
+              {
+                "id": "d-l1-label",
+                "width": 280,
+                "position": { "x": 410, "y": 230 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "DC",
+                  "style": "$text.h3",
+                  "color": "$color.primary",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "d-inv",
+                "width": 320,
+                "height": 220,
+                "position": { "x": 700, "y": 190 },
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": 8,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.text", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "d-inv-t",
+                    "width": "hug",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Inverter",
+                      "style": "$text.h2",
+                      "color": "$color.background"
+                    }
+                  },
+                  {
+                    "id": "d-inv-s",
+                    "width": "hug",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "DC to AC",
+                      "style": "$text.body",
+                      "color": "$color.surface"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "d-l2",
+                "width": 280,
+                "height": 24,
+                "position": { "x": 1030, "y": 288 },
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.secondary", "width": 6 }
+              },
+              {
+                "id": "d-l2-label",
+                "width": 280,
+                "position": { "x": 1030, "y": 230 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "AC",
+                  "style": "$text.h3",
+                  "color": "$color.secondary",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "d-house",
+                "width": 340,
+                "height": 340,
+                "position": { "x": 1340, "y": 130 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M10 100 L100 20 L190 100 H165 V180 H35 V100 Z M85 150 H115 V180 H85 Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 200, "height": 200 },
+                  "fillRule": "evenodd",
+                  "fill": "$color.primary",
+                  "stroke": { "color": "$color.text", "width": 4 }
+                }
+              },
+              {
+                "id": "d-vline",
+                "width": 24,
+                "height": 150,
+                "position": { "x": 848, "y": 420 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "end": "triangle",
+                  "color": "$color.muted",
+                  "width": 4,
+                  "dash": "dashed"
+                }
+              },
+              {
+                "id": "d-grid",
+                "width": 320,
+                "height": 90,
+                "position": { "x": 700, "y": 580 },
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "row",
+                  "gap": 8,
+                  "padding": 16,
+                  "align": "center"
+                },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.border", "width": 2 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "d-grid-t",
+                    "width": "fill",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Surplus to the grid",
+                      "style": "$text.body",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "d-lp",
+                "width": 380,
+                "position": { "x": 0, "y": 490 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Panel", "style": "$text.h3", "align": "center" }
+              },
+              {
+                "id": "d-lh",
+                "width": 340,
+                "position": { "x": 1340, "y": 500 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "House", "style": "$text.h3", "align": "center" }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "name": "Efficiency",
+      "root": {
+        "id": "nd_zbshsbyaby",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "row",
+          "gap": "$space.xl",
+          "padding": "$space.xl",
+          "align": "center"
+        },
+        "children": [
+          {
+            "id": "nd_918wlwo0y5",
+            "width": "fill",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "column", "gap": "$space.sm" },
+            "children": [
+              {
+                "id": "s5-title",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "About a fifth of the light becomes power",
+                  "style": "$text.h1"
+                }
+              },
+              {
+                "id": "s5-body",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Modern silicon cells turn roughly 22% of sunlight into electricity. The rest warms the panel.",
+                  "style": "$text.lead",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "badge",
+            "matchKey": "badge",
+            "width": 560,
+            "height": 560,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "badge-star",
+                "width": 560,
+                "height": 560,
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "star",
+                  "points": 12,
+                  "innerRadius": 0.8,
+                  "fill": "$color.primary"
+                }
+              },
+              {
+                "id": "badge-num",
+                "width": "hug",
+                "position": { "x": 0, "y": -30 },
+                "anchor": { "x": "center", "y": "center" },
+                "positioning": "free",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "22%",
+                  "style": "$text.display",
+                  "color": "$color.on-primary"
+                }
+              },
+              {
+                "id": "badge-cap",
+                "width": "hug",
+                "position": { "x": 0, "y": 80 },
+                "anchor": { "x": "center", "y": "center" },
+                "positioning": "free",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "typical efficiency",
+                  "style": "$text.body",
+                  "color": "$color.on-primary"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "name": "Journey",
+      "transition": { "type": "morph", "duration": 900 },
+      "root": {
+        "id": "nd_eq03vo3jwy",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "row",
+          "gap": "$space.xl",
+          "padding": "$space.xl",
+          "align": "center"
+        },
+        "children": [
+          {
+            "id": "nd_x1lx2m6r6l",
+            "width": "fill",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "column", "gap": 8, "align": "start" },
+            "children": [
+              {
+                "id": "s6-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "One photon, four stops", "style": "$text.h1" }
+              },
+              {
+                "id": "j1",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "row",
+                  "gap": "$space.sm",
+                  "align": "center"
+                },
+                "children": [
+                  {
+                    "id": "j1-dot",
+                    "width": 80,
+                    "height": 80,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "j1-circle",
+                        "width": 80,
+                        "height": 80,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": { "shape": "ellipse", "fill": "$color.primary" }
+                      },
+                      {
+                        "id": "j1-num",
+                        "width": "hug",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "1",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "j1-text",
+                    "width": "fill",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Hits the silicon cell", "style": "$text.lead" }
+                  }
+                ]
+              },
+              {
+                "id": "jl1",
+                "width": 80,
+                "height": 40,
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "end": "arrow",
+                  "color": "$color.muted",
+                  "width": 4
+                }
+              },
+              {
+                "id": "j2",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "row",
+                  "gap": "$space.sm",
+                  "align": "center"
+                },
+                "children": [
+                  {
+                    "id": "j2-dot",
+                    "width": 80,
+                    "height": 80,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "j2-circle",
+                        "width": 80,
+                        "height": 80,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": { "shape": "ellipse", "fill": "$color.secondary" }
+                      },
+                      {
+                        "id": "j2-num",
+                        "width": "hug",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "2",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "j2-text",
+                    "width": "fill",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Frees an electron", "style": "$text.lead" }
+                  }
+                ]
+              },
+              {
+                "id": "jl2",
+                "width": 80,
+                "height": 40,
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "end": "arrow",
+                  "color": "$color.muted",
+                  "width": 4
+                }
+              },
+              {
+                "id": "j3",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "row",
+                  "gap": "$space.sm",
+                  "align": "center"
+                },
+                "children": [
+                  {
+                    "id": "j3-dot",
+                    "width": 80,
+                    "height": 80,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "j3-circle",
+                        "width": 80,
+                        "height": 80,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": { "shape": "ellipse", "fill": "$color.accent" }
+                      },
+                      {
+                        "id": "j3-num",
+                        "width": "hug",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "3",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "j3-text",
+                    "width": "fill",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Flows through the wires", "style": "$text.lead" }
+                  }
+                ]
+              },
+              {
+                "id": "jl3",
+                "width": 80,
+                "height": 40,
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "end": "arrow",
+                  "color": "$color.muted",
+                  "width": 4
+                }
+              },
+              {
+                "id": "j4",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "row",
+                  "gap": "$space.sm",
+                  "align": "center"
+                },
+                "children": [
+                  {
+                    "id": "j4-dot",
+                    "width": 80,
+                    "height": 80,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "j4-circle",
+                        "width": 80,
+                        "height": 80,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": { "shape": "ellipse", "fill": "$color.text" }
+                      },
+                      {
+                        "id": "j4-num",
+                        "width": "hug",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "4",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "j4-text",
+                    "width": "fill",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Lights your lamp", "style": "$text.lead" }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "hex",
+            "matchKey": "badge",
+            "width": 520,
+            "height": 520,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "hex-shape",
+                "width": 520,
+                "height": 520,
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "polygon",
+                  "sides": 6,
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.primary", "width": 8 }
+                }
+              },
+              {
+                "id": "hex-icon",
+                "width": 260,
+                "height": 260,
+                "position": { "x": 0, "y": 0 },
+                "anchor": { "x": "center", "y": "center" },
+                "positioning": "free",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M12 2 L12 22 M3 7 L21 17 M3 17 L21 7",
+                  "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.primary", "width": 1 }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "name": "Wrap up",
+      "root": {
+        "id": "nd_yquzndbwfd",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "align": "center",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "s7-title",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Sunlight in, power out", "style": "$text.display" }
+          },
+          {
+            "id": "nd_58zwjmnuhh",
+            "width": 1200,
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": "$space.sm",
+              "align": "center"
+            },
+            "children": [
+              {
+                "id": "e1",
+                "width": 120,
+                "height": 120,
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M12 8 A4 4 0 1 1 12 16 A4 4 0 1 1 12 8 Z M12 2 V4 M12 20 V22 M2 12 H4 M20 12 H22 M4.9 4.9 L6.3 6.3 M17.7 17.7 L19.1 19.1 M4.9 19.1 L6.3 17.7 M17.7 6.3 L19.1 4.9",
+                  "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                  "fill": "$color.primary/20",
+                  "stroke": { "color": "$color.primary", "width": 1.5 }
+                }
+              },
+              {
+                "id": "ln1",
+                "width": "fill",
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "arrow", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "e2",
+                "width": 120,
+                "height": 120,
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M13 2 L4 14 H11 L10 22 L20 9 H13 Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                  "fill": "$color.accent"
+                }
+              },
+              {
+                "id": "ln2",
+                "width": "fill",
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "arrow", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "e3",
+                "width": 120,
+                "height": 120,
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M3 11 L12 3 L21 11 M5 10 V20 H19 V10 M10 20 V14 H14 V20",
+                  "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.secondary", "width": 2 }
+                }
+              }
+            ]
+          },
+          {
+            "id": "s7-sub",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Clean, silent and built to last",
+              "style": "$text.h3",
+              "color": "$color.muted"
+            }
+          },
+          {
+            "id": "s7-badge",
+            "width": 240,
+            "height": 240,
+            "position": { "x": 1560, "y": 60 },
+            "positioning": "free",
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "s7-badge-shape",
+                "width": 240,
+                "height": 240,
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "polygon", "sides": 5, "fill": "$color.secondary" }
+              },
+              {
+                "id": "s7-badge-t",
+                "width": "hug",
+                "position": { "x": 0, "y": 10 },
+                "anchor": { "x": "center", "y": "center" },
+                "positioning": "free",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "25 yr", "style": "$text.h3", "color": "$color.on-primary" }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {},
+  "motionLevel": "lively",
+  "theme": {
+    "name": "Ember",
+    "colors": {
+      "background": "#fffaf5",
+      "surface": "#fbeee2",
+      "text": "#1f1612",
+      "muted": "#6f5d52",
+      "border": "#efd9c6",
+      "primary": "#c2410c",
+      "on-primary": "#ffffff",
+      "secondary": "#0f766e",
+      "accent": "#db2777",
+      "success": "#15803d",
+      "danger": "#b91c1c"
+    },
+    "fonts": {
+      "heading": "Inter, system-ui, sans-serif",
+      "body": "Inter, system-ui, sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 800,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 700,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": { "font": "heading", "size": 56, "weight": 700, "lineHeight": 1.15 },
+      "h3": { "font": "heading", "size": 40, "weight": 600, "lineHeight": 1.2 },
+      "lead": { "font": "body", "size": 48, "weight": 400, "lineHeight": 1.4 },
+      "body": { "font": "body", "size": 32, "weight": 400, "lineHeight": 1.4 },
+      "small": { "font": "body", "size": 24, "weight": 400, "lineHeight": 1.4 },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 500,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.02
+      },
+      "code": { "font": "mono", "size": 26, "weight": 400, "lineHeight": 1.5 }
+    },
+    "space": { "xs": 8, "sm": 16, "md": 32, "lg": 64, "xl": 96, "xxl": 160 },
+    "radius": { "sm": 6, "md": 12, "lg": 24, "full": 9999 },
+    "shadow": {
+      "sm": { "x": 0, "y": 2, "blur": 6, "color": "#0000001a" },
+      "md": { "x": 0, "y": 8, "blur": 24, "color": "#00000026" },
+      "lg": { "x": 0, "y": 24, "blur": 64, "color": "#00000033" }
+    },
+    "motion": {
+      "fast": 180,
+      "normal": 380,
+      "slow": 650,
+      "stagger": 60,
+      "enter": { "spring": { "bounce": 0.3 } },
+      "exit": { "cubicBezier": [0.7, 0, 0.84, 0] },
+      "move": { "spring": { "bounce": 0.15 } },
+      "transition": { "type": "push", "duration": "$motion.normal" }
+    }
+  }
+}

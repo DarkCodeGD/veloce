@@ -20,6 +20,7 @@ import { CachedRenderService, Workspace } from "@veloce/doc-server";
 import { PlaywrightRenderService, startVeloceServer, type VeloceServer } from "@veloce/server";
 import { chromium } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { pngOf } from "./png.js";
 
 const EDITOR_DIST = fileURLToPath(new URL("../../apps/editor/dist", import.meta.url));
 
@@ -252,9 +253,13 @@ describe("Phase 2: an agent builds a deck the user watches live", { timeout: 60_
           { op: "node.update", id: "p-faint", set: { props: { color: "$color.muted" } } },
         ],
       });
-      expect(fixed.text).toMatch(/Lint: 0 errors, 0 warnings, 1 info\./);
-      // Three short lines pinned to the top: worth a nudge, not an error.
-      expect(fixed.text).toMatch(/\[info\] empty-space · slide problem · .*The bottom \d+%/);
+      // Both problems are fixed; the info hint was already shown, so it's summed up (D127 §14).
+      expect(fixed.text).toMatch(/Lint: no new issues\./);
+      expect(fixed.text).toMatch(/\+ 1 issue already reported on problem \(unchanged\)/);
+      // Three short lines pinned to the top: worth a nudge, not an error. `lint` lists it.
+      const all = await call("lint", { slideIds: ["problem"] });
+      expect(all.text).toMatch(/Lint: 0 errors, 0 warnings, 1 info\./);
+      expect(all.text).toMatch(/\[info\] empty-space · slide problem · .*The bottom \d+%/);
 
       // The measured layout is real: the title sits inside the slide padding (96px).
       const detail = await call("get_slide", { slideId: "problem" });
@@ -564,8 +569,86 @@ describe("Phase 2: an agent builds a deck the user watches live", { timeout: 60_
         /invisible-graphic · slide blend · (real-line|seen-check|ring|lost-disc)/,
       );
       expect(result.text).toMatch(
-        /low-contrast · slide blend · lamp-label, lamp-star: text "lamp-label" runs off the star "lamp-star" it sits on/,
+        /low-contrast · slide blend · lamp-label, lamp-star: text "Fresnel lens assembly" runs off the star "lamp-star" it sits on/,
       );
+    },
+  );
+
+  it.skipIf(!visual)(
+    "flags a line through a label but not a callout ending at one, and judges nothing over a photo (D127 retest 7)",
+    async () => {
+      const photo = pngOf(160, 90, (x) => (x < 80 ? [220, 30, 30] : [30, 60, 220]));
+      const added = await call("add_asset", {
+        files: [{ data: photo.toString("base64"), name: "photo.png" }],
+      });
+      const asset = /"(asset:[0-9a-f]{64})"/.exec(added.text)?.[1];
+      expect(asset).toBeDefined();
+      const label = (id: string, x: number, y: number) => ({
+        id,
+        type: "text",
+        width: 700,
+        position: { x, y },
+        props: { content: "Label crossed by a line" },
+      });
+      const result = await call("upsert_slide", {
+        slide: {
+          id: "crossing",
+          layout: { mode: "absolute" },
+          children: [
+            label("crossed", 100, 100),
+            // 6 px, straight through the middle of its letters.
+            {
+              id: "through",
+              type: "line",
+              width: 900,
+              height: 24,
+              position: { x: 50, y: 108 },
+              props: { width: 6 },
+            },
+            label("called", 1000, 300),
+            // A callout from the left that stops just before its label.
+            {
+              id: "callout",
+              type: "line",
+              width: 300,
+              height: 24,
+              position: { x: 694, y: 308 },
+              props: { width: 3 },
+            },
+            // A photo with a scrim fading into the slide's color over its bottom.
+            {
+              id: "photo",
+              type: "image",
+              width: 800,
+              height: 450,
+              position: { x: 100, y: 500 },
+              props: { asset, alt: "Red and blue halves" },
+            },
+            {
+              id: "scrim",
+              type: "shape",
+              width: 800,
+              height: 200,
+              position: { x: 100, y: 750 },
+              props: {
+                shape: "rect",
+                fill: {
+                  type: "linear-gradient",
+                  stops: [
+                    { offset: 0, color: "$color.background/0" },
+                    { offset: 1, color: "$color.background" },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      });
+      expect(result.text).toMatch(
+        /line-crosses-text · slide crossing · through, crossed: line "through" is drawn through the letters of text "crossed"/,
+      );
+      expect(result.text).not.toMatch(/line-crosses-text · slide crossing · callout/);
+      expect(result.text).not.toMatch(/invisible-graphic · slide crossing · scrim/);
     },
   );
 

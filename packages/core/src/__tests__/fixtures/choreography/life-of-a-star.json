@@ -1,0 +1,753 @@
+{
+  "id": "dk_xrtp60meyl",
+  "formatVersion": 3,
+  "meta": { "title": "The Life of a Star" },
+  "stage": { "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "s1",
+      "name": "Title",
+      "background": {
+        "type": "radial-gradient",
+        "center": { "x": 0.5, "y": 0.35 },
+        "stops": [
+          { "offset": 0, "color": "$color.primary/25" },
+          { "offset": 0.6, "color": "$color.background/0" }
+        ]
+      },
+      "hideFooter": true,
+      "root": {
+        "id": "nd_yrsizwlabp",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.md",
+          "padding": "$space.xl",
+          "align": "center",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "s1-star",
+            "matchKey": "star",
+            "width": 220,
+            "height": 220,
+            "kind": "element",
+            "type": "shape",
+            "props": {
+              "shape": "ellipse",
+              "fill": {
+                "type": "radial-gradient",
+                "stops": [
+                  { "offset": 0, "color": "#fff7d6" },
+                  { "offset": 0.45, "color": "#ffd166" },
+                  { "offset": 1, "color": "#ff8c4200" }
+                ]
+              }
+            }
+          },
+          {
+            "id": "s1-title",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "The Life of a Star",
+              "style": "$text.display",
+              "align": "center"
+            }
+          },
+          {
+            "id": "s1-sub",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "From cosmic dust to black hole",
+              "style": "$text.h3",
+              "color": "$color.muted",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Nebula",
+      "section": "Birth",
+      "transition": { "type": "morph", "duration": 1000 },
+      "root": {
+        "id": "nd_up89l8zqbz",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "row",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "align": "center"
+        },
+        "children": [
+          {
+            "id": "s2-left",
+            "width": "fill",
+            "kind": "frame",
+            "layout": { "mode": "stack", "gap": "$space.lg" },
+            "children": [
+              {
+                "id": "s2-kicker",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Stage 1 · Nebula",
+                  "style": "$text.caption",
+                  "color": "$color.secondary"
+                }
+              },
+              {
+                "id": "s2-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Born in a cloud of gas", "style": "$text.h1" }
+              },
+              {
+                "id": "s2-list",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.md" },
+                "children": [
+                  {
+                    "id": "s2-i1",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": [
+                        {
+                          "runs": [{ "text": "Gravity pulls cold gas and dust together" }],
+                          "list": "bullet"
+                        }
+                      ],
+                      "style": "$text.lead"
+                    }
+                  },
+                  {
+                    "id": "s2-i2",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": [
+                        {
+                          "runs": [{ "text": "The clump spins and flattens into a disk" }],
+                          "list": "bullet"
+                        }
+                      ],
+                      "style": "$text.lead"
+                    }
+                  },
+                  {
+                    "id": "s2-i3",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": [
+                        { "runs": [{ "text": "Its core heats up: a protostar" }], "list": "bullet" }
+                      ],
+                      "style": "$text.lead"
+                    }
+                  },
+                  {
+                    "id": "s2-i4",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": [
+                        {
+                          "runs": [{ "text": "Hydrogen ignites. A star is born" }],
+                          "list": "bullet"
+                        }
+                      ],
+                      "style": "$text.lead"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "s2-star",
+            "matchKey": "star",
+            "width": 420,
+            "height": 420,
+            "kind": "element",
+            "type": "shape",
+            "props": {
+              "shape": "ellipse",
+              "fill": {
+                "type": "radial-gradient",
+                "stops": [
+                  { "offset": 0, "color": "#fff7d6" },
+                  { "offset": 0.45, "color": "#ffd166" },
+                  { "offset": 1, "color": "#ff8c4200" }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "name": "Main sequence",
+      "background": {
+        "type": "radial-gradient",
+        "center": { "x": 0.5, "y": 0.5 },
+        "stops": [{ "offset": 0, "color": "#ffb34733" }, { "offset": 0.7, "color": "#0a102400" }]
+      },
+      "section": "Life",
+      "root": {
+        "id": "nd_pv1mnl2jyr",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.md",
+          "padding": "$space.xl",
+          "align": "center",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "s3-kicker",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Stage 2 · Main sequence",
+              "style": "$text.caption",
+              "color": "$color.secondary",
+              "align": "center"
+            }
+          },
+          {
+            "id": "s3-number",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "15,000,000 °C",
+              "style": "$text.display",
+              "fontSize": 180,
+              "color": "#ffd166",
+              "align": "center"
+            }
+          },
+          {
+            "id": "s3-caption",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "at the Sun's core, fusing 600 million tonnes of hydrogen every second",
+              "style": "$text.h3",
+              "color": "$color.muted",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "name": "Red giant",
+      "motionLevel": "intense",
+      "root": {
+        "id": "nd_apyyqagnq9",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "row",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "align": "center"
+        },
+        "perspective": 1200,
+        "children": [
+          {
+            "id": "s4-left",
+            "width": "fill",
+            "kind": "frame",
+            "layout": { "mode": "stack", "gap": "$space.md" },
+            "children": [
+              {
+                "id": "s4-kicker",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Stage 3 · Red giant",
+                  "style": "$text.caption",
+                  "color": "$color.secondary"
+                }
+              },
+              {
+                "id": "s4-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Out of fuel, the star swells", "style": "$text.h1" }
+              },
+              {
+                "id": "s4-body",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "The core contracts and heats; the outer layers balloon to 200 times the Sun's size, swallowing the inner planets.",
+                  "style": "$text.body",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "s4-visual",
+            "width": 720,
+            "height": 720,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "perspective": 900,
+            "children": [
+              {
+                "id": "s4-shell",
+                "depth": -120,
+                "width": 600,
+                "height": 600,
+                "position": { "x": 60, "y": 60 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": {
+                    "type": "radial-gradient",
+                    "stops": [
+                      { "offset": 0, "color": "#ff6b3d" },
+                      { "offset": 0.7, "color": "#c2261b" },
+                      { "offset": 1, "color": "#c2261b00" }
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "s4-orbit",
+                "depth": 40,
+                "width": 400,
+                "height": 400,
+                "position": { "x": 160, "y": 160 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.secondary/70", "width": 4, "style": "dashed" }
+                }
+              },
+              {
+                "id": "s4-mid",
+                "depth": 80,
+                "width": 250,
+                "height": 250,
+                "position": { "x": 235, "y": 235 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": {
+                    "type": "radial-gradient",
+                    "stops": [
+                      { "offset": 0, "color": "#ffd166" },
+                      { "offset": 1, "color": "#ff8c4200" }
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "s4-core",
+                "depth": 180,
+                "width": 80,
+                "height": 80,
+                "position": { "x": 320, "y": 320 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "#ffffff" }
+              },
+              {
+                "id": "s4-label",
+                "depth": 60,
+                "width": "hug",
+                "position": { "x": 470, "y": 140 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Earth's orbit",
+                  "style": "$text.small",
+                  "color": "$color.secondary"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "name": "Supernova",
+      "section": "Death",
+      "root": {
+        "id": "nd_cn1byypjrh",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "s5-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Stage 4 · Mass decides the ending", "style": "$text.h1" }
+          },
+          {
+            "id": "s5-cols",
+            "kind": "frame",
+            "layout": { "mode": "grid", "columns": 2, "gap": "$space.lg" },
+            "children": [
+              {
+                "id": "s5-small",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "padding": "$space.lg" },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.secondary/50", "width": 2 },
+                  "radius": "$radius.lg"
+                },
+                "children": [
+                  {
+                    "id": "s5-small-h",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Sun-like star",
+                      "style": "$text.h2",
+                      "color": "$color.secondary"
+                    }
+                  },
+                  {
+                    "id": "s5-small-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": [
+                        { "runs": [{ "text": "Sheds its layers gently" }], "list": "bullet" },
+                        { "runs": [{ "text": "Leaves a planetary nebula" }], "list": "bullet" },
+                        { "runs": [{ "text": "Ends as a white dwarf" }], "list": "bullet" }
+                      ],
+                      "style": "$text.body"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s5-big",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "padding": "$space.lg" },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.accent/60", "width": 2 },
+                  "radius": "$radius.lg"
+                },
+                "children": [
+                  {
+                    "id": "s5-big-h",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Massive star (8+ Suns)",
+                      "style": "$text.h2",
+                      "color": "$color.accent"
+                    }
+                  },
+                  {
+                    "id": "s5-big-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": [
+                        {
+                          "runs": [{ "text": "Core collapses in under a second" }],
+                          "list": "bullet"
+                        },
+                        { "runs": [{ "text": "Explodes as a supernova" }], "list": "bullet" },
+                        {
+                          "runs": [{ "text": "Leaves a neutron star or black hole" }],
+                          "list": "bullet"
+                        }
+                      ],
+                      "style": "$text.body"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "name": "Black hole",
+      "root": {
+        "id": "nd_5nrodgmnbk",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "row",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "align": "center"
+        },
+        "children": [
+          {
+            "id": "s6-visual",
+            "width": 760,
+            "height": 640,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "s6-glow",
+                "width": 600,
+                "height": 600,
+                "position": { "x": 80, "y": 20 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": {
+                    "type": "radial-gradient",
+                    "stops": [
+                      { "offset": 0.3, "color": "#ff8c4255" },
+                      { "offset": 1, "color": "#ff8c4200" }
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "s6-disk",
+                "width": 720,
+                "height": 120,
+                "position": { "x": 20, "y": 260 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": {
+                    "type": "radial-gradient",
+                    "stops": [
+                      { "offset": 0.3, "color": "#ffe0a3" },
+                      { "offset": 0.6, "color": "#ff8c42" },
+                      { "offset": 1, "color": "#ff8c4200" }
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "s6-ring",
+                "width": 320,
+                "height": 320,
+                "position": { "x": 220, "y": 160 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": "transparent",
+                  "stroke": { "color": "#ffd166", "width": 6 }
+                }
+              },
+              {
+                "id": "s6-hole",
+                "width": 280,
+                "height": 280,
+                "position": { "x": 240, "y": 180 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "#000000" }
+              }
+            ]
+          },
+          {
+            "id": "s6-right",
+            "width": "fill",
+            "kind": "frame",
+            "layout": { "mode": "stack", "gap": "$space.md" },
+            "children": [
+              {
+                "id": "s6-kicker",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Stage 5 · Black hole",
+                  "style": "$text.caption",
+                  "color": "$color.secondary"
+                }
+              },
+              {
+                "id": "s6-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Where even light can't escape", "style": "$text.h1" }
+              },
+              {
+                "id": "s6-body",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "The core of a giant star collapses past every limit. What's left bends space so hard nothing comes back out.",
+                  "style": "$text.body",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "name": "Closing",
+      "background": {
+        "type": "radial-gradient",
+        "center": { "x": 0.5, "y": 1.1 },
+        "stops": [
+          { "offset": 0, "color": "$color.accent/30" },
+          { "offset": 0.7, "color": "$color.background/0" }
+        ]
+      },
+      "hideFooter": true,
+      "root": {
+        "id": "nd_riospkbqb9",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.md",
+          "padding": "$space.xl",
+          "align": "center",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "s7-title",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "We are made of star stuff",
+              "style": "$text.display",
+              "align": "center"
+            }
+          },
+          {
+            "id": "s7-sub",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Every atom of carbon, oxygen and iron in you was forged inside a star.",
+              "style": "$text.h3",
+              "color": "$color.muted",
+              "align": "center"
+            }
+          },
+          {
+            "id": "s7-cta",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Look up tonight.",
+              "style": "$text.h2",
+              "color": "$color.secondary",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {},
+  "motionLevel": "lively",
+  "theme": {
+    "name": "Midnight (custom)",
+    "colors": {
+      "background": "#0a1024",
+      "surface": "#141c3a",
+      "text": "#eef2ff",
+      "muted": "#a5b0d4",
+      "border": "#26305a",
+      "primary": "#8b6dff",
+      "on-primary": "#0a1024",
+      "secondary": "#22d3ee",
+      "accent": "#f472b6",
+      "success": "#34d399",
+      "danger": "#fb7185"
+    },
+    "fonts": {
+      "heading": "'Space Grotesk', system-ui, sans-serif",
+      "body": "Inter, system-ui, sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 900,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 700,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": { "font": "heading", "size": 56, "weight": 700, "lineHeight": 1.15 },
+      "h3": { "font": "heading", "size": 40, "weight": 600, "lineHeight": 1.2 },
+      "lead": { "font": "body", "size": 48, "weight": 400, "lineHeight": 1.4 },
+      "body": { "font": "body", "size": 32, "weight": 400, "lineHeight": 1.4 },
+      "small": { "font": "body", "size": 24, "weight": 400, "lineHeight": 1.4 },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 600,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.12,
+        "transform": "uppercase"
+      },
+      "code": { "font": "mono", "size": 26, "weight": 400, "lineHeight": 1.5 }
+    },
+    "space": { "xs": 8, "sm": 16, "md": 32, "lg": 64, "xl": 96, "xxl": 160 },
+    "radius": { "sm": 8, "md": 16, "lg": 32, "full": 9999 },
+    "shadow": {
+      "sm": { "x": 0, "y": 2, "blur": 6, "color": "#00000066" },
+      "md": { "x": 0, "y": 8, "blur": 24, "color": "#00000080" },
+      "lg": { "x": 0, "y": 24, "blur": 64, "color": "#00000099" }
+    },
+    "motion": {
+      "fast": 260,
+      "normal": 550,
+      "slow": 900,
+      "stagger": 120,
+      "enter": { "cubicBezier": [0.22, 1, 0.36, 1] },
+      "exit": { "cubicBezier": [0.64, 0, 0.78, 0] },
+      "move": { "cubicBezier": [0.83, 0, 0.17, 1] },
+      "transition": { "type": "zoom", "duration": "$motion.slow" }
+    }
+  }
+}

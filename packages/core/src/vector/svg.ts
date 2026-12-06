@@ -2,7 +2,7 @@
  * SVG import (D127 §4): an SVG file becomes `vector` layers, never inlined SVG. Only what
  * draws is read: shapes (`path`, `rect`, `circle`, `ellipse`, `line`, `polyline`,
  * `polygon`), groups and their transforms, fills (colors, linear and radial gradients),
- * strokes, opacity and the viewBox. Everything else (scripts, styles, links, images, text,
+ * strokes, opacity and the viewBox, and the class and tag rules of a `<style>` (svg-style.ts). Everything else (scripts, other styles, links, images, text,
  * `use`, foreign content, filters, masks, event handlers) is left out, and the result says
  * what, so a person or an agent knows what's missing.
  *
@@ -29,6 +29,7 @@ import {
   parsePathData,
   pathBounds,
 } from "./path-data.js";
+import { matchStyleSheet, parseStyleSheet, type StyleSheet } from "./svg-style.js";
 import { type Affine, compose, IDENTITY, transformPath } from "./transform.js";
 import { localName, parseXml, type XmlElement } from "./xml.js";
 
@@ -49,6 +50,8 @@ export type SvgImport =
       node: ElementNode | FrameNode;
       /** What was left out, in words ("2 <text> elements (add text as text layers)"). */
       leftOut: string[];
+      /** Things worth knowing that aren't "left out" (a fill that fell back to currentColor). */
+      notes: string[];
     }
   | { ok: false; message: string; leftOut: string[] };
 
@@ -74,7 +77,6 @@ export function looksLikeSvg(text: string): boolean {
 
 const REASONS: Record<string, string> = {
   script: "scripts never run in a deck",
-  style: "style sheets (only inline styles are read)",
   text: "add text as text layers",
   image: "add images as image layers",
   use: "references to other shapes",
@@ -115,6 +117,8 @@ type PaintRef =
 
 interface Style {
   fill: PaintRef;
+  /** Whether anything (the shape, an ancestor, a style sheet) has set the fill. */
+  fillSet: boolean;
   fillOpacity: number;
   fillRule: "nonzero" | "evenodd";
   stroke: PaintRef;
@@ -129,9 +133,13 @@ interface Style {
   hidden: boolean;
 }
 
-/** SVG's own defaults (not Veloce's: a path with no fill set is black, its stroke none). */
+/**
+ * SVG's defaults, except that a fill nobody set is the import's currentColor instead of
+ * SVG's black (D127 §14): black vanishes on a dark theme. The stroke's default stays none.
+ */
 const ROOT_STYLE: Style = {
-  fill: { kind: "color", rgba: [0, 0, 0, 1] },
+  fill: { kind: "current" },
+  fillSet: false,
   fillOpacity: 1,
   fillRule: "nonzero",
   stroke: { kind: "none" },
@@ -146,7 +154,14 @@ const ROOT_STYLE: Style = {
 
 const NAMED = CSS_NAMED_COLORS;
 
-function parsePaint(value: string, leftOut: LeftOut, inStop = false): PaintRef | null {
+/** A paint value is a color, a token or a `url(#id) fallback`: anything longer is hostile. */
+const MAX_PAINT_LENGTH = 500;
+
+function parsePaint(value: string, leftOut: LeftOut): PaintRef | null {
+  if (value.length > MAX_PAINT_LENGTH) {
+    leftOut.add(`a paint value over ${MAX_PAINT_LENGTH} characters (ignored)`);
+    return null;
+  }
   const v = value.trim();
   const lower = v.toLowerCase();
   if (lower === "none" || lower === "transparent") return { kind: "none" };
@@ -154,7 +169,7 @@ function parsePaint(value: string, leftOut: LeftOut, inStop = false): PaintRef |
   if (/^\$color\.[a-zA-Z][a-zA-Z0-9-]*$/.test(v)) return { kind: "token", token: v as Color };
   const url = /^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)\s*(.*)$/i.exec(v);
   if (url) {
-    const fallback = url[2] ? parsePaint(url[2], leftOut, inStop) : null;
+    const fallback = url[2] ? parsePaint(url[2], leftOut) : null;
     return { kind: "url", id: url[1] ?? "", ...(fallback && { fallback }) };
   }
   if (/^url\(/i.test(v)) {
@@ -164,20 +179,18 @@ function parsePaint(value: string, leftOut: LeftOut, inStop = false): PaintRef |
   const rgba = readColor(v);
   if (rgba) return { kind: "color", rgba: [...rgba] };
   // Valid CSS we don't read (var(), hwb()) is drawn in currentColor, so it
-  // follows the theme instead of turning black on a dark one. A gradient stop has no
-  // currentColor, so it keeps black. Nonsense is ignored as SVG does: the inherited fill
-  // (black by default) and no stroke.
+  // follows the theme instead of turning black on a dark one; a gradient stop too (SVG
+  // allows `stop-color="currentColor"`). Nonsense is ignored as SVG does: the inherited
+  // fill (currentColor if none was set) and no stroke; a stop's own fallback is black.
   const css = /^(?:oklch|oklab|lab|lch|color|color-mix|hwb|var)\(/i.test(v);
-  if (css && !inStop) {
+  if (css) {
     leftOut.add(
       `the color "${v.slice(0, 40)}" (${v.slice(0, v.indexOf("("))}() isn't read: use hex, rgb(), hsl() or a name; drawn in currentColor, the theme's text color unless you set "color")`,
     );
     return { kind: "current" };
   }
   leftOut.add(
-    css
-      ? `the color "${v.slice(0, 40)}" (${v.slice(0, v.indexOf("("))}() isn't read: use hex, rgb(), hsl() or a name; a gradient stop drawn in black)`
-      : `the color "${v.slice(0, 40)}" (not a color, so ignored as SVG does: the inherited fill, black by default, and no stroke)`,
+    `the color "${v.slice(0, 40)}" (not a color, so ignored as SVG does: the inherited fill, currentColor by default, and no stroke)`,
   );
   return null;
 }
@@ -234,10 +247,18 @@ const fraction = (v: string | undefined): number | null => {
 };
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** Presentation attributes, overridden by the `style` attribute's declarations. */
-function properties(el: XmlElement): Map<string, string> {
+/**
+ * Presentation attributes, overridden by the style sheet's rules (tag, then class), then by
+ * the `style` attribute's declarations.
+ */
+function properties(el: XmlElement, sheet?: StyleSheet | null): Map<string, string> {
   const props = new Map<string, string>();
   for (const [k, v] of el.attrs) props.set(k, v);
+  if (sheet) {
+    for (const [k, v] of matchStyleSheet(sheet, localName(el.name), el.attrs.get("class"))) {
+      props.set(k, v);
+    }
+  }
   const style = el.attrs.get("style");
   if (style) {
     for (const decl of style.split(";")) {
@@ -254,11 +275,17 @@ function properties(el: XmlElement): Map<string, string> {
   return props;
 }
 
-function inherit(parent: Style, el: XmlElement, leftOut: LeftOut): Style {
-  const p = properties(el);
+function inherit(parent: Style, el: XmlElement, leftOut: LeftOut, sheet: StyleSheet | null): Style {
+  const p = properties(el, sheet);
   const s: Style = { ...parent, opacity: parent.opacity };
   const fill = p.get("fill");
-  if (fill !== undefined && fill !== "inherit") s.fill = parsePaint(fill, leftOut) ?? s.fill;
+  if (fill !== undefined && fill !== "inherit") {
+    const paint = parsePaint(fill, leftOut);
+    if (paint) {
+      s.fill = paint;
+      s.fillSet = true;
+    }
+  }
   const stroke = p.get("stroke");
   if (stroke !== undefined && stroke !== "inherit") {
     s.stroke = parsePaint(stroke, leftOut) ?? s.stroke;
@@ -354,6 +381,12 @@ function parseTransform(value: string): Affine | null {
 // ── Shapes ──────────────────────────────────────────────────────────────────────────────
 
 const SHAPES = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"]);
+
+/** The drawable shapes at or under `el` (what a display:none on it hides). */
+function countShapes(el: XmlElement): number {
+  const own = SHAPES.has(localName(el.name)) ? 1 : 0;
+  return el.children.reduce((n, child) => n + countShapes(child), own);
+}
 const GROUPS = new Set(["g", "svg", "a", "switch"]);
 /** Never drawn on their own, and fine to skip quietly. */
 const QUIET = new Set([
@@ -365,6 +398,7 @@ const QUIET = new Set([
   "radialGradient",
   "stop",
   "symbol",
+  "style", // read by `collectStyleTexts`, which notes the ones it can't
 ]);
 
 function points(value: string | undefined): [number, number][] | null {
@@ -480,16 +514,20 @@ function shapeSegments(name: string, el: XmlElement): PathSegment[] | string {
 
 interface GradientStop {
   offset: number;
+  /** The stop's color and alpha. For a `current` stop only the alpha counts. */
   rgba: [number, number, number, number];
+  /** `stop-color: currentColor` (or a color we can't read): the import's currentColor. */
+  current?: boolean;
 }
 
-function collectGradients(root: XmlElement): Map<string, XmlElement> {
-  const out = new Map<string, XmlElement>();
+/** The bodies of the `<style>` elements (CSS only; `type` may be absent or text/css). */
+function collectStyleTexts(root: XmlElement, leftOut: LeftOut): string[] {
+  const out: string[] = [];
   const visit = (el: XmlElement) => {
-    const name = localName(el.name);
-    const id = el.attrs.get("id");
-    if (id && (name === "linearGradient" || name === "radialGradient") && !out.has(id)) {
-      out.set(id, el);
+    if (localName(el.name) === "style" && el.text) {
+      const type = (el.attrs.get("type") ?? "text/css").trim().toLowerCase();
+      if (type === "text/css" || type === "") out.push(el.text);
+      else leftOut.add(`a <style type="${type.slice(0, 30)}"> sheet (only CSS is read)`);
     }
     for (const child of el.children) visit(child);
   };
@@ -497,11 +535,48 @@ function collectGradients(root: XmlElement): Map<string, XmlElement> {
   return out;
 }
 
+function collectGradients(root: XmlElement): {
+  gradients: Map<string, XmlElement>;
+  ids: Set<string>;
+} {
+  const out = new Map<string, XmlElement>();
+  const ids = new Set<string>();
+  const visit = (el: XmlElement) => {
+    const name = localName(el.name);
+    const id = el.attrs.get("id");
+    if (id) ids.add(id);
+    if (id && (name === "linearGradient" || name === "radialGradient") && !out.has(id)) {
+      out.set(id, el);
+    }
+    for (const child of el.children) visit(child);
+  };
+  visit(root);
+  return { gradients: out, ids };
+}
+
 /** A gradient's own stops, or (once) those of the gradient its `href` points at. */
 function stopsOf(
   el: XmlElement,
   gradients: Map<string, XmlElement>,
   leftOut: LeftOut,
+  sheet: StyleSheet | null,
+  cache: Map<XmlElement, GradientStop[]>,
+): GradientStop[] {
+  // Once per gradient, not once per shape that uses it: 8000 shapes on a 3000-stop gradient
+  // must not read 24 million stops. Thinned here for the same reason.
+  const hit = cache.get(el);
+  if (hit) return hit;
+  const stops = readStops(el, gradients, leftOut, sheet);
+  const result = stops.length > 16 ? thin(stops, 16) : stops;
+  cache.set(el, result);
+  return result;
+}
+
+function readStops(
+  el: XmlElement,
+  gradients: Map<string, XmlElement>,
+  leftOut: LeftOut,
+  sheet: StyleSheet | null,
 ): GradientStop[] {
   const own = el.children.filter((c) => localName(c.name) === "stop");
   let source = own;
@@ -512,14 +587,18 @@ function stopsOf(
   }
   let last = 0;
   return source.map((stop) => {
-    const p = properties(stop);
+    const p = properties(stop, sheet);
     const offset = Math.max(last, clamp01(fraction(p.get("offset")) ?? 0));
     last = offset;
-    const color = parsePaint(p.get("stop-color") ?? "black", leftOut, true);
+    // A stop with no color falls back to currentColor (D127 §15); a color we can't read too.
+    const stopColor = p.get("stop-color");
+    const color: PaintRef | null =
+      stopColor === undefined ? { kind: "current" } : parsePaint(stopColor, leftOut);
     const rgba: [number, number, number, number] =
       color?.kind === "color" ? [...color.rgba] : [0, 0, 0, 1];
     rgba[3] *= clamp01(fraction(p.get("stop-opacity")) ?? 1);
-    return { offset, rgba };
+    // currentColor and the theme tokens are resolved where the import's currentColor is known.
+    return { offset, rgba, ...(color?.kind === "current" && { current: true }) };
   });
 }
 
@@ -589,9 +668,26 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
     return { ok: false, message: `Expected an <svg> root, got <${root.name}>`, leftOut: [] };
   }
 
-  const gradients = collectGradients(root);
+  const { gradients, ids: elementIds } = collectGradients(root);
+  const skippedStyles = new Set<string>();
+  const sheet = parseStyleSheet(collectStyleTexts(root, leftOut), skippedStyles);
+  if (skippedStyles.size > 0) {
+    leftOut.add(
+      `parts of the style sheet (not read: ${[...skippedStyles].join(", ")}; only .class and tag rules for fill, stroke and opacity are)`,
+    );
+  }
+  const stopCache = new Map<XmlElement, GradientStop[]>();
+  let unsetFills = 0;
+  /** Shapes hidden by display:none / visibility:hidden: dropped, and said so (D127 §17). */
+  let hiddenShapes = 0;
   const currentColor = options.currentColor ?? "$color.text";
   const pieces: Piece[] = [];
+
+  /** A stop's color: its own, or the import's currentColor at the stop's alpha. */
+  const stopColor = (stop: GradientStop, opacity: number): Color =>
+    stop.current
+      ? currentColorAt(currentColor, clamp01(stop.rgba[3] * opacity))
+      : toColor(stop.rgba, opacity);
 
   const paintOf = (
     ref: PaintRef,
@@ -612,12 +708,18 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
         const el = gradients.get(ref.id);
         if (!el) {
           if (ref.fallback) return paintOf(ref.fallback, opacity, local, forStroke);
+          if (!elementIds.has(ref.id)) {
+            leftOut.add(
+              `${forStroke ? "stroke" : "fill"} url(#${ref.id.slice(0, 40)}): no such gradient, drawn in currentColor`,
+            );
+            return currentColorAt(currentColor, opacity);
+          }
           leftOut.add("fills that point at missing or unsupported paint (pattern fills)");
           return null;
         }
-        const stops = stopsOf(el, gradients, leftOut);
+        const stops = stopsOf(el, gradients, leftOut, sheet, stopCache);
         if (stops.length === 0) return null;
-        const solid = (stop: GradientStop) => toColor(stop.rgba, opacity);
+        const solid = (stop: GradientStop) => stopColor(stop, opacity);
         if (forStroke) {
           leftOut.add("gradient strokes (drawn in their first color)");
           return solid(stops[0] as GradientStop);
@@ -634,8 +736,7 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
     opacity: number,
     local: PathSegment[],
   ): Paint | null => {
-    const kept = stops.length > 16 ? thin(stops, 16) : stops;
-    const ourStops = kept.map((s) => ({ offset: s.offset, color: toColor(s.rgba, opacity) }));
+    const ourStops = stops.map((s) => ({ offset: s.offset, color: stopColor(s, opacity) }));
     const attr = (k: string) => gradientAttr(el, k, gradients);
     if (attr("gradientTransform")) leftOut.add("gradient transforms (drawn untransformed)");
     // Gradient coordinates → fractions of the shape's box, the way our paint measures.
@@ -665,7 +766,10 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
     const y2 = fy(read("y2", userSpace ? box.y : 0));
     const dx = x2 - x1;
     const dy = y2 - y1;
-    if (Math.hypot(dx, dy) < 1e-9) return toColor(kept.at(-1)?.rgba ?? [0, 0, 0, 1], opacity);
+    if (Math.hypot(dx, dy) < 1e-9)
+      return stops.length
+        ? stopColor(stops[stops.length - 1] as GradientStop, opacity)
+        : toColor([0, 0, 0, 1], opacity);
     // CSS angle: 0 = towards the top, 90 = right.
     const angle = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
     // Where (x1, y1) and (x2, y2) fall on CSS's gradient line through the box's center.
@@ -700,8 +804,11 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
     }
     if (name === "a") leftOut.add(describeElement("a"));
     // display: none hides the whole subtree; visibility is inherited, and a child may undo it.
-    if (properties(el).get("display") === "none") return;
-    const own = inherit(style, el, leftOut);
+    if (properties(el, sheet).get("display") === "none") {
+      hiddenShapes += countShapes(el);
+      return;
+    }
+    const own = inherit(style, el, leftOut, sheet);
     let m = ctm;
     const transform = el.attrs.get("transform");
     if (transform) {
@@ -722,7 +829,10 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
       for (const child of el.children) visit(child, own, m);
       return;
     }
-    if (own.hidden) return;
+    if (own.hidden) {
+      hiddenShapes++;
+      return;
+    }
     const local = shapeSegments(name, el);
     if (typeof local === "string") {
       leftOut.add(local);
@@ -731,6 +841,7 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
     if (local.length === 0) return;
     const fill =
       name === "line" ? null : paintOf(own.fill, own.fillOpacity * own.opacity, local, false);
+    if (fill && !own.fillSet && name !== "line") unsetFills++;
     const scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
     const strokeRoot = own.strokeWidth * scale;
     const strokeColor =
@@ -765,6 +876,18 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
 
   visit(root, ROOT_STYLE, IDENTITY);
 
+  const notes: string[] = [];
+  if (hiddenShapes > 0) {
+    notes.push(
+      `${hiddenShapes} shape${hiddenShapes === 1 ? "" : "s"} hidden (display:none / visibility:hidden) ${hiddenShapes === 1 ? "was" : "were"} left out; remove the hiding from the SVG to import ${hiddenShapes === 1 ? "it" : "them"}`,
+    );
+  }
+  if (unsetFills > 0) {
+    notes.push(
+      `${unsetFills} shape${unsetFills === 1 ? " had" : "s had"} no fill: drawn in currentColor (${options.currentColor ? `"${options.currentColor}"` : "the theme's text color"}); set fill="black" in the SVG to keep black`,
+    );
+  }
+
   // The SVG's coordinate box: its viewBox, else its size, else what it draws.
   const viewBox = rootViewBox(root, pieces, leftOut);
   if (pieces.length === 0 || !viewBox) {
@@ -784,6 +907,24 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
   else {
     const w = number(root.attrs.get("width"));
     if (w && w > 0) scale = w / viewBox.width;
+  }
+
+  // The vector element's limits (ViewBoxSchema, the node size): say so here, with the fix,
+  // instead of a validation error on an inner layer.
+  const tooBig = Math.max(viewBox.width * scale, viewBox.height * scale);
+  const outOfRange =
+    Math.abs(viewBox.x) > 1e6 ||
+    Math.abs(viewBox.y) > 1e6 ||
+    viewBox.width > 1e6 ||
+    viewBox.height > 1e6 ||
+    !Number.isFinite(tooBig) ||
+    tooBig > 100_000;
+  if (outOfRange) {
+    return {
+      ok: false,
+      message: `This SVG's size is out of range (viewBox ${[viewBox.x, viewBox.y, viewBox.width, viewBox.height].map((n) => round(n, 2)).join(" ")}, drawn ${round(viewBox.width * scale, 0)} x ${round(viewBox.height * scale, 0)}): the viewBox coordinates must stay within ±1000000 and the node's width and height within 100000. Scale the SVG down (a smaller viewBox), or set "width" (for example 400) so it is fitted to that size.`,
+      leftOut: leftOut.list(),
+    };
   }
 
   const precision = Math.min(
@@ -834,6 +975,7 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
         props: vectorProps(only, d, viewBox),
       },
       leftOut: leftOut.list(),
+      notes,
     };
   }
 
@@ -888,6 +1030,7 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
       children,
     },
     leftOut: leftOut.list(),
+    notes,
   };
 }
 

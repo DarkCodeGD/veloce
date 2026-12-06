@@ -141,6 +141,7 @@ describe.skipIf(problem !== null)(
           children: [
             { id: "kpi", type: "text", props: { content: "70 cherries", style: "$text.display" } },
             { id: "cap", type: "text", props: { content: "per cup of coffee" } },
+            { id: "cup", type: "shape", props: { shape: "ellipse" }, width: 300, height: 300 },
           ],
         },
       });

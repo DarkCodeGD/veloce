@@ -7,6 +7,13 @@
  * slide without guessing (or looking at a screenshot).
  */
 
+import {
+  countUpMisfit,
+  FULL_BLEED,
+  POP_GROWTH,
+  type SlideGeometry,
+  slideGeometry,
+} from "./choreography.js";
 import { compileSlide, type EffectResolver } from "./evaluate.js";
 import { sectionAt } from "./fields.js";
 import { parentOf } from "./layout-motion.js";
@@ -75,11 +82,13 @@ export const LINT_RULES = {
   "flat-turn":
     "An animation turns a layer in 3D (a flip, rotateX/rotateY), but its frame has no `perspective`, so it draws as a flat squash.",
   "draws-nothing":
-    "A shape, line or vector draws nothing: its box has no width or height, its fill is transparent with no stroke, its path has no area, its opacity is 0 with nothing animating it, or its two ends are the same point.",
+    "A shape, line or vector draws nothing: its box has no width or height, its fill is transparent with no stroke, its path has no area, its opacity is 0 with nothing animating it, or its two ends are the same point. Also one drawn so faintly it can't be seen: under 5% strength (its opacity, and its frames', times its strongest paint's alpha).",
   "invisible-graphic":
     "A line, shape or vector is painted in (nearly) the same color as what's behind it, so it can't be seen: a line in the background color, a check mark stroked in its disc's color.",
+  "line-crosses-text":
+    "A line is drawn across a text's letters (a connector or rule running through a label). A line that only touches the text, like a callout ending at its label, isn't flagged.",
   "effect-misfit":
-    "An effect plays on a layer it can't show on well (an installed effect says why: count-up on text with no number).",
+    "An effect plays on a layer it can't show on well: count-up on text with no number, on a step's number (\"1. Fill\") or on a year; an entrance or emphasis that grows a layer past the slide (a wide title zooming in); a loop on a connector or on a part a connector joins (the line stays while the part drifts off it).",
 } as const;
 export type LintRule = keyof typeof LINT_RULES;
 
@@ -92,6 +101,8 @@ export interface LintIssue {
   message: string;
   /** What to change, concretely. */
   fix: string;
+  /** The measured contrast ratio, for the contrast rules (so callers needn't read the message). */
+  ratio?: number;
 }
 
 export interface LintOptions {
@@ -147,7 +158,28 @@ export const LINT_LIMITS = {
    * measures lightness, and a red mark on a blue shape of the same lightness shows by hue.
    */
   invisibleChannels: 24,
+  /**
+   * A graphic drawn at under this strength (its opacity and its frames' times its strongest
+   * paint's alpha) can't be seen: `$color.text/2`, `#ffffff05`, opacity 0.03. A faint glow
+   * or watermark is a look from about 6–10% up.
+   */
+  faintStrength: 0.05,
 } as const;
+
+/**
+ * Rules that need the renderer's measurements: a lint run without them can't report these,
+ * so a caller that remembers what it showed must not forget them on such a run.
+ */
+export const MEASURED_LINT_RULES: ReadonlySet<LintRule> = new Set([
+  "overflow",
+  "off-canvas",
+  "overlap",
+  "low-contrast",
+  "small-text",
+  "empty-space",
+  "invisible-graphic",
+  "line-crosses-text",
+]);
 
 const SEVERITY_ORDER: Record<LintSeverity, number> = { error: 0, warning: 1, info: 2 };
 
@@ -158,6 +190,7 @@ export function lintDeck(deck: Deck, options: LintOptions = {}): LintIssue[] {
     if (only && !only.has(slide.id)) return;
     const slideIssues = [
       ...structuralRules(slide),
+      ...faintGraphicRules(slide, deck.theme),
       ...sectionFieldRules(deck, slide, index),
       ...positionRules(slide),
       ...matchKeyRules(slide),
@@ -167,6 +200,7 @@ export function lintDeck(deck: Deck, options: LintOptions = {}): LintIssue[] {
       ...tokenRules(slide, deck.theme),
       ...visualRules(slide, options.measurements?.get(slide.id)),
       ...invisibleGraphicRules(slide, deck.theme, options.measurements?.get(slide.id)),
+      ...lineCrossesTextRules(slide, options.measurements?.get(slide.id)),
       ...balanceRules(slide, options.measurements?.get(slide.id)),
     ];
     slideIssues.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
@@ -202,6 +236,19 @@ const isElement = (node: Node): node is ElementNode => node.kind === "element";
 function describe(node: Node): string {
   const kind = node.kind === "frame" ? "frame" : node.type;
   return node.name ? `${kind} "${node.id}" (${node.name})` : `${kind} "${node.id}"`;
+}
+
+/**
+ * A text layer by what it says (`text "Quarterly results"`, cut at 40 characters): the ID is in
+ * the issue's node list, and the words are what the agent recognizes. Anything else, or text
+ * with nothing in it, is described by ID as usual.
+ */
+function describeByContent(node: Node): string {
+  if (node.kind !== "element" || node.type !== "text") return describe(node);
+  const words = (textOf(node) ?? "").replace(/\s+/g, " ").trim();
+  if (!words) return describe(node);
+  const shown = words.length > 40 ? `${words.slice(0, 39).trimEnd()}…` : words;
+  return `text "${shown.replaceAll('"', "'")}"`;
 }
 
 function textOf(node: ElementNode): string | null {
@@ -394,6 +441,7 @@ function motionRules(deck: Deck, slide: Slide, hooks: MotionLintHooks): LintIssu
   const issues: LintIssue[] = [];
   const tokens = slideMotionTokens(deck, slide);
   const nodes = new Map(visibleNodes(slide).map(({ node }) => [node.id, node]));
+  let geometry: SlideGeometry | undefined;
 
   // Morph partners: at rest when the slide arrives, and when it leaves.
   const { arriving, leaving } = morphPartners(deck, slide);
@@ -463,18 +511,103 @@ function motionRules(deck: Deck, slide: Slide, hooks: MotionLintHooks): LintIssu
     }
     // The effect's own word on this layer.
     const warning = animation.effect && hooks.effectWarning?.(animation.effect, target);
-    if (warning) {
+    const misfit = (message: string, fix: string) =>
       issues.push({
         rule: "effect-misfit",
         severity: "warning",
         slideId: slide.id,
         nodeIds: [target.id],
-        message: `Animation "${stored.id}": ${warning.message}`,
-        fix: warning.fix,
+        message: `Animation "${stored.id}": ${message}`,
+        fix,
       });
+    if (warning) misfit(warning.message, warning.fix);
+    const name = typeof animation.effect === "string" ? animation.effect : animation.effect?.name;
+    // Counting up what isn't a figure (D8): a step's number, a year.
+    if (!warning && name === "count-up" && target.kind === "element" && target.type === "text") {
+      const why = countUpMisfit(toPlainText((target.props.content ?? "") as never));
+      if (why) {
+        misfit(
+          `count-up on "${target.id}", ${why}.`,
+          `Use fade-in or slide-in on "${target.id}"; keep count-up for figures ("42%", "$4.2M").`,
+        );
+      }
+    }
+    geometry ??= slideGeometry(slide, deck.stage, deck.theme);
+    // Growing past the slide (D6): judged from each moving layer's box middle (a staggered
+    // frame's items), as it scales. A layer covering the stage may (the slide clips it).
+    const growth = growthOf(tracks, resolved?.easing ?? animation.easing);
+    const movers =
+      animation.stagger && target.kind === "frame"
+        ? target.children.filter((c) => !c.hidden)
+        : [target];
+    const { width: stageW, height: stageH } = deck.stage;
+    for (const mover of growth > 1 ? movers : []) {
+      const reach = geometry.reach(mover.id);
+      if (!reach || (reach.width >= stageW * FULL_BLEED && reach.height >= stageH * FULL_BLEED)) {
+        continue;
+      }
+      const wide = reach.width * growth > stageW;
+      if (!wide && reach.height * growth <= stageH) continue;
+      const size = `${Math.round(reach.width * growth)}×${Math.round(reach.height * growth)}`;
+      const text = mover.kind === "element" && mover.type === "text" && wide;
+      misfit(
+        `${name ?? "it"} grows "${mover.id}" to about ${growth.toFixed(2)}× (${size} px), past the ${stageW}×${stageH} slide, so it's cropped as it lands.`,
+        `Use slide-in or fade-in on "${target.id}"${text ? `, or hug its width ("width": "hug") or center it ("align": "center") so it grows from its words' middle` : ""}, or a smaller "scale".`,
+      );
+      break;
+    }
+    // A loop on a connector, or on a part one joins: the line and the part drift apart.
+    if (animation.repeat === "forever" && hasMotion(tracks)) {
+      const joined = loopOnConnector(geometry, target);
+      if (joined) misfit(joined.message, joined.fix);
     }
   }
   return issues;
+}
+
+/**
+ * How big an animation grows its layer before it lands (D6): its largest scale on the way
+ * (an exit's end aside: it's leaving), and a spring's overshoot (pop-in springs a tenth
+ * past its size).
+ */
+function growthOf(tracks: Record<string, unknown>, easing: unknown): number {
+  const scale = tracks.scale as { at: number; value: unknown }[] | undefined;
+  let most = 1;
+  for (const k of scale ?? []) {
+    if (k.at < 1 && typeof k.value === "number") most = Math.max(most, k.value);
+  }
+  const spring = (easing as { spring?: { bounce?: number } } | undefined)?.spring;
+  if (scale && spring && (spring.bounce ?? 0) > 0) most = Math.max(most, POP_GROWTH);
+  return most;
+}
+
+/** Tracks that move a layer (not just fade or recolor it). */
+const hasMotion = (tracks: Record<string, unknown>): boolean =>
+  ["x", "y", "scale", "scaleX", "scaleY", "rotate", "rotateX", "rotateY"].some((k) => k in tracks);
+
+/** A loop on a connector, or on a layer one joins that doesn't carry the line with it. */
+function loopOnConnector(
+  geometry: SlideGeometry,
+  target: Slide["root"]["children"][number],
+): { message: string; fix: string } | undefined {
+  const own = geometry.connectors.get(target.id);
+  if (own) {
+    return {
+      message: `"${target.id}" loops, but it's a connector between ${own.map((id) => `"${id}"`).join(" and ")}: its ends drift off what they join.`,
+      fix: `Remove the loop on "${target.id}" (loop the whole drawing's frame instead, or a layer nothing points at).`,
+    };
+  }
+  for (const [line, ends] of geometry.connectors) {
+    if (containsNode(target, line)) continue; // the loop carries the line along
+    const joined = ends.find((id) => id === target.id || containsNode(target, id));
+    if (joined) {
+      return {
+        message: `"${target.id}" loops, but connector "${line}" points at ${joined === target.id ? "it" : `"${joined}" in it`}: the line stays while it drifts off.`,
+        fix: `Remove the loop on "${target.id}", or loop a frame holding both "${target.id}" and "${line}".`,
+      };
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -801,13 +934,7 @@ function visualRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[]
       });
     } else if (node.kind === "element" && node.type === "line") {
       // A line's ends are fractions of its box, and may lie outside it: check where it draws.
-      const end = (p: unknown, fallback: { x: number; y: number }) => {
-        const q = (p ?? fallback) as { x?: unknown; y?: unknown };
-        const fx = typeof q.x === "number" ? q.x : fallback.x;
-        const fy = typeof q.y === "number" ? q.y : fallback.y;
-        return { x: b.x + fx * b.width, y: b.y + fy * b.height };
-      };
-      const ends = [end(node.props.from, { x: 0, y: 0.5 }), end(node.props.to, { x: 1, y: 0.5 })];
+      const ends = lineEnds(node, b);
       const outside = ends.filter(
         (e) => e.x < -tol || e.y < -tol || e.x > stage.width + tol || e.y > stage.height + tol,
       );
@@ -922,7 +1049,8 @@ function visualRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[]
         rule: "low-contrast",
         severity: worst.ratio < 2 ? "error" : "warning",
         nodeIds: [node.id, shape],
-        message: `${describe(node)} runs off the ${what} it sits on: the part outside it has a contrast of ${worst.ratio.toFixed(2)}:1 against what's behind it there (needs ${worst.needed}:1).`,
+        ratio: worst.ratio,
+        message: `${describeByContent(node)} runs off the ${what} it sits on: the part outside it has a contrast of ${worst.ratio.toFixed(2)}:1 against what's behind it there (needs ${worst.needed}:1).`,
         fix: `Keep the text inside the outline: shorten it, use a smaller text style, make "${shape}" bigger, or give the text a fixed width narrower than the shape so it wraps onto more lines. Check with render_preview.`,
       });
     } else if (worst) {
@@ -930,7 +1058,8 @@ function visualRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[]
         rule: "low-contrast",
         severity: worst.ratio < 2 ? "error" : "warning",
         nodeIds: [node.id],
-        message: `${describe(node)} has a contrast of ${worst.ratio.toFixed(2)}:1 against what's behind it (needs ${worst.needed}:1).`,
+        ratio: worst.ratio,
+        message: `${describeByContent(node)} has a contrast of ${worst.ratio.toFixed(2)}:1 against what's behind it (needs ${worst.needed}:1).`,
         fix: worst.sample.gradient
           ? "A gradient behind it is too close to the text color where the text sits. Move the text to the part that contrasts, change that stop's color or opacity, or use a text color that contrasts with it."
           : 'Use "$color.text" or "$color.muted" on the slide background and "$color.surface" cards, "$color.on-primary" on "$color.primary" fills, or change the background.',
@@ -945,6 +1074,101 @@ function visualRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[]
         fix: `Use "$text.caption" (${LINT_LIMITS.minFontSize}px) or a larger text style.`,
       });
     }
+  }
+  return issues;
+}
+
+// ── Faint graphics (D127 §14) ─────────────────────────────────────────────────────────
+
+/** A paint's alpha, 0–1: a color's, a gradient's strongest stop's; an image counts as 1. */
+function paintAlpha(theme: Theme, paint: unknown): number {
+  if (typeof paint === "string") {
+    if (paint === "transparent") return 0;
+    const css = resolveColor(theme, paint);
+    const rgba = css === undefined ? null : parseCssColor(css);
+    return rgba ? rgba[3] : 1; // unreadable: not this rule's to judge
+  }
+  if (paint && typeof paint === "object" && Array.isArray((paint as { stops?: unknown }).stops)) {
+    const stops = (paint as { stops: { color?: unknown }[] }).stops;
+    return Math.max(0, ...stops.map((stop) => paintAlpha(theme, stop.color)));
+  }
+  return 1;
+}
+
+/** A graphic's paints by part, the plugins' defaults included (see `graphicPaints`). */
+function paintsOf(node: ElementNode): { part: string; prop: string; paint: unknown }[] {
+  const props = node.props;
+  if (node.type === "line") {
+    return [{ part: "color", prop: "color", paint: props.color ?? "$color.text" }];
+  }
+  const stroke = (props.stroke ?? undefined) as { color?: unknown; width?: unknown } | undefined;
+  return [
+    {
+      part: "fill",
+      prop: "fill",
+      paint: props.fill ?? (node.type === "shape" ? "$color.primary" : "$color.text"),
+    },
+    ...(stroke && (typeof stroke.width !== "number" || stroke.width > 0)
+      ? [{ part: "stroke", prop: "stroke.color", paint: stroke.color }]
+      : []),
+  ];
+}
+
+/**
+ * A graphic drawn too faintly to see: its opacity (and its frames') times its strongest
+ * paint's alpha under `LINT_LIMITS.faintStrength`. One at exactly 0 is the other
+ * `draws-nothing` checks' (a /0 color, opacity 0). An animation that keyframes a paint to a
+ * visible color brings it in, so it isn't flagged; opacity can't (motion multiplies it, and
+ * stays at most 1).
+ */
+function faintGraphicRules(slide: Slide, theme: Theme): LintIssue[] {
+  const issues: LintIssue[] = [];
+  const opacityOf = new Map<string, number>();
+  const visit = (node: Node, above: number) => {
+    if (node.hidden) return;
+    const own = above * (node.opacity ?? 1);
+    opacityOf.set(node.id, own);
+    if (node.kind === "frame") for (const child of node.children) visit(child, own);
+  };
+  visit(slide.root, 1);
+  const pct = (v: number) => `${Number((v * 100).toPrecision(2))}%`;
+  for (const { node } of visibleNodes(slide)) {
+    if (node.kind !== "element" || !isGraphic(node)) continue;
+    const opacity = opacityOf.get(node.id) ?? 1;
+    const paints = paintsOf(node).map((p) => ({ ...p, alpha: paintAlpha(theme, p.paint) }));
+    const alpha = Math.max(0, ...paints.map((p) => p.alpha));
+    const strength = opacity * alpha;
+    if (strength <= 0 || strength >= LINT_LIMITS.faintStrength) continue;
+    // Brought in by an animation that keyframes one of its paints to a color that shows.
+    const raised = (slide.animations ?? []).some(
+      (a) =>
+        a.target === node.id &&
+        Object.entries(a.tracks ?? {}).some(
+          ([key, frames]) =>
+            paints.some((p) => key === `props.${p.prop}`) &&
+            frames.some((f) => opacity * paintAlpha(theme, f.value) >= LINT_LIMITS.faintStrength),
+        ),
+    );
+    if (raised) continue;
+    const strongest = paints.reduce((a, b) => (b.alpha > a.alpha ? b : a));
+    const written =
+      typeof strongest.paint === "string" ? ` (${JSON.stringify(strongest.paint)})` : "";
+    const parts = [
+      opacity < 1 &&
+        `opacity ${Number(opacity.toPrecision(2))}${(node.opacity ?? 1) === opacity ? "" : " (with its frames')"}`,
+      alpha < 1 && `its ${strongest.part}${written} at ${pct(alpha)} alpha`,
+    ].filter(Boolean);
+    issues.push({
+      rule: "draws-nothing",
+      severity: "warning",
+      slideId: slide.id,
+      nodeIds: [node.id],
+      message: `${describeLayer(node)} is too faint to see: ${parts.join(" and ")} draw it at ${pct(strength)} strength (under ${pct(LINT_LIMITS.faintStrength)}).`,
+      fix:
+        alpha < 1
+          ? `For a faint glow or watermark, use 10–30%: "${strongest.prop}": "$color.text/20" (or opacity 0.2); otherwise give it a full color. Remove it if it isn't meant to show.`
+          : 'For a faint glow or watermark, use an "opacity" of 0.1–0.3; otherwise 1. Remove it if it isn\'t meant to show.',
+    });
   }
   return issues;
 }
@@ -1013,8 +1237,9 @@ export function graphicProbes(node: Node, few = false): BoxPoint[] | null {
  * What a graphic paints with, by part, the plugins' defaults included (a line is
  * "$color.text", a shape's fill "$color.primary", a vector's "$color.text"; plugins/shape,
  * plugins/vector). Paints that draw nothing (transparent, at /0) are left out:
- * `draws-nothing` covers them. Null when a paint can't be judged as one color (a gradient,
- * an image) or isn't one the theme has.
+ * `draws-nothing` covers them. A gradient gives one paint per stop (it blends in only when
+ * every stop does). Null when a paint can't be judged as colors (an image) or isn't one the
+ * theme has.
  */
 function graphicPaints(
   node: ElementNode,
@@ -1037,7 +1262,19 @@ function graphicPaints(
         ];
   const paints: { part: string; prop: string; written: string; rgba: Rgba }[] = [];
   for (const [part, prop, value] of raw) {
-    if (typeof value !== "string") return null; // a gradient or an image
+    // A gradient is judged stop by stop: invisible only when every stop is (D127 §14).
+    const stops = gradientStops(value);
+    if (stops) {
+      for (const stop of stops) {
+        const css = typeof stop === "string" ? resolveColor(theme, stop) : undefined;
+        const rgba = css === undefined ? null : parseCssColor(css);
+        if (!rgba) return null;
+        if (rgba[3] === 0) continue;
+        paints.push({ part: `${part} gradient`, prop, written: stop as string, rgba });
+      }
+      continue;
+    }
+    if (typeof value !== "string") return null; // an image
     const css = resolveColor(theme, value);
     const rgba = css === undefined ? null : parseCssColor(css);
     if (!rgba) return null;
@@ -1045,6 +1282,14 @@ function graphicPaints(
     paints.push({ part, prop, written: value, rgba });
   }
   return paints;
+}
+
+/** A gradient paint's stop colors, or null for any other paint. */
+function gradientStops(paint: unknown): unknown[] | null {
+  if (!paint || typeof paint !== "object") return null;
+  const { type, stops } = paint as { type?: unknown; stops?: unknown };
+  if (typeof type !== "string" || !type.endsWith("-gradient") || !Array.isArray(stops)) return null;
+  return stops.map((s) => (s as { color?: unknown })?.color);
 }
 
 /** A paint at full strength: its own alpha left out. */
@@ -1075,8 +1320,10 @@ function themeColorName(theme: Theme, color: Rgba): string | undefined {
 
 /**
  * A graphic that can't be seen against what's painted behind it: every paint it has (a
- * line's color; a shape's or vector's fill and stroke) is alike the color behind it at
- * every probe point (`graphicProbes`), all of them flat colors. A paint is judged at full strength, its own
+ * line's color; a shape's or vector's fill and stroke; every stop of a gradient) is alike
+ * the color behind it at every probe point (`graphicProbes`), all of them flat colors (what's
+ * behind; the graphic's own gradient is judged by its stops). A paint is judged at full
+ * strength, its own
  * opacity and the layer's left out: a faint glow is a look, but a color that matches the
  * background stays invisible at any opacity. A fill with a stroke that shows isn't flagged:
  * the outline shows the shape.
@@ -1116,7 +1363,14 @@ function invisibleGraphicRules(
     const ratio = Math.max(
       ...paints.flatMap((p) => behind.map((b) => contrastRatio(opaque(p.rgba), b))),
     );
-    const what = paints.map((p) => `its ${p.part} (${JSON.stringify(p.written)})`).join(" and ");
+    // A gradient's stops in one: "its fill gradient ("$color.background", "#0b0d12")".
+    const byPart = new Map<string, string[]>();
+    for (const p of paints) {
+      const written = byPart.get(p.part) ?? [];
+      if (!written.includes(JSON.stringify(p.written))) written.push(JSON.stringify(p.written));
+      byPart.set(p.part, written);
+    }
+    const what = [...byPart].map(([part, w]) => `its ${part} (${w.join(", ")})`).join(" and ");
     // Colors that stand out from what's behind it, from the theme's own.
     const standOut = ["$color.text", "$color.primary", "$color.accent", "$color.on-primary"].filter(
       (token) => {
@@ -1125,17 +1379,131 @@ function invisibleGraphicRules(
         return c !== null && c[3] === 1 && contrastRatio(c, back) >= 3;
       },
     );
-    const props = paints.map((p) => `"${p.prop}"`).join(" or ");
+    const props = [...new Set(paints.map((p) => `"${p.prop}"`))].join(" or ");
     issues.push({
       rule: "invisible-graphic",
       severity: "warning",
       slideId: slide.id,
       nodeIds: [node.id],
-      message: `${describeLayer(node)} can't be seen: ${what} ${paints.length === 1 ? "is" : "are"} the same as what's behind it (${backText}), a contrast of ${ratio.toFixed(2)}:1.`,
+      ratio,
+      message: `${describeLayer(node)} can't be seen: ${what} ${byPart.size === 1 ? "is" : "are"} the same as what's behind it (${backText}), a contrast of ${ratio.toFixed(2)}:1.`,
       fix: `Give it a color that stands out from ${backText} behind it (${props}), e.g. ${(standOut.length > 0 ? standOut.slice(0, 2) : ["$color.text"]).map((t) => `"${t}"`).join(" or ")}.`,
     });
   }
   return issues;
+}
+
+// ── Lines through text (D127 §14) ─────────────────────────────────────────────────────
+
+/**
+ * The most of a line's drawn segment (stage pixels) that may lie inside a text's glyph boxes
+ * before it counts as through the letters: a callout whose end touches or pokes into its label
+ * isn't. Also capped at half the text's line height, so a rule crossing small text is caught.
+ */
+const MAX_TOUCH = 16;
+/**
+ * Share of a text line's box height trimmed off its top and bottom before a line counts as
+ * through its letters: a line's box spans the font's ascent and descent, taller than the
+ * glyphs, and a rule grazing the descenders reads as underlining, not striking.
+ */
+const GLYPH_INSET = 0.2;
+
+/**
+ * A line drawn across a text's letters: the part of its drawn segment inside the text's glyph
+ * boxes (`textLines`, trimmed by `GLYPH_INSET`) is more than a touch (`MAX_TOUCH`, or half the
+ * text's line height when that's smaller). That catches a strike-through that starts at the
+ * label's edge and a callout that ends well inside it, and leaves a callout that stops at its
+ * label alone. Rotated lines or text (their own, or an ancestor's) are skipped: the measured
+ * boxes are the rotated shape's bounds, not its glyphs, so the geometry here would be wrong.
+ * Graphics don't count for overlap (D127 §10), so a connector through a
+ * label had no lint. A line hidden where it crosses (a solid layer painted between the two,
+ * like the card under a label) can't be told from here and is still reported: that's rare,
+ * and moving the line is the fix either way.
+ */
+function lineCrossesTextRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[] {
+  if (!m) return [];
+  const issues: LintIssue[] = [];
+  const visible = visibleNodes(slide).map((v) => v.node);
+  const texts = visible.filter(
+    (n): n is ElementNode => isElement(n) && !isGraphic(n) && Boolean(m.nodes[n.id]?.textLines),
+  );
+  if (texts.length === 0) return [];
+  const turned = turnedIds(slide);
+  // Each text's lines' union box, once: a line that misses it can't cross any glyph, and
+  // most lines × texts pairs on a busy slide are far apart.
+  const boxes = new Map<string, Rect>();
+  for (const text of texts) {
+    const lines = m.nodes[text.id]?.textLines ?? [];
+    const x0 = Math.min(...lines.map((r) => r.x));
+    const y0 = Math.min(...lines.map((r) => r.y));
+    const x1 = Math.max(...lines.map((r) => r.x + r.width));
+    const y1 = Math.max(...lines.map((r) => r.y + r.height));
+    if (lines.length > 0) boxes.set(text.id, { x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
+  }
+  for (const node of visible) {
+    if (node.kind !== "element" || node.type !== "line" || turned.has(node.id)) continue;
+    const b = m.nodes[node.id]?.bounds;
+    if (!b || (b.width <= 0 && b.height <= 0)) continue;
+    const [a, z] = lineEnds(node, b);
+    const lx0 = Math.min(a.x, z.x);
+    const lx1 = Math.max(a.x, z.x);
+    const ly0 = Math.min(a.y, z.y);
+    const ly1 = Math.max(a.y, z.y);
+    for (const text of texts) {
+      const tm = m.nodes[text.id];
+      if (!tm?.textLines || turned.has(text.id)) continue;
+      const box = boxes.get(text.id);
+      if (!box) continue;
+      if (lx1 < box.x || lx0 > box.x + box.width || ly1 < box.y || ly0 > box.y + box.height) {
+        continue;
+      }
+      // By the text's glyphs, not its box, which may run far past them (a label 680 px
+      // wide holding 400 px of words): the length of the segment inside each line's glyph box.
+      let inGlyphs = 0;
+      let lineHeight = 0;
+      for (const r of tm.textLines) {
+        const inset = r.height * GLYPH_INSET;
+        const glyphs = { x: r.x, y: r.y + inset, width: r.width, height: r.height - 2 * inset };
+        lineHeight = Math.max(lineHeight, r.height);
+        if (glyphs.width > 0 && glyphs.height > 0) inGlyphs += lengthInside(a, z, glyphs);
+      }
+      if (inGlyphs <= Math.min(MAX_TOUCH, lineHeight * 0.5)) continue;
+      const words = textOf(text) ?? "";
+      const quote = words.length > 40 ? `${words.slice(0, 37)}…` : words;
+      issues.push({
+        rule: "line-crosses-text",
+        severity: "warning",
+        slideId: slide.id,
+        nodeIds: [node.id, text.id],
+        message: `${describe(node)} is drawn through the letters of ${describe(text)}${quote ? ` ("${quote}")` : ""}.`,
+        fix: `Move the line or the text so the line passes beside it, or end the line at the text's edge (a callout ends just before its label). Lines don't move out of the way of text: "from" and "to" are fractions of the line's box.`,
+      });
+    }
+  }
+  return issues;
+}
+
+/** Where a line is drawn from and to, in stage pixels: `from` and `to` are fractions of its box. */
+function lineEnds(node: ElementNode, b: Rect): [Point, Point] {
+  const end = (p: unknown, fallback: Point): Point => {
+    const q = (p ?? fallback) as { x?: unknown; y?: unknown };
+    const fx = typeof q.x === "number" ? q.x : fallback.x;
+    const fy = typeof q.y === "number" ? q.y : fallback.y;
+    return { x: b.x + fx * b.width, y: b.y + fy * b.height };
+  };
+  return [end(node.props.from, { x: 0, y: 0.5 }), end(node.props.to, { x: 1, y: 0.5 })];
+}
+
+/** IDs of layers that are rotated, or sit in a frame that is (their boxes aren't axis-aligned). */
+function turnedIds(slide: Slide): Set<string> {
+  const out = new Set<string>();
+  const visit = (node: Node, turned: boolean) => {
+    const here = turned || (node.rotation !== undefined && node.rotation % 360 !== 0);
+    if (here) out.add(node.id);
+    if (node.kind === "frame") for (const child of node.children) visit(child, here);
+  };
+  visit(slide.root, false);
+  return out;
 }
 
 /** A layer as people name it: a shape by its kind ("star "lamp-star""). */
@@ -1151,6 +1519,17 @@ type Point = { x: number; y: number };
 
 /** Whether the segment a–b passes through the rect (Liang–Barsky clipping). */
 function segmentCrosses(a: Point, b: Point, r: Rect): boolean {
+  return clipSegment(a, b, r) !== null;
+}
+
+/** How much of the segment a–b (in pixels) lies inside the rect. */
+function lengthInside(a: Point, b: Point, r: Rect): number {
+  const t = clipSegment(a, b, r);
+  return t ? (t[1] - t[0]) * Math.hypot(b.x - a.x, b.y - a.y) : 0;
+}
+
+/** The part of the segment a–b inside the rect as [t0, t1] (0 = a, 1 = b), or null. */
+function clipSegment(a: Point, b: Point, r: Rect): [number, number] | null {
   let t0 = 0;
   let t1 = 1;
   const dx = b.x - a.x;
@@ -1163,15 +1542,15 @@ function segmentCrosses(a: Point, b: Point, r: Rect): boolean {
   ];
   for (const [p, q] of edges) {
     if (p === 0) {
-      if (q < 0) return false;
+      if (q < 0) return null;
       continue;
     }
     const t = q / p;
     if (p < 0) t0 = Math.max(t0, t);
     else t1 = Math.min(t1, t);
-    if (t0 > t1) return false;
+    if (t0 > t1) return null;
   }
-  return true;
+  return [t0, t1];
 }
 
 function area(r: Rect): number {

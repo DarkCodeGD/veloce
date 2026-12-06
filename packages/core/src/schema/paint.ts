@@ -85,7 +85,14 @@ export const PaintSchema = z.union(
   {
     // A string can only be meant as a color: say what's wrong with it (an opacity of 150, a
     // typo), instead of the union's bare "Invalid input".
-    error: (issue) => (typeof issue.input === "string" ? colorError(issue.input) : undefined),
+    error: (issue) => {
+      if (typeof issue.input === "string") return colorError(issue.input);
+      // A number, true, a list: not a paint. Say which kinds are (the same list a color gives).
+      if (issue.input === null || typeof issue.input !== "object" || Array.isArray(issue.input)) {
+        return 'Not a paint: expected a hex color ("#4f46e5"), a color token ("$color.primary", or "$color.primary/30" at an opacity), "transparent", or a gradient or image object ({ "type": "linear-gradient" | "radial-gradient" | "conic-gradient" | "image", … })';
+      }
+      return undefined;
+    },
   },
 );
 export type Paint = z.infer<typeof PaintSchema>;

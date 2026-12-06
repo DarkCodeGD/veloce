@@ -264,11 +264,15 @@ export function stepsOutline(
     if (n === 0 && step.animations.length === 0) return;
     const name = n === 0 ? "As the slide appears" : `Click ${n}`;
     const length = timing ? ` (${seconds(step.duration)})` : "";
-    // The schedule plays presets expanded (D119): show what's stored, by ID.
+    // The schedule plays presets expanded (D119): show what's stored, by ID. When it starts
+    // after the step's start, say when: delays add up (withPrevious + delay counts from the
+    // previous one's start), and an agent that read 1200 as "1.2 s into the step" got three
+    // loops started at 4.8, 6 and 7.2 s and previews it couldn't explain.
     const list = step.animations
-      .map(({ animation }) =>
-        animationLabel(stored.get(animation.id) ?? animation, true, deck.presets),
-      )
+      .map(({ animation, start }) => {
+        const label = animationLabel(stored.get(animation.id) ?? animation, true, deck.presets);
+        return timing && start > 0 ? `${label} (starts at ${seconds(start)})` : label;
+      })
       .join("; ");
     lines.push(`${indent}${name}${length}: ${list}`);
   });

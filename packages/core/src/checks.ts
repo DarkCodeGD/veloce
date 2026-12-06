@@ -49,6 +49,13 @@ export interface ApplyContext {
    * that isn't installed) → that node's props keys aren't checked. Omitted → none are.
    */
   propKeys?: (type: string) => readonly string[] | undefined;
+  /**
+   * The required fields of an object-valued prop (`registry.propObjectFields`): `stroke` →
+   * `["color", "width"]`. Undefined when the prop isn't an object or the type is unknown;
+   * `[]` when nothing in it is required. `component.save` uses it to reject a param that
+   * reaches into an object the template node doesn't have.
+   */
+  propObjectFields?: (type: string, key: string) => readonly string[] | undefined;
 }
 
 export function subtreeIds(node: Node): string[] {
@@ -102,7 +109,13 @@ export function assertElementsValid(node: Node, ctx: ApplyContext, at: string): 
       throw new VeloceError(
         check.reason === "unknown-type" ? "NOT_FOUND" : "INVALID",
         `Element "${n.id}" (${n.type}): ${check.message}`,
-        { path: `${path}.${check.reason === "unknown-type" ? "type" : "props"}` },
+        {
+          path: `${path}.${check.reason === "unknown-type" ? "type" : "props"}`,
+          hint:
+            check.reason === "unknown-type"
+              ? "Use an installed element type (list_element_types)."
+              : `Change the props named above to a valid value (a message with "expected" lists them); get_docs("element/${n.type}") describes every prop of a ${n.type} layer.`,
+        },
       );
     }
   };

@@ -395,6 +395,52 @@ describe("param targets are real fields (save-time check)", () => {
     expect(multi?.hint?.match(/"props"/g)).toBeNull();
   });
 
+  it("reports every bad target at once, numbered", () => {
+    const e = problem({
+      a: { targets: ["g-box.props.fil"] },
+      b: { targets: ["g.layout.gapp", "g-box.props.fill"] },
+      c: { targets: ["title.props.colour"] },
+    });
+    expect(e?.message).toMatch(/^3 param targets are wrong:/);
+    expect(e?.message).toMatch(/1\. Param "a" targets "g-box\.props\.fil"/);
+    expect(e?.message).toMatch(/2\. Param "b" targets "g\.layout\.gapp"/);
+    expect(e?.message).toMatch(/3\. Param "c" targets "title\.props\.colour"/);
+    expect(e?.hint).toMatch(/1\. Did you mean "g-box\.props\.fill"\?/);
+    expect(e?.hint).toMatch(/3\. Did you mean "title\.props\.color"\?/);
+    expect(e?.path).toBe("component.params.a.targets[0]");
+  });
+
+  it("rejects a param into an object prop the template node doesn't have", () => {
+    const fields = (type: string, key: string) =>
+      type === "shape" && key === "stroke" ? ["color", "width"] : undefined;
+    const run = (params: Component["params"]) =>
+      componentTargetProblem(
+        drawing(params),
+        (t) => (t === "shape" ? ["shape", "fill", "stroke"] : undefined),
+        fields,
+      );
+    const e = run({ weight: { targets: ["g-box.props.stroke.width"] } });
+    expect(e?.message).toContain(
+      '"g-box" has no stroke: give it one ({ "color": …, "width": … }) before making stroke.width a param',
+    );
+    expect(e?.path).toBe("component.params.weight.targets[0]");
+    // Targeting the whole prop, or an optional object, is fine.
+    expect(run({ s: { targets: ["g-box.props.stroke"] } })).toBeNull();
+    expect(run({ f: { targets: ["g-box.props.fill"] } })).toBeNull();
+    // With the stroke on the template node, its fields can be params.
+    const withStroke: Component = {
+      params: { weight: { targets: ["g-box.props.stroke.width"] } },
+      node: frame({
+        id: "g",
+        layout: { mode: "absolute" },
+        children: [
+          element("shape", { shape: "rect", stroke: { color: "#fff", width: 2 } }, { id: "g-box" }),
+        ],
+      }),
+    };
+    expect(componentTargetProblem(withStroke, () => ["shape", "stroke"], fields)).toBeNull();
+  });
+
   it("lists each valid node field once", () => {
     const e = problem({ a: { targets: ["title.nope"] } });
     expect(e?.hint?.match(/"props"/g)).toHaveLength(1);
@@ -432,5 +478,23 @@ describe("param targets are real fields (save-time check)", () => {
     const props = run({ a: { targets: ["g.props.x"] } });
     if (props.ok) throw new Error("expected a failure");
     expect(props.error.hint).toMatch(/is a frame/);
+  });
+});
+
+describe("a param of the wrong kind says what is valid (review round 7)", () => {
+  it("names the paint kinds when a fill gets a number", () => {
+    const tinted: Component = {
+      params: { tint: { targets: ["card.style.fill"] } },
+      node: frame({ id: "card" }),
+    };
+    try {
+      instantiateComponent("Tinted", tinted, { with: { tint: 5 } });
+      throw new Error("expected a failure");
+    } catch (e) {
+      const message = (e as Error).message;
+      expect(message).toMatch(/"tint" doesn't fit card\.style\.fill/);
+      expect(message).toMatch(/hex color.*color token.*transparent/s);
+      expect(message).not.toMatch(/Invalid input$/);
+    }
   });
 });

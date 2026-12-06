@@ -23,6 +23,8 @@ export interface XmlElement {
   /** Attribute values, entities decoded. The first of a repeated name wins. */
   attrs: Map<string, string>;
   children: XmlElement[];
+  /** The raw body of a `<style>` element (only that: other text is ignored). */
+  text?: string;
 }
 
 export type XmlParse =
@@ -148,6 +150,13 @@ function read(text: string): XmlElement {
       if (!name || text[i] !== ">") throw new XmlError("A closing tag is malformed", at);
       i++;
       const open = stack.pop();
+      if (open && open.name !== name && localName(name) === "style") {
+        // A <style> is raw text up to the first </style>, so a nested one leaves a stray closer.
+        throw new XmlError(
+          "a <style> can't be nested inside another <style> (</style> found with no open <style>): use one <style> element and put all the rules in it",
+          at,
+        );
+      }
       if (!open || open.name !== name) {
         throw new XmlError(
           open
@@ -216,6 +225,7 @@ function read(text: string): XmlElement {
       if (RAW_TEXT.has(localName(name))) {
         const close = text.indexOf(`</${name}`, i);
         if (close < 0) throw new XmlError(`<${name}> is never closed`, at);
+        if (localName(name) === "style") element.text = text.slice(i, close);
         i = close;
       }
     }

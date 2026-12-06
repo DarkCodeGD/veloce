@@ -4,7 +4,7 @@ import { createDeck, createSlide, element } from "../builders.js";
 import { DEFAULT_THEME } from "../default-theme.js";
 import { createId, ID_PATTERN, randomId } from "../ids.js";
 import { ColorSchema } from "../schema/primitives.js";
-import { notFoundHint, suggest } from "../suggest.js";
+import { nearest, notFoundHint, suggest } from "../suggest.js";
 import {
   colorCss,
   parseColorToken,
@@ -37,6 +37,29 @@ describe("suggest", () => {
     expect(suggest("card-x", ["card-1", "card-2"])).toEqual(["card-1", "card-2"]);
     expect(notFoundHint("zzzzzz", ["a", "b"], "node")).toBe('Valid node IDs: "a", "b".');
     expect(notFoundHint("x", [], "slide")).toBe("There are no slides yet.");
+  });
+
+  it("shows the nearest few, not a list, when there are many IDs", () => {
+    const ids = Array.from({ length: 166 }, (_, k) => `node-${k}-body`);
+    ids.push("ghost-card", "the-ghost", "title");
+    expect(nearest("ghost", ids)).toEqual([
+      "ghost-card",
+      "the-ghost",
+      ...nearest("ghost", ids).slice(2),
+    ]);
+    expect(nearest("ghost", ids)).toHaveLength(5);
+    const hint = notFoundHint("ghostly", ids, "node");
+    expect(hint).toMatch(/^Nearest of 169 node IDs: "ghost-card"/);
+    expect(hint).toMatch(/get_deck_summary lists every ID\.$/);
+    expect(hint.length).toBeLessThan(200);
+    expect(notFoundHint("zz", ids, "animation")).toMatch(/get_slide lists every ID/);
+    expect(notFoundHint("zz", ids, "asset")).not.toMatch(/lists every/);
+    // A near miss still gets "Did you mean".
+    expect(notFoundHint("titel", ids, "node")).toBe('Did you mean "title"?');
+    // Few IDs: the whole list, as before.
+    expect(notFoundHint("zzzzzz", ids.slice(0, 12), "node")).toMatch(
+      /^Valid node IDs: "node-0-body"/,
+    );
   });
 });
 

@@ -69,7 +69,7 @@ describe("hostile SVGs (D127 §4)", () => {
   it("leaves out scripts, handlers, links and foreign content, keeps the drawing, says what", () => {
     const r = vector(
       svg(`<script>if (a<b) { fetch("https://evil.example") }</script>
-      <style>path { fill: red }</style>
+      <style>@import url(https://evil.example/x.css); path { fill: red }</style>
       <a href="javascript:alert(1)"><path d="M0 0 H100 V100 H0 Z" onclick="alert(1)" fill="#336699"/></a>
       <foreignObject><div xmlns="http://www.w3.org/1999/xhtml">hi</div></foreignObject>
       <image href="https://evil.example/x.png"/><use href="#p"/><text>Hello</text>`),
@@ -77,7 +77,7 @@ describe("hostile SVGs (D127 §4)", () => {
     expect(r.node.props.d).toBe("M0 0L100 0L100 100L0 100Z");
     expect(r.leftOut.join(" | ")).toMatch(/<script>.*scripts never run/);
     for (const what of [
-      "<style>",
+      "@import",
       "event handlers",
       "<a>",
       "<foreignObject>",
@@ -89,7 +89,7 @@ describe("hostile SVGs (D127 §4)", () => {
     }
     // Nothing from the file but the path and the color reaches the document.
     const json = JSON.stringify(r.node);
-    for (const bad of ["javascript", "alert", "evil", "onclick", "<"]) {
+    for (const bad of ["javascript", "alert", "evil", "onclick", "<", "@import"]) {
       expect(json).not.toContain(bad);
     }
   });
@@ -278,7 +278,7 @@ describe("importing real SVGs (D127 §4)", () => {
       '<svg viewBox="0 0 10 10"><path d="M0 0 H10 V10 Z" fill="url(javascript:alert(1))" stroke="blahblah"/></svg>',
     );
     expect(r.node.props.stroke).toBeUndefined();
-    expect(r.node.props.fill).toBe("#000000"); // the inherited default
+    expect(r.node.props.fill).toBe("$color.text"); // the inherited default: unset is currentColor
     expect(r.leftOut.join("; ")).toMatch(/paint linking outside the SVG/);
     expect(r.leftOut.join("; ")).toMatch(/the color "blahblah" \(not a color, so ignored/);
   });
@@ -303,9 +303,13 @@ describe("importing real SVGs (D127 §4)", () => {
     expect(r.node.props.stroke).toMatchObject({ color: "$color.text" });
     const own = vector(svg(body), { currentColor: "$color.accent" });
     expect(own.node.props.fill).toBe("$color.accent");
-    // Not a color at all: SVG's own fallback (inherited fill, no stroke).
+    // Not a color at all: SVG's own fallback (inherited fill, no stroke); unset means currentColor.
     const junk = vector(svg('<path d="M0 0 H10 V10 Z" fill="blahblah"/>'));
-    expect(junk.node.props.fill).toBe("#000000");
+    expect(junk.node.props.fill).toBe("$color.text");
+    const inherited = vector(
+      svg('<g fill="#112233"><path d="M0 0 H10 V10 Z" fill="blahblah"/></g>'),
+    );
+    expect(inherited.node.props.fill).toBe("#112233");
   });
 
   it("says when there's no viewBox and the size is in percent", () => {
@@ -372,5 +376,300 @@ describe("importing real SVGs (D127 §4)", () => {
     }
     const wide = `<svg viewBox="0 0 10 10" width="${"1".repeat(10_000)}x"><path d="M0 0H9V9Z"/></svg>`;
     expect(timed(() => importSvg(wide))).toBeLessThan(50);
+  });
+});
+
+describe("fills nobody set (D127 §14)", () => {
+  it("draws in currentColor, not SVG's black, and says so once", () => {
+    const r = vector(svg('<path d="M0 0 H10 V10 Z"/>'));
+    expect(r.node.props.fill).toBe("$color.text");
+    expect(r.notes).toHaveLength(1);
+    expect(r.notes[0]).toMatch(/1 shape had no fill: drawn in currentColor/);
+    expect(r.notes[0]).toMatch(/fill="black"/);
+    const two = imported(svg('<rect width="10" height="10"/><circle cx="50" cy="50" r="5"/>'), {
+      currentColor: "$color.accent",
+    });
+    expect(two.notes).toHaveLength(1);
+    expect(two.notes[0]).toMatch(/2 shapes had no fill.*"\$color\.accent"/);
+  });
+
+  it("keeps an explicit black, and says nothing when every fill is set", () => {
+    for (const black of ["black", "#000", "#000000", "rgb(0,0,0)"]) {
+      const r = vector(svg(`<path d="M0 0 H10 V10 Z" fill="${black}"/>`));
+      expect(r.node.props.fill).toBe("#000000");
+      expect(r.notes).toEqual([]);
+    }
+    expect(vector(svg('<g fill="#112233"><path d="M0 0 H10 V10 Z"/></g>')).notes).toEqual([]);
+    // fill="none" is set, and a line has no fill to be unset.
+    expect(vector(svg('<path d="M0 0 H10 V10" fill="none" stroke="red"/>')).notes).toEqual([]);
+    expect(vector(svg('<line x1="0" y1="0" x2="9" y2="9" stroke="red"/>')).notes).toEqual([]);
+  });
+
+  it("leaves the stroke's default at none", () => {
+    expect(vector(svg('<path d="M0 0 H10 V10 Z"/>')).node.props.stroke).toBeUndefined();
+  });
+});
+
+describe("a tiny style sheet (D127 §14)", () => {
+  const sheet = (css: string, body: string) => svg(`<style>${css}</style>${body}`);
+  const rect = (attrs = "") => `<rect width="10" height="10" ${attrs}/>`;
+
+  it("reads class and tag rules, comma lists included", () => {
+    const r = vector(sheet(".a{fill:hotpink}", rect('class="a"')));
+    expect(r.node.props.fill).toBe("#ff69b4");
+    expect(r.leftOut).toEqual([]);
+    expect(r.notes).toEqual([]);
+    expect(vector(sheet("rect{fill:#336699}", rect())).node.props.fill).toBe("#336699");
+    expect(vector(sheet("circle, .b {fill:red}", rect('class="b"'))).node.props.fill).toBe(
+      "#ff0000",
+    );
+    const full = vector(
+      sheet(
+        ".a{fill:none;stroke:#00f;stroke-width:3;stroke-linecap:round;stroke-opacity:.5;stroke-miterlimit:10}",
+        rect('class="a"'),
+      ),
+    );
+    expect(full.node.props.fill).toBe("transparent");
+    expect(full.node.props.stroke).toMatchObject({ color: "#0000ff80", width: 3 });
+    expect(full.node.props.cap).toBe("round");
+    expect(full.leftOut).toEqual([]);
+  });
+
+  it("follows the precedence: attribute < tag < class (later wins) < inline style", () => {
+    const css = "rect{fill:red} .a{fill:lime} .b{fill:blue}";
+    const fill = (attrs: string, rules = css) => vector(sheet(rules, rect(attrs))).node.props.fill;
+    expect(fill('fill="#111111"', "")).toBe("#111111");
+    expect(fill('fill="#111111"')).toBe("#ff0000"); // sheet beats the attribute
+    expect(fill('class="a"')).toBe("#00ff00"); // class beats tag
+    expect(fill('class="a b"')).toBe("#0000ff"); // later rule wins between classes
+    expect(fill('class="b a"')).toBe("#0000ff"); // the order in the attribute doesn't matter
+    expect(fill('class="a" style="fill:#222222"')).toBe("#222222"); // inline beats all
+  });
+
+  it("colors gradient stops and inherits down groups", () => {
+    const r = vector(
+      svg(
+        `<defs><linearGradient id="g"><stop offset="0" class="s"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+        <style>.s{stop-color:#f00} .g{fill:url(#g)}</style><g class="g"><rect width="10" height="10"/></g>`,
+      ),
+    );
+    expect(r.node.props.fill).toMatchObject({
+      type: "linear-gradient",
+      stops: [{ color: "#ff0000" }, { color: "#ffffff" }],
+    });
+  });
+
+  it("draws a gradient stop in currentColor too when it says so or can't be read", () => {
+    const grad = (a: string, b: string) =>
+      svg(
+        `<defs><linearGradient id="g"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/>`,
+      );
+    const r = vector(grad("currentColor", "hwb(200 10% 10%)"));
+    expect(r.node.props.fill).toMatchObject({
+      stops: [{ color: "$color.text" }, { color: "$color.text" }],
+    });
+    expect(r.leftOut.join("; ")).toMatch(/hwb\(\) isn't read.*drawn in currentColor/);
+    expect(r.leftOut.join("; ")).not.toMatch(/drawn in black/);
+    const own = vector(grad("currentColor", "#fff"), { currentColor: "$color.accent" });
+    expect(own.node.props.fill).toMatchObject({
+      stops: [{ color: "$color.accent" }, { color: "#ffffff" }],
+    });
+    // The stop's own opacity still applies to the theme color.
+    const half = vector(
+      svg(
+        `<defs><linearGradient id="g"><stop offset="0" stop-color="currentColor" stop-opacity="0.5"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/>`,
+      ),
+    );
+    expect(half.node.props.fill).toMatchObject({ stops: [{ color: "$color.text/50" }, {}] });
+  });
+
+  it("says a style sheet that isn't CSS is left out", () => {
+    const r = vector(
+      svg(
+        `<style type="text/less">.a { fill: red }</style><rect class="a" width="10" height="10"/>`,
+      ),
+    );
+    expect(r.leftOut.join("; ")).toMatch(/<style type="text\/less"> sheet \(only CSS is read\)/);
+    expect(
+      vector(svg(`<style>.a{fill:red}</style><rect class="a" width="9" height="9"/>`)).leftOut,
+    ).toEqual([]);
+  });
+
+  it("lists everything it doesn't read, in one note, and never draws it", () => {
+    const css = `@import url(https://evil.example/a.css); @media (min-width:1px){ .a{fill:red} }
+      .a .b{fill:red} #x{fill:red} rect:hover{fill:red} * {fill:red}
+      .c{fill:url(https://evil.example/x.svg#a); filter:blur(3px); fill:blue}`;
+    const r = vector(sheet(css, rect('class="a c"')));
+    expect(r.node.props.fill).toBe("#0000ff");
+    expect(r.leftOut).toHaveLength(1);
+    const note = r.leftOut[0] as string;
+    for (const part of [
+      "@import",
+      "@media",
+      '".a .b"',
+      '"#x"',
+      '"rect:hover"',
+      '"*"',
+      '"filter"',
+    ]) {
+      expect(note).toContain(part);
+    }
+    expect(JSON.stringify(r.node)).not.toContain("evil");
+  });
+
+  it("ignores !important, comments and CDATA, and invalid values like attributes do", () => {
+    const css = "/* a */ .a{fill:red !IMPORTANT} /* b { */ .b{fill:#0f0}";
+    expect(vector(sheet(css, rect('class="a"'))).node.props.fill).toBe("#ff0000");
+    expect(vector(sheet(css, rect('class="b"'))).node.props.fill).toBe("#00ff00");
+    const cdata = svg(`<style><![CDATA[.a{fill:#123456}]]></style>${rect('class="a"')}`);
+    expect(vector(cdata).node.props.fill).toBe("#123456");
+    // An unclosed comment or rule doesn't fail the import.
+    expect(importSvg(sheet(".a{fill:red} /* never closed", rect('class="a"'))).ok).toBe(true);
+    expect(importSvg(sheet(".a{fill:red", rect('class="a"'))).ok).toBe(true);
+    const bad = vector(sheet(".a{fill:notacolor}", rect('class="a"')));
+    expect(bad.node.props.fill).toBe("$color.text");
+  });
+
+  it("skips a style of another type, and reads several sheets together", () => {
+    const other = svg(`<style type="text/less">.a{fill:red}</style>${rect('class="a"')}`);
+    expect(vector(other).node.props.fill).toBe("$color.text");
+    const two = svg(
+      `<style>.a{fill:red}</style><style>.b{stroke:#00f}</style>${rect('class="a b"')}`,
+    );
+    const r = vector(two);
+    expect(r.node.props.fill).toBe("#ff0000");
+    expect(r.node.props.stroke).toMatchObject({ color: "#0000ff" });
+  });
+
+  it("caps the sheet at 20 000 characters and 500 rules", () => {
+    const long = `${".a{fill:red}".repeat(1700)}`; // 20 400 chars
+    const r = vector(sheet(long, rect('class="a"')));
+    expect(r.node.props.fill).toBe("$color.text");
+    expect(r.leftOut.join(" ")).toMatch(/over 20000 characters/);
+    const many = Array.from({ length: 600 }, (_, k) => `.c${k}{fill:red}`).join("");
+    expect(many.length).toBeLessThan(20_000);
+    const m = vector(sheet(`${many}`, rect('class="c10 c599"')));
+    expect(m.node.props.fill).toBe("#ff0000"); // c10 is within the first 500
+    expect(m.leftOut.join(" ")).toMatch(/past the first 500/);
+  });
+
+  it("reads hostile sheets in linear time", () => {
+    const timed = (f: () => unknown) => {
+      const start = performance.now();
+      f();
+      return performance.now() - start;
+    };
+    const attempts: Record<string, string> = {
+      spaces: `.a{fill:${" ".repeat(19_000)}x}`,
+      importantSpaces: `.a{fill:red${" ".repeat(19_000)}x!important}`,
+      braces: "{".repeat(19_000),
+      closers: "}".repeat(19_000),
+      atNest: `@media{${".a{fill:red}".repeat(1500)}`,
+      comments: "/*".repeat(9_000),
+      commas: `${",".repeat(19_000)}{fill:red}`,
+      selectors: `${".a,".repeat(6_000)}{fill:red}`,
+      semicolons: `.a{${";".repeat(19_000)}}`,
+      colors: `.a{fill:oklch(${" ".repeat(9_000)}x}`,
+    };
+    for (const [name, css] of Object.entries(attempts)) {
+      const text = sheet(css.slice(0, 19_900), rect('class="a"'));
+      expect(
+        timed(() => importSvg(text)),
+        name,
+      ).toBeLessThan(50);
+    }
+    // Many elements, many classes on each, many rules on one class.
+    const classes = Array.from({ length: 500 }, (_, k) => `c${k}`).join(" ");
+    const shapes = Array.from({ length: 5_000 }, () => rect(`class="${classes}"`)).join("");
+    const rules = ".c1{fill:red}".repeat(500);
+    expect(timed(() => importSvg(sheet(rules, shapes)))).toBeLessThan(500);
+    const bigClass = `<rect width="1" height="1" class="${"a ".repeat(100_000)}"/>`;
+    expect(timed(() => importSvg(sheet(".a{fill:red}", bigClass)))).toBeLessThan(50);
+  });
+});
+
+describe("review round 7: stops, paints, limits", () => {
+  const timed = (f: () => unknown) => {
+    const start = performance.now();
+    f();
+    return performance.now() - start;
+  };
+  const stops = (n: number) =>
+    Array.from({ length: n }, (_, k) => `<stop offset="${k / n}" stop-color="red"/>`).join("");
+
+  it("reads a gradient's stops once, not once per shape", () => {
+    const shapes = '<rect width="1" height="1" fill="url(#g)"/>'.repeat(3000);
+    const grad = `<linearGradient id="g">${stops(3000)}</linearGradient>`;
+    expect(timed(() => importSvg(svg(`${grad}${shapes}`)))).toBeLessThan(1000);
+    const styled = `<style>stop{stop-opacity:.5}</style>${grad}${shapes}`;
+    expect(timed(() => importSvg(svg(styled)))).toBeLessThan(1000); // was 12 s and 28 s;
+  });
+
+  it("refuses a hostile paint list without recursing", () => {
+    const hostile = svg(`<rect width="5" height="5" fill="${"url(#a) ".repeat(200_000)}"/>`);
+    let r: ReturnType<typeof importSvg> | undefined;
+    expect(timed(() => (r = importSvg(hostile)))).toBeLessThan(50);
+    expect(r?.leftOut.join(" ")).toMatch(/paint value over 500/);
+  });
+
+  it("draws a gradient stop with no color in currentColor", () => {
+    const r = importSvg(
+      svg(
+        '<linearGradient id="g"><stop offset="0"/><stop offset="1"/></linearGradient><rect width="9" height="9" fill="url(#g)"/>',
+      ),
+      { currentColor: "#123456" },
+    );
+    if (!r.ok) throw new Error(r.message);
+    const fill = JSON.stringify(r.node);
+    expect(fill).toContain("#123456");
+    expect(fill).not.toContain("#000000");
+  });
+
+  it("hides shapes a style sheet says display:none or visibility:hidden", () => {
+    const sheet = (css: string, body: string) => svg(`<style>${css}</style>${body}`);
+    const two = '<rect class="h" width="5" height="5"/><rect x="5" width="5" height="5"/>';
+    const hidden = vector(sheet(".h{display:none}", two));
+    expect(String(hidden.node.props.d)).toMatch(/^M5/);
+    expect(hidden.leftOut.join(" ")).not.toMatch(/display/);
+    const vis = vector(sheet(".h{visibility:hidden}", two));
+    expect(String(vis.node.props.d)).toMatch(/^M5/);
+  });
+
+  it("says when a fill points at a gradient that isn't there", () => {
+    const r = vector(svg('<rect width="5" height="5" fill="url(#nowhere)"/>'));
+    expect(r.leftOut.join(" ")).toMatch(
+      /fill url\(#nowhere\): no such gradient, drawn in currentColor/,
+    );
+    expect(r.node.props.fill).toBe("$color.text");
+  });
+
+  it("explains an out-of-range size and a nested <style>", () => {
+    const huge = importSvg(svg('<rect width="5" height="5"/>', 'viewBox="0 0 999999 999999"'));
+    expect(huge.ok).toBe(false);
+    expect(huge.ok ? "" : huge.message).toMatch(/out of range.*100000.*set "width"/s);
+    const wide = importSvg(
+      svg('<rect width="5" height="5"/>', 'viewBox="0 0 10 10" width="90000000"'),
+    );
+    expect(wide.ok).toBe(false);
+    const nested = importSvg(svg("<style>.a{fill:red}<style>.b{fill:red}</style></style>"));
+    expect(nested.ok ? "" : nested.message).toMatch(/can't be nested inside another <style>/);
+  });
+});
+
+describe("hidden shapes are reported (D127 §17)", () => {
+  it("notes shapes dropped by display:none and visibility:hidden", () => {
+    const r = vector(
+      svg(
+        `<style>.h{display:none}</style><rect class="h" width="5" height="5"/><g display="none"><path d="M0 0 H9 V9 Z"/><circle r="3"/></g><rect width="5" height="5" visibility="hidden"/><rect width="9" height="9" fill="red"/>`,
+      ),
+    );
+    expect(r.notes.join(" ")).toMatch(
+      /4 shapes hidden \(display:none \/ visibility:hidden\) were left out/,
+    );
+  });
+  it("says nothing when nothing was hidden", () => {
+    expect(vector(svg('<rect width="9" height="9" fill="red"/>')).notes.join(" ")).not.toMatch(
+      /hidden/,
+    );
   });
 });

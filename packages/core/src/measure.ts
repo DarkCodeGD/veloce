@@ -52,12 +52,21 @@ export interface NodeMeasurement {
   /** For elements that draw text. */
   text?: TextSample[];
   /**
+   * For elements that draw text: the box of each line of it, in stage pixels (where its
+   * glyphs are, not the element's box), the first `MAX_TEXT_LINES`. Lint's
+   * `line-crosses-text` (D127 §14).
+   */
+  textLines?: Rect[];
+  /**
    * For graphics (`graphicProbes`): the opaque color painted behind the layer at each probe
    * point, the layer itself left out; null where it can't be told (an image or a gradient
    * behind it, or a layer drawn over that point). Lint's `invisible-graphic` (D127 §13).
    */
   behind?: (string | null)[];
 }
+
+/** Lines of text measured per element (`NodeMeasurement.textLines`). */
+export const MAX_TEXT_LINES = 24;
 
 export interface SlideMeasurement {
   slideId: string;

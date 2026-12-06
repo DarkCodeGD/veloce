@@ -1,0 +1,1223 @@
+{
+  "id": "dk_obomteqpjk",
+  "formatVersion": 3,
+  "meta": { "title": "How the Human Heart Pumps Blood" },
+  "stage": { "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "s1",
+      "name": "Title",
+      "hideFooter": true,
+      "motionLevel": "lively",
+      "root": {
+        "id": "nd_y1hk6j3p61",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "row",
+          "gap": 80,
+          "padding": 120,
+          "align": "center"
+        },
+        "children": [
+          {
+            "id": "s1-text",
+            "width": "fill",
+            "kind": "frame",
+            "layout": { "mode": "stack", "gap": 24 },
+            "children": [
+              {
+                "id": "s1-kicker",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "BIOLOGY 101",
+                  "style": "$text.caption",
+                  "color": "$color.primary"
+                }
+              },
+              {
+                "id": "s1-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "How the Human Heart Pumps Blood", "style": "$text.display" }
+              },
+              {
+                "id": "s1-sub",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Four chambers, four valves, one beat every second",
+                  "style": "$text.h3",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "s1-icon",
+            "name": "SVG",
+            "width": 520,
+            "height": 520,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "s1-icon-1",
+                "name": "Path 1",
+                "width": 394.43,
+                "height": 376.03,
+                "position": { "x": 62.78, "y": 89.37 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M50 88C10 60 5 35 25 22C38 14 47 22 50 30C53 22 62 14 75 22C95 35 90 60 50 88Z",
+                  "viewBox": { "x": 12.073, "y": 17.187, "width": 75.852, "height": 72.313 },
+                  "fill": "#e11d48",
+                  "stroke": { "color": "#9f1239", "width": 3 },
+                  "cap": "butt",
+                  "join": "miter",
+                  "fit": "stretch"
+                }
+              },
+              {
+                "id": "s1-icon-2",
+                "name": "Path 2",
+                "width": 239.2,
+                "height": 135.2,
+                "position": { "x": 145.6, "y": 197.6 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M30 50L45 50L50 40L56 62L62 50L72 50",
+                  "viewBox": { "x": 28, "y": 38, "width": 46, "height": 26 },
+                  "fill": "transparent",
+                  "stroke": { "color": "#ffffff", "width": 4 },
+                  "cap": "butt",
+                  "join": "miter",
+                  "fit": "stretch"
+                }
+              },
+              {
+                "id": "s1-icon-3",
+                "name": "Path 3",
+                "width": 20.8,
+                "height": 20.8,
+                "position": { "x": 249.6, "y": 249.6 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M48 50A2 2 0 0 1 52 50A2 2 0 0 1 48 50Z",
+                  "viewBox": { "x": 48, "y": 48, "width": 4, "height": 4 },
+                  "fill": "$color.text",
+                  "fit": "stretch"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Heart cross-section",
+      "root": {
+        "id": "nd_hem4eqmff7",
+        "kind": "frame",
+        "layout": { "mode": "absolute" },
+        "children": [
+          {
+            "id": "s2-title",
+            "width": 1728,
+            "position": { "x": 96, "y": 56 },
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Inside the heart: four chambers, four valves",
+              "style": "$text.h1"
+            }
+          },
+          {
+            "id": "heart-art",
+            "width": 880,
+            "height": 800,
+            "position": { "x": 100, "y": 190 },
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "ha-outline",
+                "width": 880,
+                "height": 760,
+                "position": { "x": 0, "y": 40 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M50 95 C5 62 0 28 25 12 C40 3 50 14 50 24 C50 14 60 3 75 12 C100 28 95 62 50 95Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                  "fit": "stretch",
+                  "fill": "#fde2e8",
+                  "stroke": { "color": "#9f1239", "width": 1.2 }
+                }
+              },
+              {
+                "id": "ha-vena",
+                "width": 70,
+                "height": 190,
+                "position": { "x": 140, "y": 10 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "#3b82f6", "radius": 20 }
+              },
+              {
+                "id": "ha-aorta",
+                "width": 260,
+                "height": 200,
+                "position": { "x": 470, "y": 0 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M20 100 L20 45 C20 5 80 5 80 45 L80 70",
+                  "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                  "fit": "stretch",
+                  "fill": "transparent",
+                  "stroke": { "color": "#dc2626", "width": 7 }
+                }
+              },
+              {
+                "id": "ha-pulm",
+                "width": 70,
+                "height": 140,
+                "position": { "x": 385, "y": 40 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "#7c3aed", "radius": 20 }
+              },
+              {
+                "id": "ha-ra",
+                "width": 290,
+                "height": 210,
+                "position": { "x": 90, "y": 190 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": "#60a5fa99",
+                  "stroke": { "color": "#1d4ed8", "width": 3 }
+                }
+              },
+              {
+                "id": "ha-la",
+                "width": 290,
+                "height": 210,
+                "position": { "x": 500, "y": 190 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": "#f8717199",
+                  "stroke": { "color": "#b91c1c", "width": 3 }
+                }
+              },
+              {
+                "id": "ha-rv",
+                "width": 230,
+                "height": 200,
+                "position": { "x": 185, "y": 445 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": "#60a5fa99",
+                  "stroke": { "color": "#1d4ed8", "width": 3 }
+                }
+              },
+              {
+                "id": "ha-lv",
+                "width": 230,
+                "height": 200,
+                "position": { "x": 475, "y": 445 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": "#f8717199",
+                  "stroke": { "color": "#b91c1c", "width": 3 }
+                }
+              },
+              {
+                "id": "ha-septum",
+                "width": 20,
+                "height": 540,
+                "position": { "x": 430, "y": 170 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "color": "#9f1239",
+                  "width": 10
+                }
+              },
+              {
+                "id": "ha-tri",
+                "width": 110,
+                "height": 36,
+                "position": { "x": 240, "y": 405 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": "$color.accent",
+                  "stroke": { "color": "#92400e", "width": 2 }
+                }
+              },
+              {
+                "id": "ha-mit",
+                "width": 110,
+                "height": 36,
+                "position": { "x": 530, "y": 405 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": "$color.accent",
+                  "stroke": { "color": "#92400e", "width": 2 }
+                }
+              },
+              {
+                "id": "ha-ra-l",
+                "width": 270,
+                "position": { "x": 100, "y": 270 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Right atrium",
+                  "style": "$text.body",
+                  "align": "center",
+                  "color": "#1e3a8a"
+                }
+              },
+              {
+                "id": "ha-la-l",
+                "width": 270,
+                "position": { "x": 510, "y": 270 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Left atrium",
+                  "style": "$text.body",
+                  "align": "center",
+                  "color": "#7f1d1d"
+                }
+              },
+              {
+                "id": "ha-rv-l",
+                "width": 230,
+                "position": { "x": 185, "y": 520 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Right ventricle",
+                  "style": "$text.body",
+                  "align": "center",
+                  "color": "#1e3a8a"
+                }
+              },
+              {
+                "id": "ha-lv-l",
+                "width": 230,
+                "position": { "x": 475, "y": 520 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Left ventricle",
+                  "style": "$text.body",
+                  "align": "center",
+                  "color": "#7f1d1d"
+                }
+              },
+              {
+                "id": "ha-tri-l",
+                "width": 140,
+                "position": { "x": 225, "y": 455 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Tricuspid",
+                  "style": "$text.caption",
+                  "align": "center",
+                  "color": "#78350f"
+                }
+              },
+              {
+                "id": "ha-mit-l",
+                "width": 140,
+                "position": { "x": 515, "y": 455 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Mitral",
+                  "style": "$text.caption",
+                  "align": "center",
+                  "color": "#78350f"
+                }
+              }
+            ]
+          },
+          {
+            "id": "s2-callout",
+            "width": 300,
+            "height": 24,
+            "position": { "x": 810, "y": 724 },
+            "kind": "element",
+            "type": "line",
+            "props": { "start": "circle", "end": "none", "color": "$color.muted", "width": 3 }
+          },
+          {
+            "id": "s2-card",
+            "width": 710,
+            "position": { "x": 1110, "y": 620 },
+            "kind": "frame",
+            "layout": { "mode": "stack", "gap": 16, "padding": 40 },
+            "style": { "fill": "$color.surface", "radius": "$radius.md" },
+            "children": [
+              {
+                "id": "s2-card-h",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "The left ventricle is the powerhouse", "style": "$text.h3" }
+              },
+              {
+                "id": "s2-card-b",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Its muscular wall is about three times thicker than the right ventricle's, because it must push blood through the whole body, not just the lungs.",
+                  "style": "$text.body",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "name": "Circulation loop",
+      "motionLevel": "subtle",
+      "root": {
+        "id": "nd_uy2pdurt70",
+        "kind": "frame",
+        "layout": { "mode": "absolute" },
+        "children": [
+          {
+            "id": "s3-title",
+            "width": 1728,
+            "position": { "x": 96, "y": 56 },
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Two loops, one pump", "style": "$text.h1" }
+          },
+          {
+            "id": "s3-sub",
+            "width": 1728,
+            "position": { "x": 96, "y": 150 },
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Blood visits the lungs to pick up oxygen, then the body to deliver it.",
+              "style": "$text.lead",
+              "color": "$color.muted"
+            }
+          },
+          {
+            "id": "n-rh",
+            "width": 420,
+            "height": 190,
+            "position": { "x": 300, "y": 300 },
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "gap": 8,
+              "padding": 28,
+              "align": "center",
+              "justify": "center"
+            },
+            "style": {
+              "fill": "#dbeafe",
+              "stroke": { "color": "#1d4ed8", "width": 3 },
+              "radius": "$radius.md"
+            },
+            "children": [
+              {
+                "id": "n-rh-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Right heart", "style": "$text.h3", "align": "center" }
+              },
+              {
+                "id": "n-rh-sub",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Receives low-oxygen blood",
+                  "style": "$text.body",
+                  "align": "center",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "n-lungs",
+            "width": 420,
+            "height": 190,
+            "position": { "x": 1200, "y": 300 },
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "gap": 8,
+              "padding": 28,
+              "align": "center",
+              "justify": "center"
+            },
+            "style": {
+              "fill": "#ede9fe",
+              "stroke": { "color": "#6d28d9", "width": 3 },
+              "radius": "$radius.md"
+            },
+            "children": [
+              {
+                "id": "n-lungs-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Lungs", "style": "$text.h3", "align": "center" }
+              },
+              {
+                "id": "n-lungs-sub",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Blood picks up oxygen",
+                  "style": "$text.body",
+                  "align": "center",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "n-lh",
+            "width": 420,
+            "height": 190,
+            "position": { "x": 1200, "y": 760 },
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "gap": 8,
+              "padding": 28,
+              "align": "center",
+              "justify": "center"
+            },
+            "style": {
+              "fill": "#fee2e2",
+              "stroke": { "color": "#b91c1c", "width": 3 },
+              "radius": "$radius.md"
+            },
+            "children": [
+              {
+                "id": "n-lh-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Left heart", "style": "$text.h3", "align": "center" }
+              },
+              {
+                "id": "n-lh-sub",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Pumps oxygen-rich blood",
+                  "style": "$text.body",
+                  "align": "center",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "n-body",
+            "width": 420,
+            "height": 190,
+            "position": { "x": 300, "y": 760 },
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "gap": 8,
+              "padding": 28,
+              "align": "center",
+              "justify": "center"
+            },
+            "style": {
+              "fill": "#ffedd5",
+              "stroke": { "color": "#c2410c", "width": 3 },
+              "radius": "$radius.md"
+            },
+            "children": [
+              {
+                "id": "n-body-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Body", "style": "$text.h3", "align": "center" }
+              },
+              {
+                "id": "n-body-sub",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Tissues use the oxygen",
+                  "style": "$text.body",
+                  "align": "center",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "c-rh-lungs",
+            "width": 440,
+            "height": 24,
+            "position": { "x": 740, "y": 383 },
+            "kind": "element",
+            "type": "line",
+            "props": { "end": "triangle", "color": "#1d4ed8", "width": 6 }
+          },
+          {
+            "id": "c-lungs-lh",
+            "width": 24,
+            "height": 230,
+            "position": { "x": 1398, "y": 510 },
+            "kind": "element",
+            "type": "line",
+            "props": {
+              "from": { "x": 0.5, "y": 0 },
+              "to": { "x": 0.5, "y": 1 },
+              "end": "triangle",
+              "color": "#b91c1c",
+              "width": 6
+            }
+          },
+          {
+            "id": "c-lh-body",
+            "width": 440,
+            "height": 24,
+            "position": { "x": 740, "y": 843 },
+            "kind": "element",
+            "type": "line",
+            "props": {
+              "from": { "x": 1, "y": 0.5 },
+              "to": { "x": 0, "y": 0.5 },
+              "end": "triangle",
+              "color": "#b91c1c",
+              "width": 6
+            }
+          },
+          {
+            "id": "c-body-rh",
+            "width": 24,
+            "height": 230,
+            "position": { "x": 498, "y": 510 },
+            "kind": "element",
+            "type": "line",
+            "props": {
+              "from": { "x": 0.5, "y": 1 },
+              "to": { "x": 0.5, "y": 0 },
+              "end": "triangle",
+              "color": "#1d4ed8",
+              "width": 6
+            }
+          },
+          {
+            "id": "s3-mid",
+            "width": 640,
+            "position": { "x": 640, "y": 560 },
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "About 5 litres of blood every minute",
+              "style": "$text.lead",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "name": "Cardiac cycle",
+      "root": {
+        "id": "nd_qxiyw36d4b",
+        "kind": "frame",
+        "layout": { "mode": "stack", "gap": 48, "padding": 96, "justify": "start" },
+        "children": [
+          {
+            "id": "s4-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "One heartbeat, four moves", "style": "$text.h1" }
+          },
+          {
+            "id": "s4-row",
+            "height": 300,
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "row", "gap": 8, "align": "center" },
+            "children": [
+              {
+                "id": "st1",
+                "width": 340,
+                "height": 260,
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 8,
+                  "padding": 28,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": {
+                  "fill": "#dbeafe",
+                  "stroke": { "color": "#1d4ed8", "width": 3 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "st1-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "1. Fill", "style": "$text.h3", "align": "center" }
+                  },
+                  {
+                    "id": "st1-sub",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Blood flows into both atria",
+                      "style": "$text.body",
+                      "align": "center",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "st-a1",
+                "width": "fill",
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 5 }
+              },
+              {
+                "id": "st2",
+                "width": 340,
+                "height": 260,
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 8,
+                  "padding": 28,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": {
+                  "fill": "#ede9fe",
+                  "stroke": { "color": "#6d28d9", "width": 3 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "st2-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "2. Squeeze atria",
+                      "style": "$text.h3",
+                      "align": "center"
+                    }
+                  },
+                  {
+                    "id": "st2-sub",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Valves open, ventricles fill",
+                      "style": "$text.body",
+                      "align": "center",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "st-a2",
+                "width": "fill",
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 5 }
+              },
+              {
+                "id": "st3",
+                "width": 340,
+                "height": 260,
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 8,
+                  "padding": 28,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": {
+                  "fill": "#fee2e2",
+                  "stroke": { "color": "#b91c1c", "width": 3 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "st3-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "3. Squeeze ventricles",
+                      "style": "$text.h3",
+                      "align": "center"
+                    }
+                  },
+                  {
+                    "id": "st3-sub",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Valves shut, blood is ejected",
+                      "style": "$text.body",
+                      "align": "center",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "st-a3",
+                "width": "fill",
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 5 }
+              },
+              {
+                "id": "st4",
+                "width": 340,
+                "height": 260,
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 8,
+                  "padding": 28,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": {
+                  "fill": "#dcfce7",
+                  "stroke": { "color": "#15803d", "width": 3 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "st4-title",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "4. Relax", "style": "$text.h3", "align": "center" }
+                  },
+                  {
+                    "id": "st4-sub",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "The heart rests and refills",
+                      "style": "$text.body",
+                      "align": "center",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "s4-ecg",
+            "width": "fill",
+            "height": 220,
+            "kind": "element",
+            "type": "vector",
+            "props": {
+              "d": "M0 30 L40 30 L46 24 L52 30 L70 30 L76 36 L82 4 L88 56 L94 30 L116 30 L126 20 L136 30 L200 30 L240 30 L246 24 L252 30 L270 30 L276 36 L282 4 L288 56 L294 30 L316 30 L326 20 L336 30 L400 30",
+              "viewBox": { "x": 0, "y": 0, "width": 400, "height": 60 },
+              "fit": "stretch",
+              "fill": "transparent",
+              "stroke": { "color": "#e11d48", "width": 1.6 }
+            }
+          },
+          {
+            "id": "s4-body",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "The 'lub-dub' you hear is valves snapping shut: first the tricuspid and mitral (lub), then the aortic and pulmonary (dub).",
+              "style": "$text.lead",
+              "color": "$color.muted"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "name": "Valves",
+      "root": {
+        "id": "nd_xrdx0vdfe0",
+        "kind": "frame",
+        "layout": { "mode": "stack", "gap": 48, "padding": 96, "justify": "start" },
+        "children": [
+          {
+            "id": "s5-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Valves are one-way doors", "style": "$text.h1" }
+          },
+          {
+            "id": "s5-row",
+            "height": 560,
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "row", "gap": 96, "align": "center" },
+            "children": [
+              {
+                "id": "s5-open",
+                "width": 460,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "align": "center" },
+                "children": [
+                  {
+                    "id": "valve-open",
+                    "name": "SVG",
+                    "width": 360,
+                    "height": 360,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "valve-open-1",
+                        "name": "Path 1",
+                        "width": 309,
+                        "height": 309,
+                        "position": { "x": 25.5, "y": 25.5 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M10 10L110 10L110 22L10 22ZM10 98L110 98L110 110L10 110Z",
+                          "viewBox": { "x": 8.5, "y": 8.5, "width": 103, "height": 103 },
+                          "fill": "#fca5a5",
+                          "stroke": { "color": "#991b1b", "width": 3 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "valve-open-2",
+                        "name": "Path 2",
+                        "width": 246,
+                        "height": 102,
+                        "position": { "x": 57, "y": 57 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M22 22L45 50M98 22L75 50",
+                          "viewBox": { "x": 19, "y": 19, "width": 82, "height": 34 },
+                          "fill": "transparent",
+                          "stroke": { "color": "#b45309", "width": 6 },
+                          "cap": "round",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "valve-open-3",
+                        "name": "Path 3",
+                        "width": 75,
+                        "height": 135,
+                        "position": { "x": 142.5, "y": 172.5 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M60 100L60 62M50 72L60 60L70 72",
+                          "viewBox": { "x": 47.5, "y": 57.5, "width": 25, "height": 45 },
+                          "fill": "transparent",
+                          "stroke": { "color": "#dc2626", "width": 5 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "valve-open-4",
+                        "name": "Path 4",
+                        "width": 18,
+                        "height": 18,
+                        "position": { "x": 171, "y": 171 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M57 60A3 3 0 0 1 63 60A3 3 0 0 1 57 60Z",
+                          "viewBox": { "x": 57, "y": 57, "width": 6, "height": 6 },
+                          "fill": "$color.text",
+                          "fit": "stretch"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "s5-open-l",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Open: blood flows through",
+                      "style": "$text.body",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s5-arrow",
+                "width": 160,
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "start": "arrow",
+                  "end": "arrow",
+                  "color": "$color.muted",
+                  "width": 5,
+                  "dash": "dashed"
+                }
+              },
+              {
+                "id": "s5-closed",
+                "width": 460,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "align": "center" },
+                "children": [
+                  {
+                    "id": "valve-closed",
+                    "name": "SVG",
+                    "width": 360,
+                    "height": 360,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "valve-closed-1",
+                        "name": "Path 1",
+                        "width": 309,
+                        "height": 309,
+                        "position": { "x": 25.5, "y": 25.5 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M10 10L110 10L110 22L10 22ZM10 98L110 98L110 110L10 110Z",
+                          "viewBox": { "x": 8.5, "y": 8.5, "width": 103, "height": 103 },
+                          "fill": "#fca5a5",
+                          "stroke": { "color": "#991b1b", "width": 3 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "valve-closed-2",
+                        "name": "Path 2",
+                        "width": 246,
+                        "height": 138,
+                        "position": { "x": 57, "y": 57 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M22 22L60 62M98 22L60 62",
+                          "viewBox": { "x": 19, "y": 19, "width": 82, "height": 46 },
+                          "fill": "transparent",
+                          "stroke": { "color": "#b45309", "width": 6 },
+                          "cap": "round",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "valve-closed-3",
+                        "name": "Path 3",
+                        "width": 135,
+                        "height": 15,
+                        "position": { "x": 112.5, "y": 292.5 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M40 100L80 100",
+                          "viewBox": { "x": 37.5, "y": 97.5, "width": 45, "height": 5 },
+                          "fill": "transparent",
+                          "stroke": { "color": "#111111", "width": 5 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "s5-closed-l",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Closed: no backflow",
+                      "style": "$text.body",
+                      "align": "center"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "s5-body",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Four valves keep blood moving in one direction: tricuspid, pulmonary, mitral and aortic.",
+              "style": "$text.lead",
+              "color": "$color.muted"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "root": {
+        "id": "nd_z1oj2ftcn8",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.sm",
+          "padding": "$space.xl",
+          "align": "center",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "s6-number",
+            "name": "Number",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "100,000",
+              "style": "$text.display",
+              "align": "center",
+              "color": "$color.primary"
+            }
+          },
+          {
+            "id": "s6-caption",
+            "name": "Caption",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "beats a day: about 7,500 litres of blood pumped, without a pause",
+              "style": "$text.h3",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {},
+  "motionLevel": "subtle",
+  "theme": {
+    "name": "Veloce Light",
+    "colors": {
+      "background": "#ffffff",
+      "surface": "#f4f5f7",
+      "text": "#111318",
+      "muted": "#5b6170",
+      "border": "#e3e5ea",
+      "primary": "#4f46e5",
+      "on-primary": "#ffffff",
+      "secondary": "#0ea5e9",
+      "accent": "#f59e0b",
+      "success": "#16a34a",
+      "danger": "#dc2626"
+    },
+    "fonts": {
+      "heading": "Inter, system-ui, sans-serif",
+      "body": "Inter, system-ui, sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 800,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 700,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": { "font": "heading", "size": 56, "weight": 700, "lineHeight": 1.15 },
+      "h3": { "font": "heading", "size": 40, "weight": 600, "lineHeight": 1.2 },
+      "lead": { "font": "body", "size": 48, "weight": 400, "lineHeight": 1.4 },
+      "body": { "font": "body", "size": 32, "weight": 400, "lineHeight": 1.4 },
+      "small": { "font": "body", "size": 24, "weight": 400, "lineHeight": 1.4 },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 500,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.02
+      },
+      "code": { "font": "mono", "size": 26, "weight": 400, "lineHeight": 1.5 }
+    },
+    "space": { "xs": 8, "sm": 16, "md": 32, "lg": 64, "xl": 96, "xxl": 160 },
+    "radius": { "sm": 8, "md": 16, "lg": 32, "full": 9999 },
+    "shadow": {
+      "sm": { "x": 0, "y": 2, "blur": 6, "color": "#0000001a" },
+      "md": { "x": 0, "y": 8, "blur": 24, "color": "#00000026" },
+      "lg": { "x": 0, "y": 24, "blur": 64, "color": "#00000033" }
+    },
+    "motion": {
+      "fast": 200,
+      "normal": 400,
+      "slow": 700,
+      "stagger": 80,
+      "enter": { "cubicBezier": [0.16, 1, 0.3, 1] },
+      "exit": { "cubicBezier": [0.7, 0, 0.84, 0] },
+      "move": { "cubicBezier": [0.65, 0, 0.35, 1] },
+      "transition": { "type": "fade", "duration": "$motion.normal" }
+    }
+  }
+}

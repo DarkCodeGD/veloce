@@ -10,6 +10,7 @@ import {
   compositeOver,
   contrastRatio,
   flattenLayers,
+  MAX_TEXT_LINES,
   type NodeMeasurement,
   parseCssColor,
   type Rect,
@@ -69,6 +70,8 @@ export function measureSlide(
       if (!isFrame) {
         const text = textSamples(el, stage, style);
         if (text.length) m.text = text;
+        const lines = textLines(el).map(toStage);
+        if (lines.length) m.textLines = lines;
       }
       const points = probes?.get(id);
       if (points?.length) m.behind = behindPoints(el, stage, style, scale, points);
@@ -111,6 +114,41 @@ function childRects(
     }
     return [c.getBoundingClientRect()];
   });
+}
+
+/**
+ * The box of each line of an element's text, in viewport pixels: the fragments a range over
+ * each text node reports (one per line it wraps onto), merged where they share a line. Where
+ * the glyphs are, so a line drawn across the element's empty part isn't through its text.
+ */
+function textLines(el: HTMLElement): DOMRect[] {
+  const doc = el.ownerDocument;
+  const walker = doc.createTreeWalker(el, 4 /* NodeFilter.SHOW_TEXT */);
+  const range = doc.createRange();
+  const lines: { left: number; top: number; right: number; bottom: number }[] = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.nodeValue?.trim()) continue;
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) {
+      if (r.width <= 0 || r.height <= 0) continue;
+      // The same line: overlapping by more than half the shorter height.
+      const line = lines.find(
+        (l) =>
+          Math.min(l.bottom, r.bottom) - Math.max(l.top, r.top) >
+          Math.min(l.bottom - l.top, r.height) / 2,
+      );
+      if (line) {
+        line.left = Math.min(line.left, r.left);
+        line.right = Math.max(line.right, r.right);
+        line.top = Math.min(line.top, r.top);
+        line.bottom = Math.max(line.bottom, r.bottom);
+      } else if (lines.length < MAX_TEXT_LINES) {
+        lines.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+      }
+    }
+    if (lines.length >= MAX_TEXT_LINES) break;
+  }
+  return lines.map((l) => new DOMRect(l.left, l.top, l.right - l.left, l.bottom - l.top));
 }
 
 /** Words measured per element; beyond this, text is far past any lint word limit anyway. */
@@ -310,7 +348,8 @@ function coverAt(
 ): string | undefined {
   for (let el: Element | null = from; el && el !== stage; el = el.parentElement) {
     for (let sib = el.nextElementSibling; sib; sib = sib.nextElementSibling) {
-      const paint = paintAt(sib, point, style);
+      // An image over text is the overlap rule's (text and images are content).
+      const paint = paintAt(sib, point, style, false);
       if (!paint) continue;
       const s = style(paint);
       const color = parseCssColor(s.backgroundColor || "transparent");
@@ -347,6 +386,7 @@ function backgroundsBehind(
   let on: string | undefined;
   /** Adds one painted element under what's collected so far; false if it can't be measured. */
   const under = (el: Element): boolean => {
+    if (isPicture(el)) return false; // a photo's pixels aren't one color
     const s = style(el);
     const base = parseCssColor(s.backgroundColor || "transparent");
     if (!base) return false;
@@ -385,17 +425,20 @@ const MAX_PAINT_SEARCH = 200;
 /**
  * The topmost painted element in `root` (it or a descendant) covering `point`: the paint a
  * later sibling's text sits on. Its clip counts (a chevron's notch, a star between its
- * points, a vector's path, an ellipse's corners aren't painted).
+ * points, a vector's path, an ellipse's corners aren't painted). `pictures`: images and
+ * videos count.
  */
 function paintAt(
   root: Element,
   point: { x: number; y: number },
   style: (el: Element) => CSSStyleDeclaration,
+  pictures = true,
 ): Element | null {
   const { painted, box } = paintedIn(root, style);
   if (!box || !inside(box, point)) return null; // nothing painted near the point
   for (let i = painted.length - 1; i >= 0; i--) {
     const el = painted[i] as Element;
+    if (!pictures && isPicture(el)) continue;
     if (inside(rectOf(el), point) && clipCovers(el, style(el), point)) return el;
   }
   return null;
@@ -439,6 +482,7 @@ function paintedIn(
   const painted = [root, ...root.querySelectorAll("*")].slice(0, MAX_PAINT_SEARCH).filter((el) => {
     const s = style(el);
     if (s.visibility === "hidden" || s.display === "none") return false;
+    if (isPicture(el)) return true;
     const color = parseCssColor(s.backgroundColor || "transparent");
     return (color && color[3] > 0) || (s.backgroundImage && s.backgroundImage !== "none");
   });
@@ -458,6 +502,14 @@ function paintedIn(
   cache?.painted.set(root, result);
   return result;
 }
+
+/**
+ * An image or a video: it paints, but not as a CSS background, so it has to be named (the
+ * image element draws an `<img>`). What's behind a point on one can't be told as a color:
+ * text and graphics over a photo were measured against the slide under it, and a scrim
+ * fading into the slide's color over a photo read as invisible (D127 §14).
+ */
+const isPicture = (el: Element): boolean => el.tagName === "IMG" || el.tagName === "VIDEO";
 
 let hitCanvas: CanvasRenderingContext2D | null | undefined;
 

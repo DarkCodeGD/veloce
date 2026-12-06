@@ -17,6 +17,7 @@ import {
   ComponentNameSchema,
   collectIds,
   componentNotFound,
+  contrastRatio,
   createId,
   DEFAULT_SLIDE_LAYOUT,
   type Deck,
@@ -40,6 +41,9 @@ import {
   OpSchema,
   PaintSchema,
   PointSchema,
+  parseCssColor,
+  relativeLuminance,
+  resolveColor,
   SectionNameSchema,
   SizingSchema,
   type Slide,
@@ -395,7 +399,7 @@ function expandSvg(input: SvgInput, ctx: NormalizeContext, at: string): Node {
       });
     }
   }
-  const notes: string[] = [];
+  const notes: string[] = [...result.notes];
   if (result.leftOut.length > 0) notes.push(`left out ${result.leftOut.join("; ")}`);
   if (width === undefined && height === undefined && typeof node.width === "number") {
     const h = typeof node.height === "number" ? node.height : node.width;
@@ -405,6 +409,8 @@ function expandSvg(input: SvgInput, ctx: NormalizeContext, at: string): Node {
       );
     }
   }
+  const dark = blackOnBackground(node, ctx.deck);
+  if (dark) notes.push(dark);
   if (notes.length > 0) ctx.notes?.push(`SVG at ${at}: ${notes.join("; ")}.`);
   // A size in pixels was the import's; "fill" or "hug" sit on the root as asked.
   const { width: w, height: h, ...rest } = fields;
@@ -414,6 +420,28 @@ function expandSvg(input: SvgInput, ctx: NormalizeContext, at: string): Node {
     ...(typeof w === "string" && { width: w }),
     ...(typeof h === "string" && { height: h }),
   } as Node;
+}
+
+/**
+ * Layers filled in black (or near it, under 1.3:1 against the theme's background): a pasted
+ * SVG's `fill="black"` is invisible on a dark theme, and lint can't tell it from a quiet panel
+ * someone chose. The import itself stays theme-agnostic; the note is made here, where the deck is.
+ */
+function blackOnBackground(node: Node, deck: Deck | undefined): string | null {
+  const background = deck && resolveColor(deck.theme, "$color.background");
+  const bg = background ? parseCssColor(background) : null;
+  if (!bg) return null;
+  let count = 0;
+  for (const { node: layer } of walkNodes(node)) {
+    if (layer.kind !== "element") continue;
+    const fill = layer.props.fill;
+    const rgba = typeof fill === "string" && fill.startsWith("#") ? parseCssColor(fill) : null;
+    if (rgba && rgba[3] >= 0.5 && relativeLuminance(rgba) < 0.05 && contrastRatio(rgba, bg) < 1.3) {
+      count++;
+    }
+  }
+  if (count === 0) return null;
+  return `${count} shape${count === 1 ? " is" : "s are"} black on this dark theme's background (${background}): set fill="currentColor" (follows the theme) or another color`;
 }
 
 /** A `use` node: a plain copy of the component, the root's own fields laid over it. */

@@ -165,6 +165,12 @@ describe("animation ops: one animation at a time, each with an exact inverse (D1
     const elsewhere = failure(deck, insert(fadeIn("x", "box")));
     expect(elsewhere.message).toMatch(/targets "box", which isn't on slide "intro"/);
     expect(elsewhere.path).toBe("animation.target");
+    // It says which slide has the ID, and what's near on this one.
+    expect(elsewhere.hint).toMatch(/"box" is on slide "[^"]+": animate it there/);
+    expect(elsewhere.hint).toMatch(/Nearest layers on "intro": /);
+    const typo = failure(deck, insert(fadeIn("x", "titel")));
+    expect(typo.hint).toMatch(/Nearest layers on "intro": [^.]*"title"/);
+    expect(typo.hint).not.toMatch(/is on slide/);
     const root = failure(deck, insert(fadeIn("x", "intro-root")));
     expect(root.message).toMatch(/root frame/);
     expect(root.hint).toMatch(/withPrevious/);

@@ -965,6 +965,64 @@ describe("components (D94)", () => {
     expect((await call("list_components")).text).toContain('"Ring"');
   });
 
+  it("save_component names a missing stroke, and every bad target in one go", async () => {
+    await connect();
+    await call("create_deck", { title: "Reuse" });
+    const noStroke = {
+      name: "Bar",
+      node: {
+        id: "bc",
+        layout: { mode: "absolute" },
+        width: 100,
+        height: 100,
+        children: [
+          { id: "bc-v", type: "vector", props: { d: "M0 0 H10 V10 Z", fill: "$color.primary" } },
+        ],
+      },
+    };
+    const weight = await call("save_component", {
+      ...noStroke,
+      params: { weight: "bc-v.props.stroke.width" },
+    });
+    expect(weight.isError).toBe(true);
+    expect(weight.text).toContain('"bc-v" has no stroke: give it one ({ "color": …');
+    expect(weight.text).toContain("before making stroke.width a param");
+    // The template's own stroke makes it fine.
+    const withStroke = {
+      ...noStroke,
+      node: {
+        ...noStroke.node,
+        children: [
+          {
+            id: "bc-v",
+            type: "vector",
+            props: {
+              d: "M0 0 H10 V10 Z",
+              fill: "$color.primary",
+              stroke: { color: "$color.text", width: 2 },
+            },
+          },
+        ],
+      },
+    };
+    const saved = await call("save_component", {
+      ...withStroke,
+      params: { weight: "bc-v.props.stroke.width" },
+    });
+    expect(saved.text).not.toMatch(/^Error/);
+    expect(saved.isError).toBe(false);
+    // Every bad target is reported at once, numbered.
+    const many = await call("save_component", {
+      ...noStroke,
+      name: "Bar2",
+      params: { a: "bc-v.props.fil", b: "bc-v.props.nothing", c: "bc.opacty" },
+    });
+    expect(many.isError).toBe(true);
+    expect(many.text).toMatch(/3 param targets are wrong:\n1\. [\s\S]*\n2\. [\s\S]*\n3\. /);
+    expect(many.text).toMatch(/Did you mean "bc-v\.props\.fill"\?/);
+    expect(many.text).toMatch(/Did you mean "bc\.opacity"\?/);
+  });
+
   it("component.remove deletes a component through apply_ops, and undo brings it back", async () => {
     await connect();
     await call("create_deck", { title: "Reuse" });
@@ -1928,6 +1986,216 @@ describe("animation (D126)", () => {
   });
 });
 
+describe("did-you-mean from the right ID set", () => {
+  it("names the nearest layers on the slide, and where an ID really is", async () => {
+    await connect();
+    await call("create_deck", { title: "Targets" });
+    await call("upsert_slide", {
+      slide: {
+        id: "s1",
+        children: [{ id: "lne-hopper-a", type: "text", props: { content: "A" } }],
+      },
+    });
+    await call("upsert_slide", {
+      slide: {
+        id: "s2",
+        children: [{ id: "line-hopper", type: "text", props: { content: "B" } }],
+      },
+    });
+    const typo = await call("set_animations", {
+      slideId: "s2",
+      steps: [[{ target: "lne-hopper", effect: "fade-in" }]],
+    });
+    expect(typo.isError).toBe(true);
+    expect(typo.text).toMatch(/targets "lne-hopper", which isn't on slide "s2"/);
+    expect(typo.text).toMatch(/Nearest layers on "s2": "line-hopper"/);
+    const other = await call("set_animations", {
+      slideId: "s2",
+      steps: [[{ target: "lne-hopper-a", effect: "fade-in" }]],
+    });
+    expect(other.text).toMatch(/"lne-hopper-a" is on slide "s1"/);
+  });
+
+  it("suggests slides and frames for a bad parentId, and says what the slide IDs are", async () => {
+    await connect();
+    await call("create_deck", { title: "Parents" });
+    for (const id of ["s1", "s2", "s3", "s4"]) {
+      await call("upsert_slide", { slide: { id, children: [] } });
+    }
+    const bad = await call("apply_ops", {
+      label: "Add",
+      ops: [{ op: "node.insert", parentId: "s9", node: { type: "text", props: { content: "x" } } }],
+    });
+    expect(bad.isError).toBe(true);
+    expect(bad.text).toMatch(/Node "s9" not found/);
+    expect(bad.text).toMatch(/"s9" looks like a slide ID, but the slide IDs are s1…s4/);
+    expect(bad.text).toMatch(/"s[1-4]"/);
+  });
+
+  it("says what an unrecognized key was probably meant to be", async () => {
+    await connect();
+    await call("create_deck", { title: "Keys" });
+    await call("upsert_slide", {
+      slide: { id: "s1", children: [{ id: "t", type: "text", props: { content: "x" } }] },
+    });
+    const prop = await call("apply_ops", {
+      label: "Recolor",
+      ops: [{ op: "node.update", id: "t", set: { props: { colour: "$color.accent" } } }],
+    });
+    expect(prop.isError).toBe(true);
+    expect(prop.text).toMatch(/Unrecognized key: "colour" \(did you mean "colour" → "color"\?\)/);
+    const node = await call("apply_ops", {
+      label: "Fade",
+      ops: [{ op: "node.update", id: "t", set: { opacty: 0.5 } }],
+    });
+    expect(node.text).toMatch(/did you mean "opacty" → "opacity"\?/);
+    const input = await call("upsert_slide", {
+      slide: { id: "s2", children: [{ type: "text", props: { content: "x" }, widht: 100 }] },
+    });
+    expect(input.text).toMatch(/"widht" → "width"/);
+  });
+});
+
+describe("op and argument mix-ups say what to do (D127 §17)", () => {
+  it("never suggests another op's key, and says animation.update takes no slide", async () => {
+    await connect();
+    await call("create_deck", { title: "Ops" });
+    await call("upsert_slide", {
+      slide: { id: "s1", children: [{ id: "t", type: "text", props: { content: "x" } }] },
+    });
+    for (const key of ["slide", "slideId"]) {
+      const r = await call("apply_ops", {
+        label: "Tweak",
+        ops: [{ op: "animation.update", id: "a1", [key]: "s1", set: { duration: 1 } }],
+      });
+      expect(r.isError).toBe(true);
+      expect(r.text).toMatch(/animation\.update takes only the animation's ID/);
+      expect(r.text).not.toMatch(/did you mean/);
+    }
+    const typo = await call("apply_ops", {
+      label: "Tweak",
+      ops: [{ op: "animation.update", id: "a1", sett: { duration: 1 } }],
+    });
+    expect(typo.text).toMatch(/"sett" → "set"/);
+    expect(typo.text).not.toMatch(/"slideId"|"slide"/);
+  });
+
+  it("explains index inside slide, and layout in slide.update", async () => {
+    await connect();
+    await call("create_deck", { title: "Ops" });
+    const inside = await call("upsert_slide", { slide: { id: "s1", index: 0, children: [] } });
+    expect(inside.isError).toBe(true);
+    expect(inside.text).toMatch(/"index" goes next to "slide", not inside it/);
+    await call("upsert_slide", { slide: { id: "s2", children: [] } });
+    const layout = await call("apply_ops", {
+      label: "Relayout",
+      ops: [{ op: "slide.update", id: "s2", set: { layout: "Title and content" } }],
+    });
+    expect(layout.isError).toBe(true);
+    expect(layout.text).toMatch(/root frame/);
+    expect(layout.text).toMatch(/can only start a new slide: upsert_slide/);
+  });
+
+  it("documents the animation op shapes and exact steps", async () => {
+    await connect();
+    const ops = await call("get_docs", { topic: "ops" });
+    expect(ops.text).toMatch(/animation\.insert\*\* takes the slide/);
+    const anim = await call("get_docs", { topic: "animation" });
+    expect(anim.text).toMatch(/Exact `steps` are played as written/);
+  });
+});
+
+describe("quieter lint in tool results", () => {
+  const long = (id: string) => ({
+    id,
+    type: "text",
+    props: { content: "x".repeat(120), style: "$text.h3" },
+  });
+  const insert = (id: string) => ({ op: "node.insert", parentId: "s1", node: long(id) });
+
+  it("lists new issues in full and sums up the ones it already showed", async () => {
+    await connect();
+    await call("create_deck", { title: "Quiet" });
+    const first = await call("upsert_slide", {
+      slide: { id: "s1", children: [long("a"), long("b")] },
+    });
+    expect(first.text).toMatch(/\[error\] overflow · slide s1 · a:/);
+    expect(first.text).toMatch(/\[error\] overflow · slide s1 · b:/);
+    expect(first.text).not.toMatch(/already reported/);
+
+    // A small change: only the new issue is in full; the two known ones become one line.
+    const more = await call("apply_ops", { label: "Add c", ops: [insert("c")] });
+    expect(more.text).toMatch(/Lint: 1 error, 0 warnings, 0 info \(new issues\)/);
+    expect(more.text).toMatch(/overflow · slide s1 · c:/);
+    expect(more.text).not.toMatch(/overflow · slide s1 · [ab]:/);
+    expect(more.text).toMatch(
+      /\+ \d+ issues already reported on s1 \(\d+ errors?, \d+ warnings?\), unchanged: run lint to see them all/,
+    );
+
+    // Nothing new: it says so.
+    const same = await call("apply_ops", {
+      label: "Touch",
+      ops: [{ op: "node.update", id: "a", set: { name: "A" } }],
+    });
+    expect(same.text).toMatch(/Lint: no new issues\./);
+    expect(same.text).toMatch(/\+ \d+ issues already reported on s1/);
+
+    // The lint tool still lists everything.
+    const all = await call("lint");
+    for (const id of ["a", "b", "c"]) expect(all.text).toContain(`overflow · slide s1 · ${id}:`);
+    expect(all.text).not.toMatch(/already reported/);
+
+    // Fix one and break it again: it's new once more. Others stay quiet.
+    await call("apply_ops", {
+      label: "Fix b",
+      ops: [{ op: "node.update", id: "b", set: { props: { content: "short" } } }],
+    });
+    const back = await call("apply_ops", {
+      label: "Break b",
+      ops: [{ op: "node.update", id: "b", set: { props: { content: "y".repeat(120) } } }],
+    });
+    expect(back.text).toMatch(/overflow · slide s1 · b:/);
+    expect(back.text).toMatch(/\+ \d+ issues already reported on s1/);
+  });
+
+  it("tracks each slide and each session on its own", async () => {
+    await connect();
+    await call("create_deck", { title: "Quiet" });
+    await call("upsert_slide", { slide: { id: "s1", children: [long("a")] } });
+    // A different slide's issue is new there even with the same rule.
+    const other = await call("upsert_slide", { slide: { id: "s2", children: [long("z")] } });
+    expect(other.text).toMatch(/overflow · slide s2 · z:/);
+    expect(other.text).not.toMatch(/already reported/);
+    // A fresh connection (a new session) has been shown nothing yet.
+    await client.close();
+    await workspace.close();
+    await connect();
+    const fresh = await call("lint");
+    expect(fresh.text).toMatch(/slide s1 · a:/);
+    expect(fresh.text).toMatch(/slide s2 · z:/);
+  });
+
+  it("names the nearest IDs, not hundreds, when an ID isn't found", async () => {
+    await connect();
+    await call("create_deck", { title: "Many" });
+    const children = Array.from({ length: 40 }, (_, k) => ({
+      id: `row-${k}`,
+      type: "text",
+      props: { content: "x" },
+    }));
+    await call("upsert_slide", { slide: { id: "s1", children } });
+    const r = await call("apply_ops", {
+      label: "Ghost",
+      ops: [{ op: "node.update", id: "row-ghost", set: { name: "x" } }],
+    });
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/Nearest of \d+ node IDs: "row-\d+"/);
+    expect(r.text).toMatch(/get_deck_summary lists every ID/);
+    expect(r.text).not.toMatch(/\+\d+ more/);
+    expect(r.text.length).toBeLessThan(500);
+  });
+});
+
 describe("SVG import (D127 §4)", () => {
   const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50">
     <script>alert(1)</script>
@@ -1975,6 +2243,24 @@ describe("SVG import (D127 §4)", () => {
     expect(icon.isError).toBe(false);
     const check = (await deck()).slides[0]?.root.children[1];
     expect(check).toMatchObject({ id: "check", type: "vector", width: 48, height: 48 });
+  });
+
+  it("notes shapes that are black on a dark theme's background, only there", async () => {
+    await connect();
+    await call("create_deck", { title: "Dark", theme: "midnight" });
+    const two =
+      '<svg viewBox="0 0 20 10"><rect width="10" height="10" fill="black"/><rect x="10" width="10" height="10" fill="#fff"/></svg>';
+    const r = await call("upsert_slide", {
+      slide: { id: "s1", children: [{ id: "logo", svg: two, width: 200 }] },
+    });
+    expect(r.text).toMatch(
+      /1 shape is black on this dark theme's background \(#[0-9a-f]{6}\): set fill="currentColor" \(follows the theme\) or another color/,
+    );
+    await call("create_deck", { title: "Light", theme: "paper" });
+    const light = await call("upsert_slide", {
+      slide: { id: "s1", children: [{ id: "logo", svg: two, width: 200 }] },
+    });
+    expect(light.text).not.toMatch(/black on this dark theme/);
   });
 
   it("colors currentColor as asked, notes a tiny import, and hints the svg node's fields (retest)", async () => {
@@ -2075,5 +2361,102 @@ describe("SVG import (D127 §4)", () => {
     expect(r.text).toMatch(/DOCTYPE/);
     expect(r.text).toMatch(/slide\.children\[1\]\.svg/);
     expect(r.text).toMatch(/How to fix:.*element\/vector/);
+  });
+});
+
+describe("review round 7: errors that say how to fix", () => {
+  it("reports animations a removed layer took with it", async () => {
+    await connect();
+    await call("create_deck", { title: "Motion" });
+    const built = await call("upsert_slide", {
+      slide: {
+        id: "s1",
+        children: [
+          { id: "a", type: "text", props: { content: "One" } },
+          { id: "b", type: "text", props: { content: "Two" } },
+        ],
+        steps: [[{ target: "a", effect: "fade-in" }], [{ target: "b", effect: "fade-in" }]],
+      },
+    });
+    expect(built.isError).toBe(false);
+    const removed = await call("apply_ops", {
+      label: "Drop a",
+      ops: [{ op: "node.remove", id: "a" }],
+    });
+    expect(removed.isError).toBe(false);
+    expect(removed.text).toMatch(/Removed 1 animation with the layers they played on/);
+    // An animation the same batch removed by ID isn't counted again.
+    const anims = (await workspace.get(workspace.activeDeckId ?? "")).deck.slides[0]?.animations;
+    const bId = anims?.find((x) => x.target === "b")?.id ?? "";
+    const both = await call("apply_ops", {
+      label: "Drop b",
+      ops: [
+        { op: "animation.remove", id: bId },
+        { op: "node.remove", id: "b" },
+      ],
+    });
+    expect(both.text).not.toMatch(/Removed \d+ animation/);
+  });
+
+  it("tells a bad line prop how to fix it", async () => {
+    await connect();
+    await call("create_deck", { title: "Lines" });
+    const bad = await call("upsert_slide", {
+      slide: {
+        id: "s1",
+        children: [{ type: "line", width: 300, height: 24, props: { to: "right", end: "pointy" } }],
+      },
+    });
+    expect(bad.isError).toBe(true);
+    expect(bad.text).toMatch(/How to fix:.*get_docs\("element\/line"\)/);
+  });
+
+  it("says an SVG's size is out of range and how to fix it, and refuses a nested style", async () => {
+    await connect();
+    await call("create_deck", { title: "Svg" });
+    const huge = await call("upsert_slide", {
+      slide: {
+        id: "s1",
+        children: [
+          {
+            svg: '<svg viewBox="0 0 999999 999999"><rect width="5" height="5"/></svg>',
+            width: 200,
+          },
+        ],
+      },
+    });
+    // With a width given the import fits it; without one, the size is out of range.
+    expect(huge.isError).toBe(false);
+    const wide = await call("upsert_slide", {
+      slide: {
+        id: "s2",
+        children: [{ svg: '<svg viewBox="0 0 99999999 5"><rect width="5" height="5"/></svg>' }],
+      },
+    });
+    expect(wide.isError).toBe(true);
+    expect(wide.text).toMatch(/out of range[\s\S]*set "width"/);
+    const nested = await call("upsert_slide", {
+      slide: {
+        id: "s3",
+        children: [
+          {
+            svg: "<svg viewBox='0 0 5 5'><style><style>.a{fill:red}</style></style><rect width='5' height='5'/></svg>",
+            width: 50,
+          },
+        ],
+      },
+    });
+    expect(nested.isError).toBe(true);
+    expect(nested.text).toMatch(/can't be nested inside another <style>/);
+  });
+
+  it("explains overwrite and keepAnimated in the animation docs", async () => {
+    await connect();
+    const docs = await call("get_docs", { topic: "animation" });
+    expect(docs.text).toMatch(/Replacing existing animations, exactly/);
+    expect(docs.text).toMatch(/keepAnimated: false/);
+    const vector = await call("get_docs", { topic: "element/vector" });
+    expect(vector.text).toMatch(/url\(#nowhere\)/);
+    expect(vector.text).toMatch(/100 000 px/);
   });
 });

@@ -1,0 +1,1707 @@
+{
+  "id": "dk_eh1c11thms",
+  "formatVersion": 3,
+  "meta": { "title": "How a Bicycle Works" },
+  "stage": { "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "s1",
+      "name": "Title",
+      "hideFooter": true,
+      "root": {
+        "id": "nd_20ld4bmw1c",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.md",
+          "padding": "$space.xl",
+          "align": "center",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "logo",
+            "name": "Logo",
+            "width": 260,
+            "height": 260,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "logo-ring",
+                "width": 260,
+                "height": 260,
+                "position": { "x": 0, "y": 0 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M50 4 A46 46 0 1 0 50 96 A46 46 0 1 0 50 4 Z M50 16 A34 34 0 1 1 50 84 A34 34 0 1 1 50 16 Z",
+                  "fillRule": "evenodd",
+                  "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                  "fill": "$color.primary"
+                }
+              },
+              {
+                "id": "logo-spokes",
+                "width": 260,
+                "height": 260,
+                "position": { "x": 0, "y": 0 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M50 50 L50 18 M50 50 L78 66 M50 50 L22 66",
+                  "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.secondary", "width": 4 }
+                }
+              },
+              {
+                "id": "logo-hub",
+                "width": 260,
+                "height": 260,
+                "position": { "x": 0, "y": 0 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M50 42 A8 8 0 1 0 50 58 A8 8 0 1 0 50 42 Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                  "fill": "$color.accent"
+                }
+              }
+            ]
+          },
+          {
+            "id": "s1-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "How a Bicycle Works",
+              "style": "$text.display",
+              "align": "center"
+            }
+          },
+          {
+            "id": "s1-sub",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Pedal, chain, gear, wheel: four ideas that move you",
+              "style": "$text.lead",
+              "color": "$color.muted",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Anatomy",
+      "root": {
+        "id": "nd_z42ckt2sop",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": 16,
+          "padding": { "top": 64, "right": 96, "bottom": 48, "left": 96 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s2-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "A bike is two triangles and two wheels", "style": "$text.h2" }
+          },
+          {
+            "id": "bike",
+            "name": "Bike drawing",
+            "width": "fill",
+            "height": "fill",
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "wheel-r",
+                "width": 340,
+                "height": 340,
+                "position": { "x": 150, "y": 300 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.text", "width": 14 }
+                }
+              },
+              {
+                "id": "wheel-f",
+                "width": 340,
+                "height": 340,
+                "position": { "x": 950, "y": 300 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.text", "width": 14 }
+                }
+              },
+              {
+                "id": "tri-rear",
+                "width": 320,
+                "height": 200,
+                "position": { "x": 320, "y": 270 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "triangle",
+                  "fill": "$color.secondary/15",
+                  "stroke": { "color": "$color.secondary", "width": 10 }
+                }
+              },
+              {
+                "id": "tri-front",
+                "width": 480,
+                "height": 200,
+                "position": { "x": 640, "y": 270 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "triangle",
+                  "fill": "$color.primary/15",
+                  "stroke": { "color": "$color.primary", "width": 10 }
+                }
+              },
+              {
+                "id": "seat",
+                "width": 120,
+                "height": 22,
+                "position": { "x": 420, "y": 244 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "radius": 11, "fill": "$color.text" }
+              },
+              {
+                "id": "bar",
+                "width": 110,
+                "height": 18,
+                "position": { "x": 825, "y": 252 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "radius": 9, "fill": "$color.text" }
+              },
+              {
+                "id": "chain-top",
+                "width": 320,
+                "height": 60,
+                "position": { "x": 320, "y": 400 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0, "y": 0.5 },
+                  "to": { "x": 1, "y": 0 },
+                  "color": "$color.muted",
+                  "width": 5,
+                  "dash": "dashed"
+                }
+              },
+              {
+                "id": "chain-bot",
+                "width": 320,
+                "height": 60,
+                "position": { "x": 320, "y": 480 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0, "y": 0.5 },
+                  "to": { "x": 1, "y": 1 },
+                  "color": "$color.muted",
+                  "width": 5,
+                  "dash": "dashed"
+                }
+              },
+              {
+                "id": "cog",
+                "width": 64,
+                "height": 64,
+                "position": { "x": 288, "y": 438 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "star",
+                  "points": 10,
+                  "innerRadius": 0.75,
+                  "fill": "$color.accent"
+                }
+              },
+              {
+                "id": "ring-grp",
+                "width": 150,
+                "height": 150,
+                "position": { "x": 565, "y": 395 },
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "ring-star",
+                    "width": 150,
+                    "height": 150,
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": {
+                      "shape": "star",
+                      "points": 16,
+                      "innerRadius": 0.85,
+                      "fill": "$color.accent"
+                    }
+                  },
+                  {
+                    "id": "ring-label",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "52",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "hub-f",
+                "width": 48,
+                "height": 48,
+                "position": { "x": 1096, "y": 446 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "polygon", "sides": 6, "fill": "$color.secondary" }
+              },
+              {
+                "id": "lbl-seat",
+                "width": 200,
+                "position": { "x": 130, "y": 130 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Seat", "style": "$text.body" }
+              },
+              {
+                "id": "ln-seat",
+                "width": 160,
+                "height": 100,
+                "position": { "x": 270, "y": 150 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0, "y": 0.1 },
+                  "to": { "x": 1, "y": 1 },
+                  "end": "circle",
+                  "color": "$color.muted",
+                  "width": 3
+                }
+              },
+              {
+                "id": "lbl-bar",
+                "width": 260,
+                "position": { "x": 1050, "y": 120 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Handlebar", "style": "$text.body" }
+              },
+              {
+                "id": "ln-bar",
+                "width": 100,
+                "height": 100,
+                "position": { "x": 940, "y": 160 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 1, "y": 0.2 },
+                  "to": { "x": 0, "y": 1 },
+                  "end": "circle",
+                  "color": "$color.muted",
+                  "width": 3
+                }
+              },
+              {
+                "id": "lbl-ring",
+                "width": 300,
+                "position": { "x": 490, "y": 700 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Chainring", "style": "$text.body", "align": "center" }
+              },
+              {
+                "id": "ln-ring",
+                "width": 24,
+                "height": 120,
+                "position": { "x": 628, "y": 580 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 1 },
+                  "to": { "x": 0.5, "y": 0 },
+                  "end": "circle",
+                  "color": "$color.muted",
+                  "width": 3
+                }
+              },
+              {
+                "id": "lbl-cog",
+                "width": 260,
+                "position": { "x": 20, "y": 330 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Rear cog", "style": "$text.body" }
+              },
+              {
+                "id": "ln-cog",
+                "width": 120,
+                "height": 100,
+                "position": { "x": 160, "y": 360 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0, "y": 0 },
+                  "to": { "x": 1, "y": 1 },
+                  "end": "circle",
+                  "color": "$color.muted",
+                  "width": 3
+                }
+              },
+              {
+                "id": "lbl-wheel",
+                "width": 260,
+                "position": { "x": 1400, "y": 560 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Wheel", "style": "$text.body" }
+              },
+              {
+                "id": "ln-wheel",
+                "width": 150,
+                "height": 24,
+                "position": { "x": 1230, "y": 590 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 1, "y": 0.5 },
+                  "to": { "x": 0, "y": 0.5 },
+                  "end": "circle",
+                  "color": "$color.muted",
+                  "width": 3
+                }
+              },
+              {
+                "id": "travel-arrow",
+                "width": 240,
+                "height": 90,
+                "position": { "x": 1400, "y": 300 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "arrow",
+                  "headLength": 0.4,
+                  "shaftWidth": 0.5,
+                  "fill": "$color.accent"
+                }
+              },
+              {
+                "id": "lbl-travel",
+                "width": 260,
+                "position": { "x": 1400, "y": 400 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Travel", "style": "$text.body" }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "name": "Power path",
+      "root": {
+        "id": "nd_4eogg62ltf",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": 48,
+          "padding": { "top": 64, "right": 96, "bottom": 64, "left": 96 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s3-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Your legs reach the road in four hops", "style": "$text.h2" }
+          },
+          {
+            "id": "flow",
+            "width": "fill",
+            "height": 420,
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "row", "gap": 8, "align": "center" },
+            "children": [
+              {
+                "id": "st1",
+                "width": 300,
+                "height": 340,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "padding": 32, "align": "center" },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "st1-badge",
+                    "width": 96,
+                    "height": 96,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "st1-dot",
+                        "width": 96,
+                        "height": 96,
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "shape",
+                        "props": { "shape": "ellipse", "fill": "$color.primary" }
+                      },
+                      {
+                        "id": "st1-n",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "1",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "st1-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Pedal", "style": "$text.h3", "align": "center" }
+                  },
+                  {
+                    "id": "st1-d",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Your leg pushes the crank",
+                      "style": "$text.small",
+                      "color": "$color.muted",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "c12",
+                "width": "fill",
+                "height": 40,
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "start": "circle",
+                  "end": "triangle",
+                  "color": "$color.secondary",
+                  "width": 5
+                }
+              },
+              {
+                "id": "st2",
+                "width": 300,
+                "height": 340,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "padding": 32, "align": "center" },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "st2-badge",
+                    "width": 96,
+                    "height": 96,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "st2-dot",
+                        "width": 96,
+                        "height": 96,
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "shape",
+                        "props": { "shape": "ellipse", "fill": "$color.primary" }
+                      },
+                      {
+                        "id": "st2-n",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "2",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "st2-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Chain", "style": "$text.h3", "align": "center" }
+                  },
+                  {
+                    "id": "st2-d",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Links carry the pull",
+                      "style": "$text.small",
+                      "color": "$color.muted",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "c23",
+                "width": "fill",
+                "height": 40,
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "start": "circle",
+                  "end": "arrow",
+                  "color": "$color.secondary",
+                  "width": 5
+                }
+              },
+              {
+                "id": "st3",
+                "width": 300,
+                "height": 340,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "padding": 32, "align": "center" },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "st3-badge",
+                    "width": 96,
+                    "height": 96,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "st3-dot",
+                        "width": 96,
+                        "height": 96,
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "shape",
+                        "props": { "shape": "ellipse", "fill": "$color.primary" }
+                      },
+                      {
+                        "id": "st3-n",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "3",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "st3-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Gear", "style": "$text.h3", "align": "center" }
+                  },
+                  {
+                    "id": "st3-d",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "A small cog spins faster",
+                      "style": "$text.small",
+                      "color": "$color.muted",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "c34",
+                "width": "fill",
+                "height": 40,
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "start": "circle",
+                  "end": "triangle",
+                  "color": "$color.secondary",
+                  "width": 5
+                }
+              },
+              {
+                "id": "st4",
+                "width": 300,
+                "height": 340,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "padding": 32, "align": "center" },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "st4-badge",
+                    "width": 96,
+                    "height": 96,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "st4-dot",
+                        "width": 96,
+                        "height": 96,
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "shape",
+                        "props": { "shape": "ellipse", "fill": "$color.primary" }
+                      },
+                      {
+                        "id": "st4-n",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "4",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "st4-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Wheel", "style": "$text.h3", "align": "center" }
+                  },
+                  {
+                    "id": "st4-d",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Grip turns it to motion",
+                      "style": "$text.small",
+                      "color": "$color.muted",
+                      "align": "center"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "spine",
+            "width": "fill",
+            "height": 40,
+            "kind": "element",
+            "type": "line",
+            "props": {
+              "start": "bar",
+              "end": "bar",
+              "dash": "dashed",
+              "color": "$color.muted",
+              "width": 4
+            }
+          },
+          {
+            "id": "s3-foot",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Effort in, motion out",
+              "style": "$text.lead",
+              "color": "$color.muted",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "name": "Parts icons",
+      "root": {
+        "id": "nd_k56mptv6vm",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": 48,
+          "padding": { "top": 64, "right": 96, "bottom": 64, "left": 96 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s4-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Four parts you can count on", "style": "$text.h2" }
+          },
+          {
+            "id": "icons",
+            "width": "fill",
+            "height": "fill",
+            "kind": "frame",
+            "layout": {
+              "mode": "grid",
+              "columns": 4,
+              "gap": 32,
+              "align": "stretch",
+              "justify": "stretch"
+            },
+            "children": [
+              {
+                "id": "ic1-card",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 24,
+                  "padding": 32,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "ic-pedal",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M8 12A4 4 0 0 1 16 12A4 4 0 0 1 8 12ZM12 2L12 6M12 18L12 22M2 12L6 12M18 12L22 12",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.primary", "width": 2 },
+                      "cap": "round",
+                      "join": "miter"
+                    }
+                  },
+                  {
+                    "id": "ic1-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Crank", "style": "$text.h3", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "ic2-card",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 24,
+                  "padding": 32,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "ic-wheel",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "ic-wheel-1",
+                        "name": "Path 1",
+                        "width": 166.69,
+                        "height": 166.69,
+                        "position": { "x": 16.65, "y": 16.65 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M4.2058 7.5C6.6911 3.1954 12.1954 1.7205 16.5 4.2058C20.8046 6.6911 22.2795 12.1954 19.7942 16.5C17.3089 20.8046 11.8046 22.2795 7.5 19.7942C3.1954 17.3089 1.7205 11.8046 4.2058 7.5Z",
+                          "viewBox": {
+                            "x": 1.998,
+                            "y": 1.998,
+                            "width": 20.0028,
+                            "height": 20.0028
+                          },
+                          "fill": "transparent",
+                          "stroke": { "color": "#1f5f7a", "width": 2 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ic-wheel-2",
+                        "name": "Path 2",
+                        "width": 142.4,
+                        "height": 142.4,
+                        "position": { "x": 28.8, "y": 28.8 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M4.2058 7.5L19.7942 16.5M16.5 4.2058L7.5 19.7942",
+                          "viewBox": { "x": 3.456, "y": 3.456, "width": 17.088, "height": 17.088 },
+                          "fill": "#000000",
+                          "stroke": { "color": "#1f5f7a", "width": 1.5 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ic2-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Wheel", "style": "$text.h3", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "ic3-card",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 24,
+                  "padding": 32,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "ic-bell",
+                    "name": "SVG",
+                    "width": 260,
+                    "height": 260,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "ic-bell-1",
+                        "name": "Path 1",
+                        "width": 173.33,
+                        "height": 151.67,
+                        "position": { "x": 43.33, "y": 32.5 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M12 3C8 3 6 6 6 10L6 14L4 17L20 17L18 14L18 10C18 6 16 3 12 3Z",
+                          "viewBox": { "x": 3.9997, "y": 3, "width": 15.9997, "height": 14.0003 },
+                          "fill": "#c32258",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ic-bell-2",
+                        "name": "Path 2",
+                        "width": 43.33,
+                        "height": 43.33,
+                        "position": { "x": 108.33, "y": 195 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M10 20A2 2 0 0 1 14 20A2 2 0 0 1 10 20Z",
+                          "viewBox": { "x": 9.9997, "y": 18, "width": 3.9997, "height": 3.9997 },
+                          "fill": "#daa520",
+                          "fit": "stretch"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ic3-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Bell", "style": "$text.h3", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "ic4-card",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 24,
+                  "padding": 32,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "ic-chain",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M6 8L9 8A4 4 0 0 1 13 12L13 12A4 4 0 0 1 9 16L6 16A4 4 0 0 1 2 12L2 12A4 4 0 0 1 6 8ZM15 8L18 8A4 4 0 0 1 22 12L22 12A4 4 0 0 1 18 16L15 16A4 4 0 0 1 11 12L11 12A4 4 0 0 1 15 8Z",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.secondary", "width": 2 },
+                      "cap": "round",
+                      "join": "round"
+                    }
+                  },
+                  {
+                    "id": "ic4-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Chain", "style": "$text.h3", "align": "center" }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "name": "Gears",
+      "root": {
+        "id": "nd_scee2zdx91",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": 40,
+          "padding": { "top": 64, "right": 96, "bottom": 64, "left": 96 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s5-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Gears trade effort for speed", "style": "$text.h2" }
+          },
+          {
+            "id": "gear-row",
+            "width": "fill",
+            "height": "fill",
+            "kind": "frame",
+            "layout": {
+              "mode": "grid",
+              "columns": 3,
+              "gap": 32,
+              "align": "stretch",
+              "justify": "stretch"
+            },
+            "children": [
+              {
+                "id": "g1",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 24,
+                  "padding": 32,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "g1-ic-pedal",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M8 12A4 4 0 0 1 16 12A4 4 0 0 1 8 12ZM12 2L12 6M12 18L12 22M2 12L6 12M18 12L22 12",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.success", "width": 2 },
+                      "cap": "round",
+                      "join": "miter"
+                    }
+                  },
+                  {
+                    "id": "g1-ic1-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Climb", "style": "$text.h3", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "g2",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 24,
+                  "padding": 32,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "g2-ic-pedal",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M8 12A4 4 0 0 1 16 12A4 4 0 0 1 8 12ZM12 2L12 6M12 18L12 22M2 12L6 12M18 12L22 12",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.secondary", "width": 2 },
+                      "cap": "round",
+                      "join": "miter"
+                    }
+                  },
+                  {
+                    "id": "g2-ic1-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Cruise", "style": "$text.h3", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "g3",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 24,
+                  "padding": 32,
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "g3-ic-pedal",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M8 12A4 4 0 0 1 16 12A4 4 0 0 1 8 12ZM12 2L12 6M12 18L12 22M2 12L6 12M18 12L22 12",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.danger", "width": 2 },
+                      "cap": "round",
+                      "join": "miter"
+                    }
+                  },
+                  {
+                    "id": "g3-ic1-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Sprint", "style": "$text.h3", "align": "center" }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "scale",
+            "width": "fill",
+            "height": 40,
+            "kind": "element",
+            "type": "line",
+            "props": { "start": "bar", "end": "arrow", "color": "$color.muted", "width": 4 }
+          },
+          {
+            "id": "s5-cap",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Easy pedalling on the left, top speed on the right",
+              "style": "$text.lead",
+              "color": "$color.muted",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "name": "Balance",
+      "root": {
+        "id": "nd_9er2f6zz6k",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": 48,
+          "padding": { "top": 64, "right": 96, "bottom": 64, "left": 96 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s6-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Balance is a loop you never notice", "style": "$text.h2" }
+          },
+          {
+            "id": "chev-row",
+            "width": "fill",
+            "height": 220,
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "row", "gap": 8, "align": "center" },
+            "children": [
+              {
+                "id": "ch1",
+                "width": "fill",
+                "height": 220,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "ch1-s",
+                    "width": 560,
+                    "height": 220,
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "chevron", "depth": 0.15, "fill": "$color.primary" }
+                  },
+                  {
+                    "id": "ch1-t",
+                    "width": 360,
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Lean",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "ch2",
+                "width": "fill",
+                "height": 220,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "ch2-s",
+                    "width": 560,
+                    "height": 220,
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "chevron", "depth": 0.15, "fill": "$color.secondary" }
+                  },
+                  {
+                    "id": "ch2-t",
+                    "width": 360,
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Steer into it",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "ch3",
+                "width": "fill",
+                "height": 220,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "ch3-s",
+                    "width": 560,
+                    "height": 220,
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "chevron", "depth": 0.15, "fill": "$color.accent" }
+                  },
+                  {
+                    "id": "ch3-t",
+                    "width": 360,
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Recover",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "badges",
+            "width": "fill",
+            "height": "fill",
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": 64,
+              "align": "center",
+              "justify": "center"
+            },
+            "children": [
+              {
+                "id": "b-tri",
+                "width": 200,
+                "height": 200,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "b-tri-s",
+                    "width": 200,
+                    "height": 200,
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "triangle", "fill": "$color.accent" }
+                  },
+                  {
+                    "id": "b-tri-t",
+                    "position": { "x": 0, "y": 20 },
+                    "anchor": { "x": "center", "y": "end" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "!",
+                      "style": "$text.h2",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "b-star",
+                "width": 200,
+                "height": 200,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "b-star-s",
+                    "width": 200,
+                    "height": 200,
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": {
+                      "shape": "star",
+                      "points": 5,
+                      "innerRadius": 0.45,
+                      "fill": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "b-star-t",
+                    "position": { "x": 0, "y": 8 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "22",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "b-hex",
+                "width": 200,
+                "height": 200,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "b-hex-s",
+                    "width": 200,
+                    "height": 200,
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "polygon", "sides": 6, "fill": "$color.secondary" }
+                  },
+                  {
+                    "id": "b-hex-t",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "6",
+                      "style": "$text.h2",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "b-note",
+                "width": 600,
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Tiny steering corrections keep the wheels under your weight",
+                  "style": "$text.lead"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "name": "Closing",
+      "hideFooter": true,
+      "root": {
+        "id": "nd_y3tzwywmyv",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.md",
+          "padding": "$space.xl",
+          "align": "center",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "wm-row",
+            "height": 140,
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": 48,
+              "align": "center",
+              "justify": "center"
+            },
+            "children": [
+              {
+                "id": "wm1",
+                "width": 100,
+                "height": 100,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "wm1-ring",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M50 4 A46 46 0 1 0 50 96 A46 46 0 1 0 50 4 Z M50 16 A34 34 0 1 1 50 84 A34 34 0 1 1 50 16 Z",
+                      "fillRule": "evenodd",
+                      "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                      "fill": "$color.secondary"
+                    }
+                  },
+                  {
+                    "id": "wm1-spokes",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M50 50 L50 18 M50 50 L78 66 M50 50 L22 66",
+                      "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.secondary", "width": 4 }
+                    }
+                  },
+                  {
+                    "id": "wm1-hub",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M50 42 A8 8 0 1 0 50 58 A8 8 0 1 0 50 42 Z",
+                      "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                      "fill": "$color.accent"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "wm2",
+                "width": 140,
+                "height": 140,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "wm2-ring",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M50 4 A46 46 0 1 0 50 96 A46 46 0 1 0 50 4 Z M50 16 A34 34 0 1 1 50 84 A34 34 0 1 1 50 16 Z",
+                      "fillRule": "evenodd",
+                      "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                      "fill": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "wm2-spokes",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M50 50 L50 18 M50 50 L78 66 M50 50 L22 66",
+                      "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.secondary", "width": 4 }
+                    }
+                  },
+                  {
+                    "id": "wm2-hub",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M50 42 A8 8 0 1 0 50 58 A8 8 0 1 0 50 42 Z",
+                      "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                      "fill": "$color.accent"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "wm3",
+                "width": 100,
+                "height": 100,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "wm3-ring",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M50 4 A46 46 0 1 0 50 96 A46 46 0 1 0 50 4 Z M50 16 A34 34 0 1 1 50 84 A34 34 0 1 1 50 16 Z",
+                      "fillRule": "evenodd",
+                      "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                      "fill": "$color.accent"
+                    }
+                  },
+                  {
+                    "id": "wm3-spokes",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M50 50 L50 18 M50 50 L78 66 M50 50 L22 66",
+                      "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.secondary", "width": 4 }
+                    }
+                  },
+                  {
+                    "id": "wm3-hub",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M50 42 A8 8 0 1 0 50 58 A8 8 0 1 0 50 42 Z",
+                      "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                      "fill": "$color.primary"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "road",
+            "width": 1200,
+            "height": 200,
+            "kind": "element",
+            "type": "vector",
+            "props": {
+              "d": "M0 100 C100 0 200 0 300 100 S500 200 600 100 S800 0 900 100 S1100 200 1200 100",
+              "viewBox": { "x": 0, "y": 0, "width": 1200, "height": 200 },
+              "fill": "transparent",
+              "stroke": { "color": "$color.primary", "width": 10, "style": "dashed" }
+            }
+          },
+          {
+            "id": "s7-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Ride on", "style": "$text.display", "align": "center" }
+          },
+          {
+            "id": "s7-sub",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Two wheels, one chain, endless curves",
+              "style": "$text.lead",
+              "color": "$color.muted",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {},
+  "motionLevel": "lively",
+  "theme": {
+    "name": "Paper",
+    "colors": {
+      "background": "#fbf8f3",
+      "surface": "#f1ebe1",
+      "text": "#1d1a16",
+      "muted": "#5f574d",
+      "border": "#e2d8c8",
+      "primary": "#8a3b12",
+      "on-primary": "#ffffff",
+      "secondary": "#1f5f7a",
+      "accent": "#b4235a",
+      "success": "#2f7a3b",
+      "danger": "#b42318"
+    },
+    "fonts": {
+      "heading": "Fraunces, Georgia, serif",
+      "body": "Lora, Georgia, serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 700,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 650,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": { "font": "heading", "size": 56, "weight": 600, "lineHeight": 1.15 },
+      "h3": { "font": "heading", "size": 40, "weight": 600, "lineHeight": 1.2 },
+      "lead": { "font": "body", "size": 48, "weight": 400, "lineHeight": 1.5 },
+      "body": { "font": "body", "size": 32, "weight": 400, "lineHeight": 1.5 },
+      "small": { "font": "body", "size": 24, "weight": 400, "lineHeight": 1.4 },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 500,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.02
+      },
+      "code": { "font": "mono", "size": 26, "weight": 400, "lineHeight": 1.5 }
+    },
+    "space": { "xs": 8, "sm": 16, "md": 32, "lg": 64, "xl": 96, "xxl": 160 },
+    "radius": { "sm": 4, "md": 8, "lg": 16, "full": 9999 },
+    "shadow": {
+      "sm": { "x": 0, "y": 2, "blur": 6, "color": "#0000001a" },
+      "md": { "x": 0, "y": 8, "blur": 24, "color": "#00000026" },
+      "lg": { "x": 0, "y": 24, "blur": 64, "color": "#00000033" }
+    },
+    "motion": {
+      "fast": 240,
+      "normal": 480,
+      "slow": 800,
+      "stagger": 100,
+      "enter": "ease-out",
+      "exit": "ease-in",
+      "move": "ease-in-out",
+      "transition": { "type": "fade", "duration": "$motion.slow" }
+    }
+  }
+}

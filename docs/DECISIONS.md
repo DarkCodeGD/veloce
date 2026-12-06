@@ -4065,3 +4065,217 @@ Amends D124's single `vector` element: one roadmap item, three element kinds.
       nested group split into parts, a wide `zoom-in` past the slide's edge); a possible
       timing bug in previews of delayed loops; faint graphics (alpha or opacity near 0,
       a same-color gradient) and a line through text go unlinted.
+14. **Round 7** (§13's queue, from the seventh retest):
+    - **An SVG shape with no fill draws in currentColor** (the theme's text color by
+      default), not SVG's initial black; an explicit `fill="black"` stays black, stroke
+      still defaults to none, and the import says how many shapes it colored. **Why
+      (orchestrator's call, departing from SVG fidelity):** in a themed deck an unthemed
+      black icon is invisible on every dark theme, and agents write icons expecting them
+      to follow the text, as currentColor icons already do.
+    - **A small `<style>` subset is read** (`vector/svg-style.ts`): selectors that are one
+      class, one tag or a comma list of them; `fill`, `stroke`, their opacities and
+      widths, dash, cap, join, `fill-rule`, `stop-color`, `stop-opacity`; `url(#id)` for a
+      gradient (the same fragment link attributes allow). Attribute < tag rule < class
+      rule (later wins) < inline `style`. Everything else is listed as left out. At most
+      20 000 characters, 500 rules, 32 classes per element; scanned by index, no nested
+      quantifiers, with hostile-input timing tests. **Why:** Illustrator and Figma exports
+      color with classes; dropping `<style>` turned them black. Nothing is ever emitted as
+      CSS: rules are read into the same paint fields as attributes.
+    - **Delays keep cascading** (D126 §13; a format-stability call: changing them would
+      retime every saved deck). Two agents read `delay` as time from the step's start, so
+      the steps outline now prints when each animation starts ("starts at 6s") and the
+      docs give the three-loops example.
+    - **Choreography on drawings** (superseded by D128): a free line on a canvas follows the later of the
+      layers within 80 px of its ends (a callout after its label, an arrow once both its
+      boxes are in), in that layer's step; this supersedes §11's "box, label, arrow, box".
+      A line spanning 60 % of its canvas is an axis and keeps its place. A drawing may hold
+      one nested drawing-like frame (a badge) and still enter as one. A layer whose grown
+      size would exceed 85 % of the stage either way doesn't zoom or pop (fade at calm and
+      subtle, slide from lively); backdrops are exempt. A graphic spanning 60 % of its
+      canvas is ordered by paint: behind the row first, over it last.
+    - **Lint:** `draws-nothing` also flags a graphic at under 5 % strength (opacity, its
+      frames', times its strongest paint's alpha) unless an animation brings its paint
+      up; `invisible-graphic` judges a gradient stop by stop; new **`line-crosses-text`**
+      (warning) uses a new measurement of each text line's glyph box, ignoring a line that
+      ends within 12 px of the glyphs. No hits on the 27 decks in `decks/`.
+    - **Renderer fix found by that run:** images and videos are `<img>`/`<video>`, which
+      the "what's behind this point" search skipped, so text and graphics over a photo
+      were measured against the slide; those points are now unmeasurable, as intended.
+    - **MCP:** tool results show lint issues new since the agent's last result in full and
+      count the unchanged ones (the `lint` tool still lists all); a not-found ID among more
+      than 12 lists the five nearest.
+15. **Round 8** (the seventh retest's leftovers and the round-7 review):
+    - **Lint diffing is exact and bounded:** an issue's key includes its severity and
+      measured ratio, so a contrast that got worse shows again; the summary counts errors;
+      the per-session memory keeps at most 400 slides.
+    - **SVG colors:** gradient stops with no color fall back to currentColor, like shapes
+      (§14); `<style type="text/less">` (or any non-CSS type) is skipped with a note; the
+      vector docs no longer contradict the import's color rules. An import whose shapes
+      come out near-black on a dark theme (contrast under 1.3:1) says so in the MCP
+      result. **Why:** the agent can't see the slide; a note costs one line.
+    - **`save_component` rejects a param aimed into a missing object prop** (a new
+      registry hook, `propObjectFields(type, key)`, on `ApplyContext`) and lists every bad
+      target at once. **Why:** before, the copy silently ignored the param.
+    - **Did-you-mean from the right ID set:** animation targets suggest the slide's layers,
+      `parentId` includes slide IDs, and unrecognized keys suggest the schema's keys at
+      that path (`schemaKeysAt`). Low-contrast lint quotes the text, not its ID.
+    - **`line-crosses-text` exempts a line** only when at most min(16 px, half the line
+      height) of it is inside the glyphs, and skips rotated layers. No hits on 25 decks.
+    - **The choreography fixes of §11, §13 and §14 are replaced by six rules (D128).**
+16. **Review round 7: linear parsing, honest notes, errors with a fix.** SVG arrives from
+    agents, pastes and downloaded decks, so parsing stays linear:
+    - **Parsing:**
+      - A gradient's stops are read and thinned once per gradient. 8000 shapes on a
+        3000-stop gradient took 12–28 s.
+      - Paint values over 500 characters are ignored and listed as left out, so
+        `url(#a) url(#a) …` can't recurse.
+      - `line-crosses-text` skips a line outside every text's box.
+    - **Import:**
+      - A gradient stop with no `stop-color` is currentColor, as §15 says.
+      - Style sheets may set `display` and `visibility`.
+      - `fill="url(#nowhere)"` is noted and drawn in currentColor.
+      - An SVG whose viewBox or drawn size is out of range, or that nests `<style>`, fails
+        at import with the limits and the fix, not as a validation error on an inner layer.
+    - **Lint memory:**
+      - `LintIssue.ratio` carries the measured contrast, so the agent's lint diffing never
+        reads it out of the message, which quotes user text.
+      - The memory keeps what was shown for measured rules across runs that couldn't
+        measure.
+    - **Errors and docs:**
+      - Plugin prop errors and component-param errors say what a valid value is and where
+        to look (`get_docs("element/<type>")`).
+      - `node.remove` reports the animations it took along.
+      - The docs spell out when `overwrite` and `keepAnimated` apply. `animate_deck` with
+        `keepAnimated: false` re-animates every slide, the user's too.
+17. **Retest 2's messages: hints scoped to the right object.**
+    - **Key hints:** when the input is known, union options whose literal fields (such as
+      `op`) disagree with it are dropped, so a typo in one op never suggests another op's
+      keys. A key is never suggested for itself, and when nothing is close and the valid
+      list is short, the error lists the accepted keys.
+    - **Shape notes per op:** `animation.update` gets a plain note that it takes only the
+      animation's ID.
+    - **`index`** stays an argument of `upsert_slide`, not a slide property, and the error
+      says so. **Why:** one place for it; the slide object stays pure content.
+    - **`slide.update { layout }`** points to the root frame, and to `upsert_slide { use }`
+      for named layouts.
+    - **SVG imports** report shapes dropped by `display:none` or `visibility:hidden`.
+
+## D128 — Drawing choreography as six rules
+
+**Status:** Accepted (2026-12-06). Supersedes the choreography parts of D127 §11, §13 and
+§14 (the 85 % grown-size rule, "box, label, arrow, box", `follows`).
+
+Each drawing retest found a new choreography case and got a new patch; seven rounds in, the
+patches interacted (a callout line entered before its label, a nested badge split, stack
+children were read at (0, 0)) and nobody, agent or human, could predict a slide. The engine
+now follows six rules, written in the header of `packages/core/src/choreography.ts`:
+
+1. **Parts (D1):** a graphic, a short label, or a group of them (a free frame with no look).
+2. **A drawing is one unit (D2):** one entrance moment, one click under `build`. A canvas's
+   parts beside text form its _picture_, a drawing without a frame of its own. A drawing
+   with labels or lines on it is a diagram, something to explain: under `build` it is a point.
+3. **Inside order (D3):** flow order; a label right after what it sits on; a line right
+   after the later part it touches; an axis or a canvas-wide graphic first if behind, last
+   if over.
+4. **Connectors (D4)** enter after the later of their ends **by entry time** (click, then
+   place in it), not reading order. Ends are found only among free layers.
+5. **Loops (D5):** connectors, what they touch and pictures never loop; a drawing loops
+   only whole; below `intense` only the hero loops.
+6. **Growing (D6):** zoom and pop only when the grown size fits the stage; atmosphere (a
+   faint layer, or one spanning ≥ 95 % of the stage's width or height) fades, anything
+   else slides. Text is never judged by its box.
+
+**Why:** agents need to predict what `animate_deck` does to a diagram, and the rules fit in
+one docs paragraph (`get_docs("animation")`). **Invariant tests on real agent decks**
+(`choreography-invariants.test.ts`, decks in `__tests__/fixtures/choreography/`) replace
+per-retest regression tests: no drawing part visible before its drawing, connectors after
+both ends, a drawing never spans two clicks, no loop on a labelled or connected part,
+deterministic output, and non-drawing slides byte-identical to before (a golden snapshot).
+The engine is linear: 1 000 groups and 1 000 lines went from 1 070 ms to 15 ms.
+
+**Intended changes on the 23 real decks:** scrims and glows fade instead of zooming; some
+wide layers slide instead of zooming (`intense`, `absurd`); connectors enter with their
+ends; the solar deck's slide 7 no longer loops parts at `absurd`.
+
+**Amendment (2026-12-06, the heart retest).** A Sonnet agent built "How the Human Heart
+Pumps Blood" with framed cards, imported SVG icons and a full-width ECG trace. It hit six
+cases the six rules didn't cover. Each was fixed by a rule, not a patch, and each rule has an
+invariant over the fixture decks:
+
+- **D0 Sizes:**
+  - Where the slide gives a size, it is used, with padding and gaps taken off: `fill`
+    across a stack is exact, a free `fill` runs to the frame's edge, a text with no width
+    fills its frame, and grids use their columns.
+  - Where it doesn't (`hug`), the size is estimated: text from characters × 0.55 × font
+    size, wrapped; stacks and grids from their children. The estimate is used for
+    nearness and growth, never for roles.
+  - **Why:** core has no fonts, and reading unknown sizes as 0 hid the paragraph a
+    callout pointed at. An estimate gives the same answer on every machine.
+- **D6 refined:** layers scale from their box's middle, the renderer's transform origin. So
+  left- or right-aligned text is judged by its box, and centered text by its estimated ink,
+  capped at the box.
+  **Why:** "text is never judged by its box" let a 1728 px title zoom 2× off the slide.
+- **D7 Cards:** anything with a look enters as itself, its contents riding along. It's never a
+  list, never a drawing with its frame left standing, and one point under `build`.
+  **Why:** since D121 the list check ran before the card check, so cards sat empty while
+  their texts slid in one per click.
+- **D8 Figures:** a figure starts and ends with a digit, and a list counts up only when every
+  item is a figure.
+  **Why:** "1. Fill" counted up, and so did the subtitle under it.
+- **D9 Alike siblings:** frames built the same way take one role, the strongest among them,
+  and share main-point status.
+  **Why:** identical component copies got different effects depending on their words.
+- **D10 Icons:** a frame of vectors only (what a multi-layer SVG import makes) is one layer,
+  and a stack of a picture and a short caption (48 characters or fewer) is one unit.
+- **D3 and D4 changed:**
+  - Outlines fade like lines, because a stroke grown from small reads as a hairline.
+  - Connector ends keep both the nearest label and the nearest other layer, so an arrow
+    with a label by its head still waits for its box.
+- **Review fixes:**
+  - Stacks whose children are all free read in flow order.
+  - The hero check walks the whole drawing for lines.
+  - Nearness uses a capped spatial index, so 2 000 layers piled on one spot stay linear.
+- **New invariants:**
+  - I7: no card shows empty.
+  - I8: count-up only on figures.
+  - I9: alike siblings enter alike.
+  - I10: no grown entrance passes the stage, by an independent estimate.
+  - I2 is also judged by geometry, not only by the engine's own ends.
+- **Open:** shapes, images, lines and vectors with no size still have no size in core (the
+  renderer's defaults aren't known there). Fixing it would change roles across the
+  snapshot, so it's left for its own item.
+
+**Amended again (2026-12-06, the water retest and a second review):**
+
+- **Labels and lines:**
+  - A label follows the part painted under it that holds its middle. Only a label on
+    nothing follows the part a line joins it to.
+    **Why:** a flow arrow passing "Clean water" made the label enter before its shape.
+  - A line also waits for the labels on the parts it joins.
+- **Ground and growth:**
+  - A drawing's ground (a graphic behind two or more parts it holds) enters first.
+  - Only a layer covering the stage may grow past it or loop as a backdrop.
+    **Why:** a 1000×700 tank, read as a backdrop, entered last and zoomed 2× over the title.
+- **Sections:** a filled frame is a card only if it isn't a section (half the stage both
+  ways, the title, or two cards inside).
+  **Why:** one fill must not collapse a slide's bullets into one point.
+- **Narrower reads:**
+  - A look must show: no transparent fill, alpha 0 or 0-width stroke.
+  - Icons are icon-sized: at most 8 vectors, at most 60 % of the stage's height.
+  - Captions sit in a column and, under photos, are label-styled.
+  - Alike copies choose their kind together.
+- **Figures** are one well-formed number with a short unit (the display style allows any
+  one word). Never a heading led by a number, a year or a run of digits.
+- **Smaller fixes:**
+  - The title is read once, h1 or display before h2.
+  - Emphasis pulses the layer named (D11).
+  - The hero is never one of alike units.
+  - Centered free fills match the renderer.
+  - The spatial index uses 160 px cells with up to 512 entries each, so a dense picture
+    keeps the true nearest layer.
+- **One reading for lint and choreography:** lint now asks choreography (`slideGeometry`,
+  `isFigure`, `countUpMisfit`) instead of keeping its own estimate. So `effect-misfit`
+  warns, with the same reading, on hand-written steps that grow a layer past the slide,
+  loop a connector, or count up a step number or a year. An invariant (I14) proves
+  choreography never writes what lint flags.
+- **Not yet retested by a real agent** (the next session's first job).

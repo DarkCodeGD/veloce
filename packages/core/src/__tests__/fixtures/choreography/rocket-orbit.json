@@ -1,0 +1,1558 @@
+{
+  "id": "dk_9nc9dbn5x1",
+  "formatVersion": 3,
+  "meta": { "title": "How a Rocket Reaches Orbit" },
+  "stage": { "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "s1",
+      "name": "Title",
+      "root": {
+        "id": "nd_zyayvt0zb7",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "row",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "align": "center",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "s1-text",
+            "width": "fill",
+            "kind": "frame",
+            "layout": { "mode": "stack", "gap": "$space.sm", "justify": "center" },
+            "children": [
+              {
+                "id": "s1-kicker",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Orbital mechanics, simply",
+                  "style": "$text.caption",
+                  "color": "$color.secondary"
+                }
+              },
+              {
+                "id": "s1-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "How a Rocket Reaches Orbit", "style": "$text.display" }
+              },
+              {
+                "id": "s1-sub",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Not up. Sideways, very fast.",
+                  "style": "$text.h3",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "rocket",
+            "width": 300,
+            "height": 500,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "rocket-flame",
+                "width": "fill",
+                "height": "fill",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M18 80 C20 92 26 96 30 100 C34 96 40 92 42 80 Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 60, "height": 100 },
+                  "fill": "$color.accent"
+                }
+              },
+              {
+                "id": "rocket-fins",
+                "width": "fill",
+                "height": "fill",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M10 56 L0 82 L0 92 L10 84 Z M50 56 L60 82 L60 92 L50 84 Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 60, "height": 100 },
+                  "fill": "$color.primary"
+                }
+              },
+              {
+                "id": "rocket-body",
+                "width": "fill",
+                "height": "fill",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M30 2 C44 18 50 38 50 62 L50 78 L10 78 L10 62 C10 38 16 18 30 2 Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 60, "height": 100 },
+                  "fill": "$color.text"
+                }
+              },
+              {
+                "id": "rocket-window",
+                "width": "fill",
+                "height": "fill",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M22 38 A8 8 0 1 0 38 38 A8 8 0 1 0 22 38 Z M26 38 A4 4 0 1 0 34 38 A4 4 0 1 0 26 38 Z",
+                  "fillRule": "evenodd",
+                  "viewBox": { "x": 0, "y": 0, "width": 60, "height": 100 },
+                  "fill": "$color.secondary"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Stages",
+      "root": {
+        "id": "nd_y7awjug4tt",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.md",
+          "padding": { "x": 96, "y": 64 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s2-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "A rocket is mostly fuel tanks", "style": "$text.h2" }
+          },
+          {
+            "id": "canvas",
+            "width": "fill",
+            "height": 760,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "fairing",
+                "width": 200,
+                "height": 150,
+                "position": { "x": 420, "y": 0 },
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "fairing-shape",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "triangle", "fill": "$color.text" }
+                  },
+                  {
+                    "id": "fairing-window",
+                    "width": 44,
+                    "height": 44,
+                    "position": { "x": 78, "y": 55 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "ellipse", "fill": "$color.secondary" }
+                  },
+                  {
+                    "id": "fairing-label",
+                    "position": { "x": 0, "y": -6 },
+                    "anchor": { "x": "center", "y": "end" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "PAYLOAD",
+                      "style": "$text.caption",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "stage2",
+                "width": 200,
+                "height": 200,
+                "position": { "x": 420, "y": 150 },
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "stage2-body",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "fill": "$color.primary", "radius": 8 }
+                  },
+                  {
+                    "id": "stage2-dome",
+                    "width": 60,
+                    "height": 60,
+                    "position": { "x": 70, "y": 24 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "polygon", "sides": 6, "fill": "$color.on-primary" }
+                  },
+                  {
+                    "id": "stage2-label",
+                    "position": { "x": 0, "y": 55 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "STAGE 2",
+                      "style": "$text.caption",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "interstage",
+                "width": 200,
+                "height": 36,
+                "position": { "x": 420, "y": 350 },
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "interstage-chevron",
+                    "rotation": 90,
+                    "width": 36,
+                    "height": 200,
+                    "position": { "x": 82, "y": -82 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "chevron", "depth": 0.45, "fill": "$color.accent" }
+                  }
+                ]
+              },
+              {
+                "id": "stage1",
+                "width": 340,
+                "height": 330,
+                "position": { "x": 350, "y": 386 },
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "fin-l",
+                    "width": 70,
+                    "height": 130,
+                    "position": { "x": 0, "y": 130 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "triangle", "fill": "$color.accent" }
+                  },
+                  {
+                    "id": "fin-r",
+                    "width": 70,
+                    "height": 130,
+                    "position": { "x": 270, "y": 130 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "triangle", "fill": "$color.accent" }
+                  },
+                  {
+                    "id": "stage1-body",
+                    "width": 200,
+                    "height": 260,
+                    "position": { "x": 70, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": {
+                      "shape": "rect",
+                      "fill": "$color.surface",
+                      "radius": 8,
+                      "stroke": { "color": "$color.primary", "width": 3 }
+                    }
+                  },
+                  {
+                    "id": "badge",
+                    "width": 90,
+                    "height": 90,
+                    "position": { "x": 125, "y": 30 },
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "badge-star",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "shape",
+                        "props": {
+                          "shape": "star",
+                          "points": 5,
+                          "innerRadius": 0.5,
+                          "fill": "$color.secondary"
+                        }
+                      },
+                      {
+                        "id": "badge-num",
+                        "position": { "x": 0, "y": 3 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "9",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "stage1-label",
+                    "width": 200,
+                    "position": { "x": 70, "y": 170 },
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "STAGE 1",
+                      "style": "$text.caption",
+                      "color": "$color.text",
+                      "align": "center"
+                    }
+                  },
+                  {
+                    "id": "nozzle",
+                    "rotation": 180,
+                    "width": 120,
+                    "height": 60,
+                    "position": { "x": 110, "y": 260 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "triangle", "fill": "$color.muted" }
+                  }
+                ]
+              },
+              {
+                "id": "thrust-arrow",
+                "rotation": -90,
+                "width": 200,
+                "height": 70,
+                "position": { "x": 115, "y": 485 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "arrow",
+                  "headLength": 0.4,
+                  "shaftWidth": 0.5,
+                  "fill": "$color.secondary"
+                }
+              },
+              {
+                "id": "thrust-label",
+                "width": 130,
+                "position": { "x": 150, "y": 640 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "THRUST",
+                  "style": "$text.caption",
+                  "color": "$color.secondary",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "call-1",
+                "width": 400,
+                "height": 24,
+                "position": { "x": 580, "y": 78 },
+                "kind": "element",
+                "type": "line",
+                "props": { "start": "circle", "end": "none", "color": "$color.muted", "width": 3 }
+              },
+              {
+                "id": "call-2",
+                "width": 360,
+                "height": 24,
+                "position": { "x": 620, "y": 238 },
+                "kind": "element",
+                "type": "line",
+                "props": { "start": "circle", "color": "$color.muted", "width": 3 }
+              },
+              {
+                "id": "call-3",
+                "width": 360,
+                "height": 24,
+                "position": { "x": 620, "y": 356 },
+                "kind": "element",
+                "type": "line",
+                "props": { "start": "circle", "color": "$color.muted", "width": 3 }
+              },
+              {
+                "id": "call-4",
+                "width": 360,
+                "height": 24,
+                "position": { "x": 620, "y": 498 },
+                "kind": "element",
+                "type": "line",
+                "props": { "start": "circle", "color": "$color.muted", "width": 3 }
+              },
+              {
+                "id": "lab-1",
+                "width": 680,
+                "position": { "x": 1010, "y": 70 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Payload fairing: shields the satellite",
+                  "style": "$text.body"
+                }
+              },
+              {
+                "id": "lab-2",
+                "width": 680,
+                "position": { "x": 1010, "y": 230 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Stage 2: one engine tuned for vacuum",
+                  "style": "$text.body"
+                }
+              },
+              {
+                "id": "lab-3",
+                "width": 680,
+                "position": { "x": 1010, "y": 348 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Interstage: where the stages separate",
+                  "style": "$text.body"
+                }
+              },
+              {
+                "id": "lab-4",
+                "width": 680,
+                "position": { "x": 1010, "y": 490 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Stage 1: nine engines, most of the mass",
+                  "style": "$text.body"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "name": "Timeline",
+      "root": {
+        "id": "nd_yyghlmx2sv",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.md",
+          "padding": { "x": 96, "y": 64 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s3-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Nine minutes from pad to orbit", "style": "$text.h2" }
+          },
+          {
+            "id": "tl",
+            "width": "fill",
+            "height": 760,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "curve",
+                "width": 1728,
+                "height": 340,
+                "position": { "x": 0, "y": 400 },
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M0 330 C400 330 700 300 900 200 S1500 40 1728 30",
+                  "viewBox": { "x": 0, "y": 0, "width": 1728, "height": 340 },
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.accent", "width": 5, "style": "dashed" }
+                }
+              },
+              {
+                "id": "curve-label",
+                "width": 400,
+                "position": { "x": 40, "y": 350 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "ALTITUDE",
+                  "style": "$text.caption",
+                  "color": "$color.accent"
+                }
+              },
+              {
+                "id": "con-1",
+                "width": 228,
+                "height": 24,
+                "position": { "x": 318, "y": 54 },
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "con-2",
+                "width": 228,
+                "height": 24,
+                "position": { "x": 750, "y": 54 },
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "con-3",
+                "width": 228,
+                "height": 24,
+                "position": { "x": 1182, "y": 54 },
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "m1",
+                "width": 180,
+                "height": 80,
+                "position": { "x": 126, "y": 26 },
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "m1-pill",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "radius": "$radius.full", "fill": "$color.primary" }
+                  },
+                  {
+                    "id": "m1-t",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "T+0:00",
+                      "style": "$text.small",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "m2",
+                "width": 180,
+                "height": 80,
+                "position": { "x": 558, "y": 26 },
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "m2-pill",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "radius": "$radius.full", "fill": "$color.primary" }
+                  },
+                  {
+                    "id": "m2-t",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "T+1:20",
+                      "style": "$text.small",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "m3",
+                "width": 180,
+                "height": 80,
+                "position": { "x": 990, "y": 26 },
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "m3-pill",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "radius": "$radius.full", "fill": "$color.primary" }
+                  },
+                  {
+                    "id": "m3-t",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "T+2:30",
+                      "style": "$text.small",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "m4",
+                "width": 180,
+                "height": 80,
+                "position": { "x": 1422, "y": 26 },
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "m4-pill",
+                    "width": "fill",
+                    "height": "fill",
+                    "position": { "x": 0, "y": 0 },
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "radius": "$radius.full", "fill": "$color.success" }
+                  },
+                  {
+                    "id": "m4-t",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "T+8:30",
+                      "style": "$text.small",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "l1",
+                "width": 380,
+                "position": { "x": 26, "y": 140 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Launch", "style": "$text.h3", "align": "center" }
+              },
+              {
+                "id": "d1",
+                "width": 380,
+                "position": { "x": 26, "y": 200 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Engines at full thrust",
+                  "style": "$text.small",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "l2",
+                "width": 380,
+                "position": { "x": 458, "y": 140 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Max-Q", "style": "$text.h3", "align": "center" }
+              },
+              {
+                "id": "d2",
+                "width": 380,
+                "position": { "x": 458, "y": 200 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Peak air pressure on the hull",
+                  "style": "$text.small",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "l3",
+                "width": 380,
+                "position": { "x": 890, "y": 140 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Staging", "style": "$text.h3", "align": "center" }
+              },
+              {
+                "id": "d3",
+                "width": 380,
+                "position": { "x": 890, "y": 200 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Stage 1 drops away",
+                  "style": "$text.small",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "l4",
+                "width": 380,
+                "position": { "x": 1322, "y": 140 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Orbit", "style": "$text.h3", "align": "center" }
+              },
+              {
+                "id": "d4",
+                "width": 380,
+                "position": { "x": 1322, "y": 200 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Engine cut-off at 28,000 km/h",
+                  "style": "$text.small",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "name": "Icons",
+      "root": {
+        "id": "nd_1zad8dz166",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.md",
+          "padding": { "x": 96, "y": 64 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s4-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "What it takes to get there", "style": "$text.h2" }
+          },
+          {
+            "id": "cards",
+            "width": "fill",
+            "kind": "frame",
+            "layout": { "mode": "grid", "columns": 4, "gap": "$space.md" },
+            "children": [
+              {
+                "id": "card1",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": "$space.sm",
+                  "padding": "$space.md",
+                  "align": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "ic1",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M12 2C12 2 5 10 5 15A7 7 0 0 0 19 15C19 10 12 2 12 2ZM9 15A3 3 0 0 0 12 18",
+                      "viewBox": { "x": 0, "y": 0, "width": 24, "height": 24 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.secondary", "width": 2 },
+                      "cap": "round",
+                      "join": "miter"
+                    }
+                  },
+                  {
+                    "id": "t1",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Fuel", "style": "$text.h3", "align": "center" }
+                  },
+                  {
+                    "id": "u1",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Liquid oxygen and kerosene",
+                      "style": "$text.small",
+                      "color": "$color.muted",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "card2",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": "$space.sm",
+                  "padding": "$space.md",
+                  "align": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "ic2",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "ic2-1",
+                        "name": "Path 1",
+                        "width": 166.67,
+                        "height": 166.67,
+                        "position": { "x": 16.67, "y": 16.67 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M2 12A10 10 0 0 1 22 12A10 10 0 0 1 2 12Z",
+                          "viewBox": {
+                            "x": 2.0004,
+                            "y": 2.0004,
+                            "width": 20.0004,
+                            "height": 20.0004
+                          },
+                          "fill": "#663399",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ic2-2",
+                        "name": "Path 2",
+                        "width": 58.33,
+                        "height": 58.33,
+                        "position": { "x": 91.67, "y": 50 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M12 12L17 7",
+                          "viewBox": { "x": 11.0004, "y": 6, "width": 6.9996, "height": 6.9996 },
+                          "fill": "#000000",
+                          "stroke": { "color": "#ffd700", "width": 2 },
+                          "cap": "round",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ic2-3",
+                        "name": "Path 3",
+                        "width": 33.33,
+                        "height": 33.33,
+                        "position": { "x": 83.33, "y": 83.33 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M10 12A2 2 0 0 1 14 12A2 2 0 0 1 10 12Z",
+                          "viewBox": {
+                            "x": 9.9996,
+                            "y": 9.9996,
+                            "width": 3.9996,
+                            "height": 3.9996
+                          },
+                          "fill": "#ffffff",
+                          "fit": "stretch"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "t2",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Speed", "style": "$text.h3", "align": "center" }
+                  },
+                  {
+                    "id": "u2",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "About 8 km every second",
+                      "style": "$text.small",
+                      "color": "$color.muted",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "card3",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": "$space.sm",
+                  "padding": "$space.md",
+                  "align": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "ic3",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "ic3-1",
+                        "name": "Path 1",
+                        "width": 50,
+                        "height": 50,
+                        "position": { "x": 75, "y": 75 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M10 9L14 9A1 1 0 0 1 15 10L15 14A1 1 0 0 1 14 15L10 15A1 1 0 0 1 9 14L9 10A1 1 0 0 1 10 9Z",
+                          "viewBox": { "x": 9, "y": 9, "width": 6, "height": 6 },
+                          "fill": "#3fc168",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ic3-2",
+                        "name": "Path 2",
+                        "width": 183.33,
+                        "height": 33.33,
+                        "position": { "x": 8.33, "y": 83.33 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M1 10L8 10L8 14L1 14ZM16 10L23 10L23 14L16 14Z",
+                          "viewBox": {
+                            "x": 0.9996,
+                            "y": 9.9996,
+                            "width": 21.9996,
+                            "height": 3.9996
+                          },
+                          "fill": "#800080",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ic3-3",
+                        "name": "Path 3",
+                        "width": 12.5,
+                        "height": 54.17,
+                        "position": { "x": 93.75, "y": 27.08 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M12 9L12 4",
+                          "viewBox": { "x": 11.25, "y": 3.2496, "width": 1.5, "height": 6.5004 },
+                          "fill": "#000000",
+                          "stroke": { "color": "$color.text", "width": 1.5 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "t3",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Payload", "style": "$text.h3", "align": "center" }
+                  },
+                  {
+                    "id": "u3",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "The reason we fly",
+                      "style": "$text.small",
+                      "color": "$color.muted",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "card4",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": "$space.sm",
+                  "padding": "$space.md",
+                  "align": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "ic4",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "ic4-1",
+                        "name": "Path 1",
+                        "width": 166.67,
+                        "height": 166.67,
+                        "position": { "x": 16.67, "y": 16.67 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M2 12A10 10 0 0 1 22 12A10 10 0 0 1 2 12Z",
+                          "viewBox": {
+                            "x": 2.0004,
+                            "y": 2.0004,
+                            "width": 20.0004,
+                            "height": 20.0004
+                          },
+                          "fill": "#3e68c7",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ic4-2",
+                        "name": "Path 2",
+                        "width": 108.33,
+                        "height": 98.43,
+                        "position": { "x": 50, "y": 51.57 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M6 8C9 5 13 6 14 9C12 11 13 14 10 15C8 14 6 12 6 8ZM15 14L19 13L18 18Z",
+                          "viewBox": { "x": 6, "y": 6.1884, "width": 12.9996, "height": 11.8116 },
+                          "fill": "#00ea24",
+                          "fit": "stretch"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "t4",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Orbit", "style": "$text.h3", "align": "center" }
+                  },
+                  {
+                    "id": "u4",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Falling and missing the ground",
+                      "style": "$text.small",
+                      "color": "$color.muted",
+                      "align": "center"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "name": "Orbits",
+      "root": {
+        "id": "nd_yjqkiwctja",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.md",
+          "padding": { "x": 96, "y": 64 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s5-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Higher orbit, slower ride", "style": "$text.h2" }
+          },
+          {
+            "id": "orbit-row",
+            "width": "fill",
+            "height": 700,
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": "$space.lg",
+              "align": "center",
+              "justify": "space-around"
+            },
+            "children": [
+              {
+                "id": "col1",
+                "width": 420,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "align": "center" },
+                "children": [
+                  {
+                    "id": "o1",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "o1-ring",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M5 50 A45 45 0 1 0 95 50 A45 45 0 1 0 5 50 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "transparent",
+                          "stroke": { "color": "$color.muted", "width": 1.2, "style": "dashed" }
+                        }
+                      },
+                      {
+                        "id": "o1-planet",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M30 50 A20 20 0 1 0 70 50 A20 20 0 1 0 30 50 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "$color.primary"
+                        }
+                      },
+                      {
+                        "id": "o1-sat",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M76.8 18.2 A5 5 0 1 0 86.8 18.2 A5 5 0 1 0 76.8 18.2 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "$color.accent"
+                        }
+                      },
+                      {
+                        "id": "o1-label",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "LEO",
+                          "style": "$text.caption",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "c1",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Low orbit: 90 minutes",
+                      "style": "$text.small",
+                      "color": "$color.muted",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "col2",
+                "width": 460,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "align": "center" },
+                "children": [
+                  {
+                    "id": "o2",
+                    "width": 340,
+                    "height": 340,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "o2-ring",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M5 50 A45 45 0 1 0 95 50 A45 45 0 1 0 5 50 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "transparent",
+                          "stroke": { "color": "$color.muted", "width": 1.2, "style": "dashed" }
+                        }
+                      },
+                      {
+                        "id": "o2-planet",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M30 50 A20 20 0 1 0 70 50 A20 20 0 1 0 30 50 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "$color.secondary"
+                        }
+                      },
+                      {
+                        "id": "o2-sat",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M76.8 18.2 A5 5 0 1 0 86.8 18.2 A5 5 0 1 0 76.8 18.2 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "$color.accent"
+                        }
+                      },
+                      {
+                        "id": "o2-label",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "MEO",
+                          "style": "$text.body",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "c2",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Medium orbit: 12 hours",
+                      "style": "$text.small",
+                      "color": "$color.muted",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "col3",
+                "width": 600,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "align": "center" },
+                "children": [
+                  {
+                    "id": "o3",
+                    "width": 520,
+                    "height": 520,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "o3-ring",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M5 50 A45 45 0 1 0 95 50 A45 45 0 1 0 5 50 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "transparent",
+                          "stroke": { "color": "$color.muted", "width": 1.2, "style": "dashed" }
+                        }
+                      },
+                      {
+                        "id": "o3-planet",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M30 50 A20 20 0 1 0 70 50 A20 20 0 1 0 30 50 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "$color.success"
+                        }
+                      },
+                      {
+                        "id": "o3-sat",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M76.8 18.2 A5 5 0 1 0 86.8 18.2 A5 5 0 1 0 76.8 18.2 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "$color.accent"
+                        }
+                      },
+                      {
+                        "id": "o3-label",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "GEO",
+                          "style": "$text.h2",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "c3",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Geostationary: 24 hours",
+                      "style": "$text.small",
+                      "color": "$color.muted",
+                      "align": "center"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "name": "Closing",
+      "root": {
+        "id": "nd_l9cpxs7wo3",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.md",
+          "padding": "$space.xl",
+          "align": "center",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "r2",
+            "width": 150,
+            "height": 250,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "r2-flame",
+                "width": "fill",
+                "height": "fill",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M18 80 C20 92 26 96 30 100 C34 96 40 92 42 80 Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 60, "height": 100 },
+                  "fill": "$color.accent"
+                }
+              },
+              {
+                "id": "r2-fins",
+                "width": "fill",
+                "height": "fill",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M10 56 L0 82 L0 92 L10 84 Z M50 56 L60 82 L60 92 L50 84 Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 60, "height": 100 },
+                  "fill": "$color.primary"
+                }
+              },
+              {
+                "id": "r2-body",
+                "width": "fill",
+                "height": "fill",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M30 2 C44 18 50 38 50 62 L50 78 L10 78 L10 62 C10 38 16 18 30 2 Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 60, "height": 100 },
+                  "fill": "$color.text"
+                }
+              },
+              {
+                "id": "r2-window",
+                "width": "fill",
+                "height": "fill",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M22 38 A8 8 0 1 0 38 38 A8 8 0 1 0 22 38 Z M26 38 A4 4 0 1 0 34 38 A4 4 0 1 0 26 38 Z",
+                  "fillRule": "evenodd",
+                  "viewBox": { "x": 0, "y": 0, "width": 60, "height": 100 },
+                  "fill": "$color.secondary"
+                }
+              }
+            ]
+          },
+          {
+            "id": "s6-title",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Orbit is a speed, not a height",
+              "style": "$text.h1",
+              "align": "center"
+            }
+          },
+          {
+            "id": "s6-sub",
+            "width": "hug",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Thank you. Questions?",
+              "style": "$text.h3",
+              "color": "$color.muted",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {},
+  "motionLevel": "lively",
+  "theme": {
+    "name": "Midnight",
+    "colors": {
+      "background": "#0a1024",
+      "surface": "#141c3a",
+      "text": "#eef2ff",
+      "muted": "#a5b0d4",
+      "border": "#26305a",
+      "primary": "#8b6dff",
+      "on-primary": "#0a1024",
+      "secondary": "#22d3ee",
+      "accent": "#f472b6",
+      "success": "#34d399",
+      "danger": "#fb7185"
+    },
+    "fonts": {
+      "heading": "Inter, system-ui, sans-serif",
+      "body": "Inter, system-ui, sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 900,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 700,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": { "font": "heading", "size": 56, "weight": 700, "lineHeight": 1.15 },
+      "h3": { "font": "heading", "size": 40, "weight": 600, "lineHeight": 1.2 },
+      "lead": { "font": "body", "size": 48, "weight": 400, "lineHeight": 1.4 },
+      "body": { "font": "body", "size": 32, "weight": 400, "lineHeight": 1.4 },
+      "small": { "font": "body", "size": 24, "weight": 400, "lineHeight": 1.4 },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 600,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.12,
+        "transform": "uppercase"
+      },
+      "code": { "font": "mono", "size": 26, "weight": 400, "lineHeight": 1.5 }
+    },
+    "space": { "xs": 8, "sm": 16, "md": 32, "lg": 64, "xl": 96, "xxl": 160 },
+    "radius": { "sm": 8, "md": 16, "lg": 32, "full": 9999 },
+    "shadow": {
+      "sm": { "x": 0, "y": 2, "blur": 6, "color": "#00000066" },
+      "md": { "x": 0, "y": 8, "blur": 24, "color": "#00000080" },
+      "lg": { "x": 0, "y": 24, "blur": 64, "color": "#00000099" }
+    },
+    "motion": {
+      "fast": 260,
+      "normal": 550,
+      "slow": 900,
+      "stagger": 120,
+      "enter": { "cubicBezier": [0.22, 1, 0.36, 1] },
+      "exit": { "cubicBezier": [0.64, 0, 0.78, 0] },
+      "move": { "cubicBezier": [0.83, 0, 0.17, 1] },
+      "transition": { "type": "zoom", "duration": "$motion.slow" }
+    }
+  }
+}

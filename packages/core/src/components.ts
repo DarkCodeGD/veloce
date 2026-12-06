@@ -15,7 +15,7 @@
  * as `c1`, has `c1` / `c1-title`, so an agent can edit the title later without looking it up.
  */
 import type { ElementValidator } from "./checks.js";
-import { VeloceError } from "./errors.js";
+import { formatIssues, VeloceError } from "./errors.js";
 import { createId } from "./ids.js";
 import { isPlainObject, type JsonObject } from "./json.js";
 import { BUILTIN_LAYOUTS } from "./layouts.js";
@@ -236,9 +236,12 @@ const FRAME_NODE_KEYS = Object.keys(FrameFieldsSchema.shape).filter(
 export function componentTargetProblem(
   component: Component,
   propKeys: (type: string) => readonly string[] | undefined,
+  propObjectFields?: (type: string, key: string) => readonly string[] | undefined,
 ): VeloceError | null {
   const nodes = new Map<string, Node>();
   for (const { node } of walkNodes(component.node)) nodes.set(node.id, node);
+  /** Every bad target, so the agent fixes them in one go. */
+  const found: { message: string; hint: string; path: string }[] = [];
   for (const [param, { targets }] of Object.entries(component.params ?? {})) {
     for (const [i, target] of targets.entries()) {
       const { node: id, field } = parseTarget(target);
@@ -264,26 +267,59 @@ export function componentTargetProblem(
           bad = second;
         }
       }
-      if (!valid || bad === undefined || valid.includes(bad)) continue;
-      const close = suggest(bad, [...valid]);
-      const what = node.kind === "element" ? `${node.type} element` : "frame";
-      const list = valid
-        .slice(0, 30)
-        .map((k) => `"${prefix}${k}"`)
-        .join(", ");
-      return new VeloceError(
-        "INVALID",
-        `Param "${param}" targets "${target}", but "${id}" (a ${what}) has no field "${prefix}${bad}"`,
-        {
+      if (valid && bad !== undefined && !valid.includes(bad)) {
+        const close = suggest(bad, [...valid]);
+        const what = node.kind === "element" ? `${node.type} element` : "frame";
+        const list = valid
+          .slice(0, 30)
+          .map((k) => `"${prefix}${k}"`)
+          .join(", ");
+        found.push({
+          message: `Param "${param}" targets "${target}", but "${id}" (a ${what}) has no field "${prefix}${bad}"`,
           hint: `${
             close.length ? `Did you mean "${id}.${prefix}${close[0]}"? ` : ""
           }Valid fields of "${id}": ${list}.`,
           path,
-        },
-      );
+        });
+        continue;
+      }
+      // A param reaching into an object the template doesn't have (`props.stroke.width` with no
+      // stroke): the copy would get `{ width }` alone, and fail on the object's other fields.
+      if (
+        node.kind === "element" &&
+        first === "props" &&
+        second !== undefined &&
+        field.length > 2
+      ) {
+        const props: unknown = node.props;
+        const has = isPlainObject(props) && props[second] !== undefined && props[second] !== null;
+        const required = has ? undefined : propObjectFields?.(node.type, second);
+        if (required && required.length > 0) {
+          const shape = [...new Set([...required, field[2] ?? ""])]
+            .filter(Boolean)
+            .map((k) => `"${k}": …`)
+            .join(", ");
+          found.push({
+            message: `"${id}" has no ${second}: give it one ({ ${shape} }) before making ${field.slice(1).join(".")} a param (param "${param}" targets "${target}")`,
+            hint: `Every copy would get only that one field and fail on the others the ${second} needs: set "${second}" on "${id}" in the template, then target its fields.`,
+            path,
+          });
+        }
+      }
     }
   }
-  return null;
+  const [only, ...rest] = found;
+  if (!only) return null;
+  if (rest.length === 0)
+    return new VeloceError("INVALID", only.message, { hint: only.hint, path: only.path });
+  return new VeloceError(
+    "INVALID",
+    `${found.length} param targets are wrong:\n${found.map((f, n) => `${n + 1}. ${f.message}`).join("\n")}`,
+    {
+      hint: found.map((f, n) => `${n + 1}. ${f.hint}`).join("\n"),
+      path: only.path,
+    },
+  );
 }
 
 export interface InstantiateOptions {
@@ -448,12 +484,14 @@ function firstIssue(copy: Node, component: Component, name: string): VeloceError
   const field = path.slice(i).map(String);
   const param = paramAt(component, node.id, field);
   const where = field.length ? `${node.id}.${field.join(".")}` : node.id;
+  // A union's bare "Invalid input" becomes what its branches wanted (a color, text or rich text…).
+  const detail = formatIssues([{ ...issue, path: [] }], [], 1);
   return param
-    ? new VeloceError("INVALID", `"${param}" doesn't fit ${where}: ${issue.message}`, {
+    ? new VeloceError("INVALID", `"${param}" doesn't fit ${where}: ${detail}`, {
         hint: `Pass a value of the right kind for ${where} in with.${param}.`,
         path: `with.${param}`,
       })
-    : new VeloceError("INVALID", `Component "${name}" is invalid at ${where}: ${issue.message}`, {
+    : new VeloceError("INVALID", `Component "${name}" is invalid at ${where}: ${detail}`, {
         hint: "Save the component again with a valid node (save_component).",
       });
 }

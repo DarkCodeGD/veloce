@@ -288,8 +288,9 @@ describe("lint: visual rules (with measurements)", () => {
     ]);
     const contrast = issues.find((i) => i.rule === "low-contrast");
     expect(contrast?.message).toMatch(
-      /^text "a" has a contrast of 2\.\d+:1 against what's behind it \(needs 4\.5:1\)\.$/,
+      /^text "A" has a contrast of 2\.\d+:1 against what's behind it \(needs 4\.5:1\)\.$/,
     );
+    expect(contrast?.nodeIds).toEqual(["a"]); // the ID is in the node list
     expect(contrast?.fix).toMatch(/\$color\.on-primary/); // a flat background: the token advice
     expect(issues.every((i) => i.fix.length > 10)).toBe(true);
   });
@@ -642,6 +643,32 @@ describe("lint: visual rules (with measurements)", () => {
     expect(off?.message).toMatch(/is drawn entirely off the slide, from 500,-100 to 900,-100/);
   });
 
+  it("quotes long text cut at 40 characters, and falls back to the ID for empty text", () => {
+    const faint = {
+      color: "rgb(250, 250, 250)",
+      background: "rgb(255, 255, 255)",
+      fontSize: 28,
+      fontWeight: 400,
+    };
+    const messageFor = (content: string) => {
+      const d = createDeck({
+        title: "t",
+        slides: [createSlide({ id: "s", rootId: "root", children: [text("q", content)] })],
+      });
+      const [found] = lintDeck(d, {
+        measurements: new Map([
+          ["s", measured("s", { q: { ...box(0, 0, 400, 40), text: [faint] } })],
+        ]),
+      }).filter((i) => i.rule === "low-contrast");
+      return found;
+    };
+    const long = messageFor("Quarterly results for the whole of the northern region");
+    expect(long?.message).toMatch(/^text "Quarterly results for the whole of the…" has a contrast/);
+    expect(long?.nodeIds).toEqual(["q"]);
+    expect(messageFor("Hi")?.message).toMatch(/^text "Hi" has a contrast/);
+    expect(messageFor("")?.message).toMatch(/^text "q" has a contrast/);
+  });
+
   it("says when a label runs off the shape it sits on, rather than blaming its color", () => {
     const badge = createDeck({
       title: "t",
@@ -673,13 +700,13 @@ describe("lint: visual rules (with measurements)", () => {
     const [off] = lint([sample("rgb(30, 60, 160)", "lamp-star"), sample("rgb(255, 255, 255)")]);
     expect(off).toMatchObject({ severity: "error", nodeIds: ["label", "lamp-star"] });
     expect(off?.message).toBe(
-      'text "label" runs off the star "lamp-star" it sits on: the part outside it has a contrast of 1.00:1 against what\'s behind it there (needs 4.5:1).',
+      'text "Fresnel lens assembly" runs off the star "lamp-star" it sits on: the part outside it has a contrast of 1.00:1 against what\'s behind it there (needs 4.5:1).',
     );
     expect(off?.fix).toMatch(/shorten it.*make "lamp-star" bigger/);
     // Hard to read on the star itself: that's the color, as before.
     const [onIt] = lint([sample("rgb(250, 250, 250)", "lamp-star"), sample("rgb(255, 255, 255)")]);
     expect(onIt?.message).toMatch(
-      /^text "label" has a contrast of 1\.\d+:1 against what's behind it/,
+      /^text "Fresnel lens assembly" has a contrast of 1\.\d+:1 against what's behind it/,
     );
     expect(onIt?.nodeIds).toEqual(["label"]);
   });
@@ -723,6 +750,8 @@ describe("lint: visual rules (with measurements)", () => {
             ),
             element("shape", { shape: "rect", fill: "$color.background" }, { id: "blank" }),
             element("shape", { shape: "rect", fill: "$color.surface" }, { id: "panel" }),
+            // A quiet rule in the surface color (~1.1:1): a look, not a mistake (D127 §13).
+            element("line", { color: "$color.surface" }, { id: "quiet-line" }),
             element("shape", { shape: "rect", fill: "#ff0000" }, { id: "red-on-grey" }),
             element(
               "shape",
@@ -737,6 +766,20 @@ describe("lint: visual rules (with measurements)", () => {
                 },
               },
               { id: "gradient" },
+            ),
+            element(
+              "shape",
+              {
+                shape: "rect",
+                fill: {
+                  type: "radial-gradient",
+                  stops: [
+                    { offset: 0, color: "$color.primary/40" },
+                    { offset: 1, color: "$color.background" },
+                  ],
+                },
+              },
+              { id: "glow" }, // one stop shows: a glow fading into the slide
             ),
             element("line", { color: "transparent" }, { id: "clear" }),
             element("line", { color: "$color.background" }, { id: "unknown" }),
@@ -772,8 +815,10 @@ describe("lint: visual rules (with measurements)", () => {
       ring: { ...box(600, 100, 200, 200), behind: behind("$color.background") },
       blank: { ...box(900, 100, 200, 200), behind: behind("$color.background") },
       panel: { ...box(1200, 100, 200, 200), behind: behind("$color.background") },
+      "quiet-line": { ...box(1200, 400, 400, 24), behind: behind("$color.background") },
       "red-on-grey": { ...box(1500, 100, 200, 200), behind: Array(13).fill("rgb(127, 127, 127)") },
       gradient: { ...box(600, 400, 200, 200), behind: behind("$color.background") },
+      glow: { ...box(600, 700, 200, 200), behind: behind("$color.background") },
       clear: { ...box(900, 400, 200, 24), behind: behind("$color.background") },
       unknown: { ...box(900, 500, 200, 24), behind: [null, null, null, null, null] },
       // One point on a white tower, the rest on a sky gradient: not judged.
@@ -790,8 +835,12 @@ describe("lint: visual rules (with measurements)", () => {
       "ghost-line",
       "faint-ghost",
       "blank",
+      "gradient", // every stop is the slide's color (D127 §14)
       "check",
     ]);
+    expect(invisible.find((i) => i.nodeIds[0] === "gradient")?.message).toBe(
+      'rect "gradient" can\'t be seen: its fill gradient ("$color.background") is the same as what\'s behind it ($color.background), a contrast of 1.00:1.',
+    );
     expect(invisible.every((i) => i.severity === "warning")).toBe(true);
     const [line] = invisible;
     expect(line?.message).toBe(
@@ -806,6 +855,253 @@ describe("lint: visual rules (with measurements)", () => {
     );
     expect(check?.fix).toMatch(/"stroke\.color"/);
     expect(check?.fix).not.toMatch(/"\$color\.primary"/); // it suggests colors that stand out
+  });
+
+  it("calls a graphic drawn under 5% strength too faint to see (draws-nothing, D127 §14)", () => {
+    const deck = createDeck({
+      title: "t",
+      slides: [
+        createSlide({
+          id: "s",
+          children: [
+            element("line", { color: "$color.text/2" }, { id: "hairline" }),
+            element("shape", { shape: "rect", fill: "#ffffff05" }, { id: "ghost-hex" }),
+            element("shape", { shape: "ellipse" }, { id: "dim", opacity: 0.03 }),
+            // 20% of a 20% paint: 4%, as faint as the others.
+            element(
+              "vector",
+              { d: "M0 0 H9 V9 Z", fill: "$color.text/20" },
+              { id: "both", opacity: 0.2 },
+            ),
+            frame({
+              id: "veil",
+              opacity: 0.04,
+              children: [element("shape", { shape: "rect" }, { id: "in-faint-frame" })],
+            }),
+            element(
+              "shape",
+              {
+                shape: "rect",
+                fill: {
+                  type: "linear-gradient",
+                  stops: [
+                    { offset: 0, color: "#ffffff03" },
+                    { offset: 1, color: "#ffffff00" },
+                  ],
+                },
+              },
+              { id: "faint-gradient" },
+            ),
+            // Not flagged: a quiet look, a visible stroke, nothing at all (other checks),
+            // a paint an animation brings up.
+            element("shape", { shape: "rect", fill: "$color.text/8" }, { id: "watermark" }),
+            element(
+              "shape",
+              { shape: "rect", fill: "$color.text/2", stroke: { color: "$color.text", width: 2 } },
+              { id: "outlined" },
+            ),
+            element("line", { color: "$color.text/0" }, { id: "clear" }),
+            element("shape", { shape: "rect", fill: "$color.primary/3" }, { id: "lit" }),
+            element("shape", { shape: "rect", fill: "$color.primary/3" }, { id: "lit-faint" }),
+          ],
+          animations: [
+            {
+              id: "a1",
+              target: "lit",
+              trigger: "withPrevious",
+              tracks: { "props.fill": [{ at: 1, value: "$color.primary" }] },
+            },
+            {
+              id: "a2",
+              target: "lit-faint",
+              trigger: "withPrevious",
+              tracks: { "props.fill": [{ at: 1, value: "$color.primary/4" }] },
+            },
+          ],
+        }),
+      ],
+    });
+    const faint = lintDeck(deck).filter(
+      (i) => i.rule === "draws-nothing" && /too faint/.test(i.message),
+    );
+    expect(faint.map((i) => i.nodeIds[0])).toEqual([
+      "hairline",
+      "ghost-hex",
+      "dim",
+      "both",
+      "in-faint-frame",
+      "faint-gradient",
+      "lit-faint",
+    ]);
+    expect(faint.every((i) => i.severity === "warning")).toBe(true);
+    expect(faint[0]?.message).toBe(
+      'line "hairline" is too faint to see: its color ("$color.text/2") at 2% alpha draw it at 2% strength (under 5%).',
+    );
+    expect(faint[0]?.fix).toMatch(/"color": "\$color\.text\/20"/);
+    expect(faint.find((i) => i.nodeIds[0] === "dim")?.message).toMatch(
+      /opacity 0\.03 draw it at 3% strength/,
+    );
+    expect(faint.find((i) => i.nodeIds[0] === "in-faint-frame")?.message).toMatch(
+      /opacity 0\.04 \(with its frames'\)/,
+    );
+    // "clear" (/0) is the plain draws-nothing check's, said once.
+    expect(lintDeck(deck).filter((i) => i.nodeIds[0] === "clear")).toHaveLength(1);
+  });
+
+  it("flags a line drawn through a text's letters, not one ending at it (line-crosses-text)", () => {
+    const label = (id: string) => text(id, "Label crossed by a line");
+    const line = (id: string, props: Record<string, unknown> = {}) =>
+      element("line", { width: 6, ...props }, { id });
+    const deck = createDeck({
+      title: "t",
+      slides: [
+        createSlide({
+          id: "s",
+          children: [
+            label("crossed"),
+            line("through"),
+            label("callout-label"),
+            line("callout"), // ends 8 px before its label
+            line("ends-inside"), // ends 100 px into its label: runs through its first letters
+            label("short"),
+            line("past-short"), // runs through the empty part of the text's box
+            line("grazing"), // under the glyphs, in the descender band
+            line("diagonal", { from: { x: 0, y: 0 }, to: { x: 1, y: 1 } }),
+          ],
+        }),
+      ],
+    });
+    // Glyph boxes: "crossed" 200–620 on y 100–150; its box is wider, 200–900.
+    const m = measured("s", {
+      crossed: {
+        ...box(200, 100, 700, 50),
+        textLines: [{ x: 200, y: 100, width: 420, height: 50 }],
+      },
+      through: box(100, 113, 600, 24), // y 125, across it
+      "callout-label": {
+        ...box(1000, 300, 500, 50),
+        textLines: [{ x: 1000, y: 300, width: 400, height: 50 }],
+      },
+      callout: box(700, 313, 292, 24), // ends at x 992
+      "ends-inside": box(900, 313, 200, 24), // ends at x 1100, in the label
+      short: { ...box(200, 500, 900, 50), textLines: [{ x: 200, y: 500, width: 200, height: 50 }] },
+      "past-short": box(500, 513, 700, 24), // starts right of the glyphs, inside the box
+      grazing: box(100, 135, 600, 24), // y 147: the bottom 20% of the line box
+      diagonal: box(150, 50, 600, 150), // corner to corner through "crossed"
+    });
+    const issues = lintDeck(deck, { measurements: new Map([["s", m]]) }).filter(
+      (i) => i.rule === "line-crosses-text",
+    );
+    expect(rules(issues)).toEqual([
+      "line-crosses-text:through+crossed",
+      "line-crosses-text:ends-inside+callout-label",
+      "line-crosses-text:diagonal+crossed",
+    ]);
+    expect(issues[0]?.severity).toBe("warning");
+    expect(issues[0]?.message).toBe(
+      'line "through" is drawn through the letters of text "crossed" ("Label crossed by a line").',
+    );
+  });
+
+  it("skips lines nowhere near a text before doing the glyph geometry (line-crosses-text)", () => {
+    const ids = Array.from({ length: 150 }, (_, k) => k);
+    const deck = createDeck({
+      title: "t",
+      slides: [
+        createSlide({
+          id: "s",
+          children: [
+            ...ids.map((k) => text(`t${k}`, "Some words")),
+            ...ids.map((k) => element("line", { width: 6 }, { id: `l${k}` })),
+          ],
+        }),
+      ],
+    });
+    const nodes: Parameters<typeof measured>[1] = {};
+    for (const k of ids) {
+      nodes[`t${k}`] = {
+        ...box(100 + k * 10, 100, 200, 400),
+        textLines: Array.from({ length: 20 }, (_, r) => ({
+          x: 100 + k * 10,
+          y: 100 + r * 20,
+          width: 200,
+          height: 20,
+        })),
+      };
+      nodes[`l${k}`] = box(5000, 700 + k, 300, 0); // far below and right of every text
+    }
+    const m = measured("s", nodes);
+    const start = performance.now();
+    const issues = lintDeck(deck, { measurements: new Map([["s", m]]) });
+    expect(issues.filter((i) => i.rule === "line-crosses-text")).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+
+  it("flags a strike that starts at the text's edge, and a callout poking well into it", () => {
+    const deck = createDeck({
+      title: "t",
+      slides: [
+        createSlide({
+          id: "s",
+          children: [
+            text("label", "Cancelled order"),
+            element("line", { width: 4 }, { id: "strike" }), // starts at the label's left edge
+            element("line", { width: 4 }, { id: "touch" }), // pokes 10 px in
+            element("line", { width: 4 }, { id: "deep" }), // ends 60 px inside ("Ca")
+            element("line", { width: 4 }, { id: "stops" }), // stops at the edge
+          ],
+        }),
+      ],
+    });
+    const m = measured("s", {
+      label: { ...box(500, 100, 400, 50), textLines: [{ x: 500, y: 100, width: 300, height: 50 }] },
+      strike: box(500, 113, 300, 24), // 500 → 800 through every letter
+      touch: box(200, 113, 310, 24), // ends at x 510
+      deep: box(200, 113, 360, 24), // ends at x 560
+      stops: box(200, 113, 296, 24), // ends at x 496
+    });
+    const flagged = lintDeck(deck, { measurements: new Map([["s", m]]) })
+      .filter((i) => i.rule === "line-crosses-text")
+      .map((i) => i.nodeIds[0]);
+    expect(flagged).toEqual(["strike", "deep"]);
+  });
+
+  it("skips rotated lines and rotated text (and ones in a rotated frame)", () => {
+    const build = (rotateLine: number | undefined, rotateText: number | undefined) =>
+      createDeck({
+        title: "t",
+        slides: [
+          createSlide({
+            id: "s",
+            children: [
+              element(
+                "text",
+                { content: "Label crossed by a line" },
+                { id: "crossed", ...(rotateText && { rotation: rotateText }) },
+              ),
+              element(
+                "line",
+                { width: 6 },
+                { id: "through", ...(rotateLine && { rotation: rotateLine }) },
+              ),
+            ],
+          }),
+        ],
+      });
+    const m = measured("s", {
+      crossed: {
+        ...box(200, 100, 700, 50),
+        textLines: [{ x: 200, y: 100, width: 420, height: 50 }],
+      },
+      through: box(100, 113, 600, 24),
+    });
+    const count = (deck: ReturnType<typeof build>) =>
+      lintDeck(deck, { measurements: new Map([["s", m]]) }).filter(
+        (i) => i.rule === "line-crosses-text",
+      ).length;
+    expect(count(build(undefined, undefined))).toBe(1);
+    expect(count(build(15, undefined))).toBe(0);
+    expect(count(build(undefined, -8))).toBe(0);
   });
 
   it("uses the large-text threshold (3:1) for big text", () => {

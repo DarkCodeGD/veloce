@@ -153,7 +153,7 @@ A straight line or arrow between two points: connectors in diagrams, timelines, 
 
 **Sizing:** a line runs through its box (\`from\` and \`to\` are fractions of it), so give the box a size both ways: a horizontal line needs a little height (24 is plenty), a vertical one a little width. \`"hug"\` gives a line no size at all (it has no content to hug), and lint says so (\`draws-nothing\`). In a stack row, \`"width": "fill"\` makes a connector span the gap between two boxes.
 
-**Motion:** choreography fades lines in (a draw-on effect that traces a line from its start is planned); their \`from\`/\`to\` can't be keyframed.
+**Motion:** choreography fades lines in; their \`from\`/\`to\` can't be keyframed. There's no draw-on effect yet (one that traces a line from its start is planned), so a connector can't grow from its start. Use a fade (what choreography does), or \`scale-in\` or a \`scaleX\` track from 0 to 1 (\`"tracks": { "scaleX": [{ "at": 0, "value": 0 }, { "at": 1, "value": 1 }] }\`), which grows it from its middle outwards, not from one end.
 
 **Tips:** heads are drawn past nothing: the tip is exactly at the end, so leave the box a little room when a head ends at its edge. For a block arrow (a filled arrow shape with an outline), use \`shape\` with \`"shape": "arrow"\`.
 

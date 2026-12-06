@@ -1,0 +1,1340 @@
+{
+  "id": "dk_ocdw39vr6u",
+  "formatVersion": 3,
+  "meta": { "title": "Why 8 Glasses of Water Matter", "language": "fil" },
+  "stage": { "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "w-title",
+      "name": "Title",
+      "background": {
+        "type": "linear-gradient",
+        "angle": 160,
+        "stops": [
+          { "offset": 0, "color": "$color.background" },
+          { "offset": 1, "color": "$color.surface" }
+        ]
+      },
+      "transition": { "type": "fade", "duration": 450 },
+      "root": {
+        "id": "nd_a2jgbnqnab",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "row",
+          "gap": "$space.lg",
+          "padding": { "x": "$space.xxl", "y": "$space.xl" },
+          "align": "center"
+        },
+        "children": [
+          {
+            "id": "wt-text",
+            "width": "fill",
+            "height": "hug",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "column", "gap": "$space.md" },
+            "style": {},
+            "children": [
+              {
+                "id": "wt-bar",
+                "width": 120,
+                "height": 10,
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.secondary", "radius": "$radius.full" }
+              },
+              {
+                "id": "wt-kicker",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "HEALTH · DAILY HABITS",
+                  "style": "$text.caption",
+                  "color": "$color.primary"
+                }
+              },
+              {
+                "id": "wt-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Why 8 glasses of water matter", "style": "$text.display" }
+              },
+              {
+                "id": "wt-sub",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "A simple daily habit that powers your brain, body and energy",
+                  "style": "$text.h3",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "wt-visual",
+            "width": 560,
+            "height": 660,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "style": {},
+            "children": [
+              {
+                "id": "wt-halo",
+                "width": 560,
+                "height": 560,
+                "position": { "x": 0, "y": 50 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "ellipse",
+                  "fill": {
+                    "type": "radial-gradient",
+                    "stops": [
+                      { "offset": 0, "color": "#38bdf855" },
+                      { "offset": 0.7, "color": "#38bdf818" },
+                      { "offset": 1, "color": "#38bdf800" }
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "wt-water",
+                "width": 284,
+                "height": 330,
+                "position": { "x": 138, "y": 238 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "rect",
+                  "radius": 20,
+                  "fill": {
+                    "type": "linear-gradient",
+                    "angle": 180,
+                    "stops": [
+                      { "offset": 0, "color": "$color.secondary" },
+                      { "offset": 1, "color": "$color.primary" }
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "wt-surface",
+                "width": 284,
+                "height": 10,
+                "position": { "x": 138, "y": 238 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "#ffffff88", "radius": "$radius.full" }
+              },
+              {
+                "id": "wt-glass",
+                "width": 320,
+                "height": 480,
+                "position": { "x": 120, "y": 100 },
+                "kind": "element",
+                "type": "shape",
+                "props": {
+                  "shape": "rect",
+                  "fill": "#ffffff21",
+                  "radius": 32,
+                  "stroke": { "color": "$color.primary", "width": 6 }
+                }
+              },
+              {
+                "id": "wt-shine",
+                "width": 14,
+                "height": 300,
+                "position": { "x": 152, "y": 140 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "#ffffffaa", "radius": "$radius.full" }
+              },
+              {
+                "id": "wt-bub1",
+                "width": 34,
+                "height": 34,
+                "position": { "x": 320, "y": 430 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "#ffffff66" }
+              },
+              {
+                "id": "wt-bub2",
+                "width": 22,
+                "height": 22,
+                "position": { "x": 360, "y": 350 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "#ffffff66" }
+              },
+              {
+                "id": "wt-bub3",
+                "width": 16,
+                "height": 16,
+                "position": { "x": 300, "y": 300 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "#ffffff66" }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "w-body",
+      "name": "You are mostly water",
+      "transition": { "type": "push", "duration": 450 },
+      "root": {
+        "id": "nd_dknfxsddhk",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.lg",
+          "padding": {
+            "top": 200,
+            "right": "$space.xxl",
+            "bottom": "$space.xl",
+            "left": "$space.xxl"
+          },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "wb-head",
+            "height": "hug",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "column", "gap": "$space.sm" },
+            "children": [
+              {
+                "id": "wb-kicker",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "01 · WHAT YOU'RE MADE OF",
+                  "style": "$text.caption",
+                  "color": "$color.primary"
+                }
+              },
+              {
+                "id": "wb-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Water is the main ingredient in you", "style": "$text.h2" }
+              }
+            ]
+          },
+          {
+            "id": "wb-row",
+            "height": "hug",
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": "$space.lg",
+              "align": "center"
+            },
+            "children": [
+              {
+                "id": "wb-stat",
+                "width": 600,
+                "height": "hug",
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "column", "gap": "$space.sm" },
+                "children": [
+                  {
+                    "id": "wb-value",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "60%",
+                      "style": "$text.display",
+                      "color": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "wb-caption",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "of an adult's body weight is water",
+                      "style": "$text.h3",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "wb-grid",
+                "width": "fill",
+                "height": "hug",
+                "kind": "frame",
+                "layout": { "mode": "grid", "columns": 2, "gap": "$space.md" },
+                "children": [
+                  {
+                    "id": "wb-c1",
+                    "kind": "frame",
+                    "layout": {
+                      "mode": "stack",
+                      "direction": "column",
+                      "gap": "$space.xs",
+                      "padding": "$space.md"
+                    },
+                    "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                    "children": [
+                      {
+                        "id": "wb-c1-v",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "83%",
+                          "style": "$text.h1",
+                          "color": "$color.primary"
+                        }
+                      },
+                      {
+                        "id": "wb-c1-l",
+                        "kind": "element",
+                        "type": "text",
+                        "props": { "content": "Lungs", "style": "$text.h3" }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "wb-c2",
+                    "kind": "frame",
+                    "layout": {
+                      "mode": "stack",
+                      "direction": "column",
+                      "gap": "$space.xs",
+                      "padding": "$space.md"
+                    },
+                    "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                    "children": [
+                      {
+                        "id": "wb-c2-v",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "79%",
+                          "style": "$text.h1",
+                          "color": "$color.primary"
+                        }
+                      },
+                      {
+                        "id": "wb-c2-l",
+                        "kind": "element",
+                        "type": "text",
+                        "props": { "content": "Muscles", "style": "$text.h3" }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "wb-c3",
+                    "kind": "frame",
+                    "layout": {
+                      "mode": "stack",
+                      "direction": "column",
+                      "gap": "$space.xs",
+                      "padding": "$space.md"
+                    },
+                    "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                    "children": [
+                      {
+                        "id": "wb-c3-v",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "73%",
+                          "style": "$text.h1",
+                          "color": "$color.primary"
+                        }
+                      },
+                      {
+                        "id": "wb-c3-l",
+                        "kind": "element",
+                        "type": "text",
+                        "props": { "content": "Brain", "style": "$text.h3" }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "wb-c4",
+                    "kind": "frame",
+                    "layout": {
+                      "mode": "stack",
+                      "direction": "column",
+                      "gap": "$space.xs",
+                      "padding": "$space.md"
+                    },
+                    "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                    "children": [
+                      {
+                        "id": "wb-c4-v",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "64%",
+                          "style": "$text.h1",
+                          "color": "$color.primary"
+                        }
+                      },
+                      {
+                        "id": "wb-c4-l",
+                        "kind": "element",
+                        "type": "text",
+                        "props": { "content": "Skin", "style": "$text.h3" }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "w-roles",
+      "name": "What water does",
+      "transition": { "type": "zoom", "duration": 450 },
+      "root": {
+        "id": "nd_2cvf7o449a",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.lg",
+          "padding": {
+            "top": 200,
+            "right": "$space.xxl",
+            "bottom": "$space.xl",
+            "left": "$space.xxl"
+          },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "wr-head",
+            "height": "hug",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "column", "gap": "$space.sm" },
+            "children": [
+              {
+                "id": "wr-kicker",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "02 · WHAT IT DOES",
+                  "style": "$text.caption",
+                  "color": "$color.primary"
+                }
+              },
+              {
+                "id": "wr-title",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Water runs four jobs your body can't skip",
+                  "style": "$text.h2"
+                }
+              }
+            ]
+          },
+          {
+            "id": "wr-grid",
+            "height": "hug",
+            "kind": "frame",
+            "layout": { "mode": "grid", "columns": 4, "gap": "$space.md" },
+            "children": [
+              {
+                "id": "wr-c1",
+                "height": 440,
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": "$space.sm",
+                  "padding": "$space.lg"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "wr-c1-n",
+                    "height": "fill",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "01", "style": "$text.h2", "color": "$color.primary" }
+                  },
+                  {
+                    "id": "wr-c1-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Cools you down", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "wr-c1-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Sweat keeps your temperature steady",
+                      "style": "$text.small",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "wr-c2",
+                "height": 440,
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": "$space.sm",
+                  "padding": "$space.lg"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "wr-c2-n",
+                    "height": "fill",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "02", "style": "$text.h2", "color": "$color.primary" }
+                  },
+                  {
+                    "id": "wr-c2-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Cushions joints", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "wr-c2-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Lubricates joints and protects the spine",
+                      "style": "$text.small",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "wr-c3",
+                "height": 440,
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": "$space.sm",
+                  "padding": "$space.lg"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "wr-c3-n",
+                    "height": "fill",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "03", "style": "$text.h2", "color": "$color.primary" }
+                  },
+                  {
+                    "id": "wr-c3-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Feeds your cells", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "wr-c3-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Carries nutrients and oxygen in the blood",
+                      "style": "$text.small",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "wr-c4",
+                "height": 440,
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": "$space.sm",
+                  "padding": "$space.lg"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "wr-c4-n",
+                    "height": "fill",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "04", "style": "$text.h2", "color": "$color.primary" }
+                  },
+                  {
+                    "id": "wr-c4-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Flushes waste", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "wr-c4-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Helps the kidneys clear out toxins",
+                      "style": "$text.small",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "w-dehydration",
+      "name": "Mild dehydration",
+      "transition": { "type": "fade", "duration": 450 },
+      "root": {
+        "id": "nd_wwh3bxyhbm",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.lg",
+          "padding": {
+            "top": 200,
+            "right": "$space.xxl",
+            "bottom": "$space.xl",
+            "left": "$space.xxl"
+          },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "wd-head",
+            "height": "hug",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "column", "gap": "$space.sm" },
+            "children": [
+              {
+                "id": "wd-kicker",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "03 · RUNNING LOW",
+                  "style": "$text.caption",
+                  "color": "$color.primary"
+                }
+              },
+              {
+                "id": "wd-title",
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Even mild dehydration slows you down", "style": "$text.h2" }
+              }
+            ]
+          },
+          {
+            "id": "wd-row",
+            "height": "hug",
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": "$space.lg",
+              "align": "center"
+            },
+            "children": [
+              {
+                "id": "wd-stat",
+                "width": 600,
+                "height": "hug",
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "column", "gap": "$space.sm" },
+                "children": [
+                  {
+                    "id": "wd-value",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "1–2%",
+                      "style": "$text.display",
+                      "color": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "wd-caption",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "fluid loss is enough to dull focus and mood",
+                      "style": "$text.h3",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "wd-signs",
+                "width": "fill",
+                "height": "hug",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": "$space.md",
+                  "padding": "$space.lg"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "wd-signs-label",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "WATCH FOR",
+                      "style": "$text.caption",
+                      "color": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "nd_dlssvx3sku",
+                    "name": "Group",
+                    "kind": "frame",
+                    "layout": { "mode": "stack", "direction": "column", "gap": "$space.md" },
+                    "children": [
+                      {
+                        "id": "wd-s1",
+                        "height": "hug",
+                        "kind": "frame",
+                        "layout": {
+                          "mode": "stack",
+                          "direction": "row",
+                          "gap": "$space.sm",
+                          "align": "center"
+                        },
+                        "children": [
+                          {
+                            "id": "wd-s1-dot",
+                            "width": 16,
+                            "height": 16,
+                            "kind": "element",
+                            "type": "shape",
+                            "props": { "shape": "ellipse", "fill": "$color.secondary" }
+                          },
+                          {
+                            "id": "wd-s1-t",
+                            "width": "fill",
+                            "kind": "element",
+                            "type": "text",
+                            "props": { "content": "Headaches and fatigue", "style": "$text.body" }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "wd-s2",
+                        "height": "hug",
+                        "kind": "frame",
+                        "layout": {
+                          "mode": "stack",
+                          "direction": "row",
+                          "gap": "$space.sm",
+                          "align": "center"
+                        },
+                        "children": [
+                          {
+                            "id": "wd-s2-dot",
+                            "width": 16,
+                            "height": 16,
+                            "kind": "element",
+                            "type": "shape",
+                            "props": { "shape": "ellipse", "fill": "$color.secondary" }
+                          },
+                          {
+                            "id": "wd-s2-t",
+                            "width": "fill",
+                            "kind": "element",
+                            "type": "text",
+                            "props": { "content": "Trouble concentrating", "style": "$text.body" }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "wd-s3",
+                        "height": "hug",
+                        "kind": "frame",
+                        "layout": {
+                          "mode": "stack",
+                          "direction": "row",
+                          "gap": "$space.sm",
+                          "align": "center"
+                        },
+                        "children": [
+                          {
+                            "id": "wd-s3-dot",
+                            "width": 16,
+                            "height": 16,
+                            "kind": "element",
+                            "type": "shape",
+                            "props": { "shape": "ellipse", "fill": "$color.secondary" }
+                          },
+                          {
+                            "id": "wd-s3-t",
+                            "width": "fill",
+                            "kind": "element",
+                            "type": "text",
+                            "props": { "content": "Dark yellow urine", "style": "$text.body" }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "wd-s4",
+                        "height": "hug",
+                        "kind": "frame",
+                        "layout": {
+                          "mode": "stack",
+                          "direction": "row",
+                          "gap": "$space.sm",
+                          "align": "center"
+                        },
+                        "children": [
+                          {
+                            "id": "wd-s4-dot",
+                            "width": 16,
+                            "height": 16,
+                            "kind": "element",
+                            "type": "shape",
+                            "props": { "shape": "ellipse", "fill": "$color.secondary" }
+                          },
+                          {
+                            "id": "wd-s4-t",
+                            "width": "fill",
+                            "kind": "element",
+                            "type": "text",
+                            "props": { "content": "Dry mouth and dizziness", "style": "$text.body" }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "w-habit",
+      "name": "Make it a habit",
+      "transition": { "type": "fade", "duration": 450 },
+      "root": {
+        "id": "nd_6hv5uanmzh",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.lg",
+          "padding": {
+            "top": 200,
+            "right": "$space.xxl",
+            "bottom": "$space.xl",
+            "left": "$space.xxl"
+          },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "wh-head",
+            "height": "hug",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "column", "gap": "$space.sm" },
+            "children": [
+              {
+                "id": "wh-kicker",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "04 · MAKE IT STICK",
+                  "style": "$text.caption",
+                  "color": "$color.primary"
+                }
+              },
+              {
+                "id": "wh-title",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Eight glasses a day is easier than it sounds",
+                  "style": "$text.h2"
+                }
+              }
+            ]
+          },
+          {
+            "id": "wh-row",
+            "height": "hug",
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": "$space.lg",
+              "align": "center"
+            },
+            "children": [
+              {
+                "id": "wh-goal",
+                "width": 600,
+                "height": "hug",
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "column", "gap": "$space.md" },
+                "children": [
+                  {
+                    "id": "wh-glasses",
+                    "height": "hug",
+                    "kind": "frame",
+                    "layout": {
+                      "mode": "grid",
+                      "columns": 4,
+                      "gap": "$space.md",
+                      "rowGap": "$space.md"
+                    },
+                    "children": [
+                      {
+                        "id": "wh-g1",
+                        "width": "fill",
+                        "height": 190,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": {
+                          "shape": "rect",
+                          "radius": "$radius.md",
+                          "fill": {
+                            "type": "linear-gradient",
+                            "angle": 180,
+                            "stops": [
+                              { "offset": 0, "color": "$color.secondary" },
+                              { "offset": 1, "color": "$color.primary" }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "wh-g2",
+                        "width": "fill",
+                        "height": 190,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": {
+                          "shape": "rect",
+                          "radius": "$radius.md",
+                          "fill": {
+                            "type": "linear-gradient",
+                            "angle": 180,
+                            "stops": [
+                              { "offset": 0, "color": "$color.secondary" },
+                              { "offset": 1, "color": "$color.primary" }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "wh-g3",
+                        "width": "fill",
+                        "height": 190,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": {
+                          "shape": "rect",
+                          "radius": "$radius.md",
+                          "fill": {
+                            "type": "linear-gradient",
+                            "angle": 180,
+                            "stops": [
+                              { "offset": 0, "color": "$color.secondary" },
+                              { "offset": 1, "color": "$color.primary" }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "wh-g4",
+                        "width": "fill",
+                        "height": 190,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": {
+                          "shape": "rect",
+                          "radius": "$radius.md",
+                          "fill": {
+                            "type": "linear-gradient",
+                            "angle": 180,
+                            "stops": [
+                              { "offset": 0, "color": "$color.secondary" },
+                              { "offset": 1, "color": "$color.primary" }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "wh-g5",
+                        "width": "fill",
+                        "height": 190,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": {
+                          "shape": "rect",
+                          "radius": "$radius.md",
+                          "fill": {
+                            "type": "linear-gradient",
+                            "angle": 180,
+                            "stops": [
+                              { "offset": 0, "color": "$color.secondary" },
+                              { "offset": 1, "color": "$color.primary" }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "wh-g6",
+                        "width": "fill",
+                        "height": 190,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": {
+                          "shape": "rect",
+                          "radius": "$radius.md",
+                          "fill": {
+                            "type": "linear-gradient",
+                            "angle": 180,
+                            "stops": [
+                              { "offset": 0, "color": "$color.secondary" },
+                              { "offset": 1, "color": "$color.primary" }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "wh-g7",
+                        "width": "fill",
+                        "height": 190,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": {
+                          "shape": "rect",
+                          "radius": "$radius.md",
+                          "fill": {
+                            "type": "linear-gradient",
+                            "angle": 180,
+                            "stops": [
+                              { "offset": 0, "color": "$color.secondary" },
+                              { "offset": 1, "color": "$color.primary" }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "id": "wh-g8",
+                        "width": "fill",
+                        "height": 190,
+                        "kind": "element",
+                        "type": "shape",
+                        "props": {
+                          "shape": "rect",
+                          "radius": "$radius.md",
+                          "fill": {
+                            "type": "linear-gradient",
+                            "angle": 180,
+                            "stops": [
+                              { "offset": 0, "color": "$color.secondary" },
+                              { "offset": 1, "color": "$color.primary" }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "wh-caption",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "8 × 250 ml ≈ 2 liters a day", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "wh-footnote",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "A starting point: drink more in heat or when active",
+                      "style": "$text.small",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "wh-tips",
+                "width": "fill",
+                "height": "hug",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": "$space.md",
+                  "padding": "$space.lg"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "wh-tips-label",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "SIMPLE WINS",
+                      "style": "$text.caption",
+                      "color": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "nd_2ett82m3yq",
+                    "name": "Group",
+                    "kind": "frame",
+                    "layout": { "mode": "stack", "direction": "column", "gap": "$space.md" },
+                    "children": [
+                      {
+                        "id": "wh-t1",
+                        "height": "hug",
+                        "kind": "frame",
+                        "layout": {
+                          "mode": "stack",
+                          "direction": "row",
+                          "gap": "$space.sm",
+                          "align": "center"
+                        },
+                        "children": [
+                          {
+                            "id": "wh-t1-n",
+                            "width": 56,
+                            "kind": "element",
+                            "type": "text",
+                            "props": {
+                              "content": "1",
+                              "style": "$text.h3",
+                              "color": "$color.primary"
+                            }
+                          },
+                          {
+                            "id": "wh-t1-t",
+                            "width": "fill",
+                            "kind": "element",
+                            "type": "text",
+                            "props": {
+                              "content": "Start the day with a glass",
+                              "style": "$text.body"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "wh-t2",
+                        "height": "hug",
+                        "kind": "frame",
+                        "layout": {
+                          "mode": "stack",
+                          "direction": "row",
+                          "gap": "$space.sm",
+                          "align": "center"
+                        },
+                        "children": [
+                          {
+                            "id": "wh-t2-n",
+                            "width": 56,
+                            "kind": "element",
+                            "type": "text",
+                            "props": {
+                              "content": "2",
+                              "style": "$text.h3",
+                              "color": "$color.primary"
+                            }
+                          },
+                          {
+                            "id": "wh-t2-t",
+                            "width": "fill",
+                            "kind": "element",
+                            "type": "text",
+                            "props": {
+                              "content": "Keep a bottle within reach",
+                              "style": "$text.body"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "wh-t3",
+                        "height": "hug",
+                        "kind": "frame",
+                        "layout": {
+                          "mode": "stack",
+                          "direction": "row",
+                          "gap": "$space.sm",
+                          "align": "center"
+                        },
+                        "children": [
+                          {
+                            "id": "wh-t3-n",
+                            "width": 56,
+                            "kind": "element",
+                            "type": "text",
+                            "props": {
+                              "content": "3",
+                              "style": "$text.h3",
+                              "color": "$color.primary"
+                            }
+                          },
+                          {
+                            "id": "wh-t3-t",
+                            "width": "fill",
+                            "kind": "element",
+                            "type": "text",
+                            "props": {
+                              "content": "Drink a glass with every meal",
+                              "style": "$text.body"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "wh-t4",
+                        "height": "hug",
+                        "kind": "frame",
+                        "layout": {
+                          "mode": "stack",
+                          "direction": "row",
+                          "gap": "$space.sm",
+                          "align": "center"
+                        },
+                        "children": [
+                          {
+                            "id": "wh-t4-n",
+                            "width": 56,
+                            "kind": "element",
+                            "type": "text",
+                            "props": {
+                              "content": "4",
+                              "style": "$text.h3",
+                              "color": "$color.primary"
+                            }
+                          },
+                          {
+                            "id": "wh-t4-t",
+                            "width": "fill",
+                            "kind": "element",
+                            "type": "text",
+                            "props": {
+                              "content": "Aim for pale yellow urine",
+                              "style": "$text.body"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {
+    "c4c9515a9b6cf6d4b0df82dcd0fac555f3f12c3c9915ff04da52dc34588c4503": {
+      "mime": "image/webp",
+      "bytes": 229392,
+      "name": "Banner.webp",
+      "width": 1536,
+      "height": 1024
+    }
+  },
+  "footer": { "text": "Confidential", "slideNumber": true, "date": true },
+  "motionLevel": "lively",
+  "theme": {
+    "name": "Veloce Dark",
+    "colors": {
+      "background": "#0b0d12",
+      "surface": "#161a22",
+      "text": "#f3f4f6",
+      "muted": "#9aa3b2",
+      "border": "#2a303c",
+      "primary": "#818cf8",
+      "on-primary": "#0b0d12",
+      "secondary": "#38bdf8",
+      "accent": "#fbbf24",
+      "success": "#4ade80",
+      "danger": "#f87171"
+    },
+    "fonts": {
+      "heading": "Inter, system-ui, sans-serif",
+      "body": "Inter, system-ui, sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 800,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 700,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": { "font": "heading", "size": 56, "weight": 700, "lineHeight": 1.15 },
+      "h3": { "font": "heading", "size": 40, "weight": 600, "lineHeight": 1.2 },
+      "lead": { "font": "body", "size": 48, "weight": 400, "lineHeight": 1.4 },
+      "body": { "font": "body", "size": 32, "weight": 400, "lineHeight": 1.4 },
+      "small": { "font": "body", "size": 24, "weight": 400, "lineHeight": 1.4 },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 500,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.02
+      },
+      "code": { "font": "mono", "size": 26, "weight": 400, "lineHeight": 1.5 }
+    },
+    "space": { "xs": 8, "sm": 16, "md": 32, "lg": 64, "xl": 96, "xxl": 160 },
+    "radius": { "sm": 8, "md": 16, "lg": 32, "full": 9999 },
+    "shadow": {
+      "sm": { "x": 0, "y": 2, "blur": 6, "color": "#00000066" },
+      "md": { "x": 0, "y": 8, "blur": 24, "color": "#00000080" },
+      "lg": { "x": 0, "y": 24, "blur": 64, "color": "#00000099" }
+    },
+    "motion": {
+      "fast": 200,
+      "normal": 400,
+      "slow": 700,
+      "stagger": 80,
+      "enter": { "cubicBezier": [0.16, 1, 0.3, 1] },
+      "exit": { "cubicBezier": [0.7, 0, 0.84, 0] },
+      "move": { "cubicBezier": [0.65, 0, 0.35, 1] },
+      "transition": { "type": "fade", "duration": "$motion.normal" }
+    }
+  }
+}

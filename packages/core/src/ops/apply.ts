@@ -35,7 +35,7 @@ import { MAX_COMPONENTS } from "../schema/component.js";
 import { type Deck, DeckMetaSchema, type Slide, SlideFieldsSchema } from "../schema/deck.js";
 import { ElementNodeSchema, FrameFieldsSchema, type FrameNode, type Node } from "../schema/node.js";
 import { MAX_PRESETS } from "../schema/preset.js";
-import { notFoundHint } from "../suggest.js";
+import { notFoundHint, suggest } from "../suggest.js";
 import {
   type AnimationLocation,
   animationIds,
@@ -168,7 +168,11 @@ function slideUpdate(deck: Deck, op: OpOf<"slide.update">): OpResult {
     ...Object.fromEntries(
       ["layout", "padding", "style", "perspective"].map((key) => [
         key,
-        `A slide's ${key} belongs to its root frame: { "op": "node.update", "id": "${root.id}", "set": { "${key}": … } }.`,
+        `A slide's ${key} belongs to its root frame: { "op": "node.update", "id": "${root.id}", "set": { "${key}": … } }.${
+          key === "layout" && typeof op.set.layout === "string"
+            ? ` A named slide layout (like "Title and content") can only start a new slide: upsert_slide { "slide": { "use": "<name>", "with": { … } } }; an existing slide keeps its structure, so rebuild it that way (upsert_slide with its ID) or change its root frame's layout object ({ "mode": "stack", … }).`
+            : ""
+        }`,
       ]),
     ),
     animations:
@@ -387,7 +391,7 @@ function assertAnimationFits(
   at: string,
   allowMissing = false,
 ) {
-  const problem = animationProblem(slide, animation, ctx, deck.presets);
+  const problem = animationProblem(slide, animation, ctx, deck.presets, deck);
   if (problem && !(allowMissing && problem.missing)) {
     throw new VeloceError(problem.code, problem.message, {
       path: `${at}.${problem.path}`,
@@ -473,7 +477,11 @@ function componentSave(deck: Deck, op: OpOf<"component.save">, ctx: ApplyContext
   if (problem) throw problem;
   // A save-time check only (decks loading from disk aren't held to it): a param aimed at a
   // field its node doesn't have fails now, not when a copy is inserted.
-  const fieldProblem = componentTargetProblem(component, ctx.propKeys ?? (() => undefined));
+  const fieldProblem = componentTargetProblem(
+    component,
+    ctx.propKeys ?? (() => undefined),
+    ctx.propObjectFields,
+  );
   if (fieldProblem) throw fieldProblem;
   assertAssetsExist(deck, component, `component "${name}"`);
   assertElementsValid(component.node, ctx, "component.node");
@@ -601,7 +609,34 @@ function requireNode(deck: Deck, id: string): NodeLocation {
   });
 }
 
+/** The IDs that can be a parent: every frame of every slide. */
+function frameIds(deck: Deck): string[] {
+  return deck.slides.flatMap((s) =>
+    [...walkNodes(s.root)].flatMap(({ node }) => (node.kind === "frame" ? [node.id] : [])),
+  );
+}
+
+/** "s1…s6" for a long run of slide IDs, the list when it's short. */
+function slideIdRange(deck: Deck): string {
+  const ids = deck.slides.map((s) => s.id);
+  return ids.length > 3 ? `${ids[0]}…${ids[ids.length - 1]}` : ids.join(", ");
+}
+
 function requireFrame(deck: Deck, id: string): NodeLocation & { node: FrameNode } {
+  // A parent is a frame or a slide: when the ID is nothing at all, suggest those (and say
+  // what the slide IDs are if it looks like one), not every node in the deck.
+  if (!findNode(deck, id) && !findSlide(deck, id) && !findAnimation(deck, id)) {
+    const slideIds = deck.slides.map((s) => s.id);
+    const looksLikeSlide = /^(?:s|sl|slide)[-_]?\d+$/i.test(id) || suggest(id, slideIds).length > 0;
+    throw new VeloceError("NOT_FOUND", `Node "${id}" not found`, {
+      // A slide ID is a valid parentId through the agent tools (it means the slide's root frame).
+      hint: `${notFoundHint(id, [...slideIds, ...frameIds(deck)], "parent")}${
+        looksLikeSlide && slideIds.length
+          ? ` "${id}" looks like a slide ID, but the slide IDs are ${slideIdRange(deck)}.`
+          : ""
+      }`,
+    });
+  }
   const loc = requireNode(deck, id);
   if (loc.node.kind !== "frame") {
     throw new VeloceError(

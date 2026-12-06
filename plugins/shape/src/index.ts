@@ -130,6 +130,8 @@ Filled shapes for backgrounds, cards, dividers, badges, diagrams and decorative 
 
 **Text on a shape** (a label on a chevron, a number in a star): put the shape and the text in a frame with \`"layout": { "mode": "absolute" }\`, the shape filling it, and the text \`"positioning": "free"\` with \`"anchor": { "x": "center", "y": "center" }\`, \`"position": { "x": 0, "y": 0 }\` and \`"align": "center"\` in its props (a free text is as wide as the frame, so left-aligned text starts at the frame's edge). Keep labels inside the outline: a chevron's left end is notched (by \`depth\`), a star's middle is small, a triangle narrows to its tip. Lint measures the text's contrast against the shape's outline under every part of it, and render_preview shows it. For a plain rectangle card, a frame with \`style.fill\` is simpler.
 
+**Rotated layers:** in an absolute (free) frame, a rotated layer's \`position\` is its upright box's top-left, and \`rotation\` turns it around its centre afterwards. So a chevron pointing down, drawn 120×60 and centred at (200, 150), sits at \`{ "type": "shape", "positioning": "free", "position": { "x": 140, "y": 120 }, "width": 120, "height": 60, "rotation": 90, "props": { "shape": "chevron", "fill": "$color.primary" } }\`: place the box as if upright (centre minus half its size), then turn it. It then covers 60×120 on screen, around the same centre.
+
 **Example:** a row of process steps: chevrons in a stack row with \`"gap": 8\`, each one a frame as above with its label on top.
 
 **Lines and arrows** with two ends are the \`line\` element; free-form drawings and icons from path data are \`vector\`.

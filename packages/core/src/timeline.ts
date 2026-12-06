@@ -18,7 +18,7 @@ import type { Deck, Slide } from "./schema/deck.js";
 import type { Easing, Time } from "./schema/motion.js";
 import { FrameStyleSchema, isFreeLayer, type Node } from "./schema/node.js";
 import type { Preset, Presets } from "./schema/preset.js";
-import { suggest } from "./suggest.js";
+import { nearest, suggest } from "./suggest.js";
 import { walkNodes } from "./tree.js";
 
 /** An animation's duration and easing when it (and its effect) give none (D111). */
@@ -101,6 +101,8 @@ export function animationProblem(
   animation: Animation,
   ctx: ApplyContext = {},
   presets?: Presets,
+  /** The deck the slide is in: lets "isn't on this slide" say where the ID is instead. */
+  deck?: Pick<Deck, "slides">,
 ): AnimationProblem | null {
   const preset = presetOf(presets, animation);
   if (preset) return presetUseProblem(slide, animation, preset.name, preset.preset, ctx, presets);
@@ -113,13 +115,30 @@ export function animationProblem(
     };
   }
   let target: Node | undefined;
-  for (const { node } of walkNodes(slide.root)) if (node.id === animation.target) target = node;
+  const onSlide: string[] = [];
+  for (const { node } of walkNodes(slide.root)) {
+    if (node.id === animation.target) target = node;
+    if (node.id !== slide.root.id) onSlide.push(node.id);
+  }
   if (!target) {
+    const elsewhere = (deck?.slides ?? []).find(
+      (other) =>
+        other.id !== slide.id &&
+        [...walkNodes(other.root)].some(({ node }) => node.id === animation.target),
+    );
+    const near = nearest(animation.target, onSlide, 3).map((id) => `"${id}"`);
     return {
       code: "NOT_FOUND",
       message: `Animation "${animation.id}" targets "${animation.target}", which isn't on slide "${slide.id}"`,
       path: "target",
-      hint: "An animation's target is the ID of a layer on the same slide.",
+      hint: [
+        elsewhere
+          ? `"${animation.target}" is on slide "${elsewhere.id}": animate it there, or target a layer of "${slide.id}".`
+          : "An animation's target is the ID of a layer on the same slide.",
+        near.length ? `Nearest layers on "${slide.id}": ${near.join(", ")}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
     };
   }
   const layoutProblem = spaceOrStaggerProblem(slide, animation, target);

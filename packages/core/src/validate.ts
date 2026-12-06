@@ -101,7 +101,7 @@ export function validateDeck(value: unknown, ctx: ApplyContext = {}): DeckValida
     for (const [a, animation] of (slide.animations ?? []).entries()) {
       const at = `slides[${s}].animations[${a}]`;
       checkId(animation.id, `${at}.id`);
-      const problem = animationProblem(slide, animation, ctx, deck.presets);
+      const problem = animationProblem(slide, animation, ctx, deck.presets, deck);
       if (problem?.missing) {
         warnings.push({
           severity: "warning",

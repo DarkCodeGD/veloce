@@ -33,8 +33,11 @@ import {
   type HistoryEntry,
   hasFieldRuns,
   IdSchema,
+  type LintIssue,
+  type LintRule,
   MAX_ASSET_BYTES,
   MAX_TRANSACTION_OPS,
+  MEASURED_LINT_RULES,
   MOTION_LEVEL_SCALES,
   MotionLevelSchema,
   type Node,
@@ -45,6 +48,7 @@ import {
   ParamTargetSchema,
   replaceAnimationsOps,
   type Slide,
+  schemaKeysAt,
   sectionAt,
   slideLayouts,
   type Theme,
@@ -116,6 +120,92 @@ export class AgentSession {
   /** `deckId@version` of every change this session made (its own never show in the digest). */
   readonly #mine = new Set<string>();
 
+  /** Lint issues already shown to this agent, per `deckId/slideId` (keys from `lintKey`). */
+  readonly #lintShown = new Map<string, Set<string>>();
+
+  /**
+   * Split lint `issues` for `slideIds` into those this session hasn't been shown yet
+   * (`fresh`) and a count of the ones it has (`unchanged`, per slide), then remember what's
+   * current. A slide's memory is replaced by what's current each time, so an issue that was
+   * fixed and comes back reads as new again.
+   */
+  diffLint(
+    deckId: string,
+    slideIds: readonly string[],
+    issues: readonly LintIssue[],
+    /** Every slide the deck has now: memory of slides that no longer exist is dropped. */
+    deckSlideIds?: readonly string[],
+    /**
+     * Whether the measured (visual) checks ran. When they didn't, what was shown for them
+     * stays remembered: they weren't fixed, they just weren't looked for.
+     */
+    measured = true,
+  ): { fresh: LintIssue[]; unchanged: Map<string, UnchangedCount> } {
+    this.#prune(deckId, deckSlideIds);
+    const current = new Map<string, Set<string>>();
+    for (const id of slideIds) current.set(id, new Set());
+    for (const issue of issues) {
+      const keys = current.get(issue.slideId) ?? new Set<string>();
+      current.set(issue.slideId, keys);
+      keys.add(lintKey(issue));
+    }
+    const fresh: LintIssue[] = [];
+    const unchanged = new Map<string, UnchangedCount>();
+    for (const issue of issues) {
+      const shown = this.#lintShown.get(`${deckId}/${issue.slideId}`);
+      if (shown?.has(lintKey(issue))) {
+        const n = unchanged.get(issue.slideId) ?? { total: 0, errors: 0 };
+        n.total++;
+        if (issue.severity === "error") n.errors++;
+        unchanged.set(issue.slideId, n);
+      } else fresh.push(issue);
+    }
+    for (const [slideId, keys] of current) {
+      if (!measured) {
+        for (const old of this.#lintShown.get(`${deckId}/${slideId}`) ?? []) {
+          if (MEASURED_LINT_RULES.has(old.slice(0, old.indexOf("|")) as LintRule)) keys.add(old);
+        }
+      }
+      // Re-insert so the map stays in least-recently-linted order (the cap below drops the oldest).
+      const key = `${deckId}/${slideId}`;
+      this.#lintShown.delete(key);
+      this.#lintShown.set(key, keys);
+    }
+    while (this.#lintShown.size > MAX_LINT_MEMORY) {
+      const oldest = this.#lintShown.keys().next();
+      if (oldest.done) break;
+      this.#lintShown.delete(oldest.value);
+    }
+    return { fresh, unchanged };
+  }
+
+  /** Forget slides `deckId` no longer has, so the memory can't outgrow the decks in use. */
+  #prune(deckId: string, deckSlideIds: readonly string[] | undefined): void {
+    if (!deckSlideIds) return;
+    const live = new Set(deckSlideIds);
+    const prefix = `${deckId}/`;
+    for (const key of [...this.#lintShown.keys()]) {
+      if (key.startsWith(prefix) && !live.has(key.slice(prefix.length)))
+        this.#lintShown.delete(key);
+    }
+  }
+
+  /** How many slides' lint memory this session holds (tests). */
+  get lintMemorySize(): number {
+    return this.#lintShown.size;
+  }
+
+  /** Remember `issues` as shown (the `lint` tool lists everything, so none is new after it). */
+  markLintShown(
+    deckId: string,
+    slideIds: readonly string[],
+    issues: readonly LintIssue[],
+    deckSlideIds?: readonly string[],
+    measured = true,
+  ): void {
+    this.diffLint(deckId, slideIds, issues, deckSlideIds, measured);
+  }
+
   created(deckId: string, slideId: string): boolean {
     return this.#created.has(`${deckId}/${slideId}`);
   }
@@ -155,6 +245,29 @@ export class AgentSession {
     };
   }
 }
+
+/** Most slides one connection remembers lint for (the oldest go first). */
+const MAX_LINT_MEMORY = 400;
+
+/** Issues already shown on a slide: how many, and how many of those are errors. */
+export interface UnchangedCount {
+  total: number;
+  errors: number;
+}
+
+/**
+ * An issue's identity for "have I shown this before": rule, severity, slide and the nodes it
+ * names, plus the contrast ratio when the message has one (rounded to 0.1, so it reads as new
+ * once it gets worse). Issues that name no nodes also carry the start of their message, so two
+ * different slide-level issues don't collapse into one.
+ */
+export const lintKey = (i: LintIssue): string => {
+  // The measured ratio, not a "4:1" in the quoted text the message may hold.
+  const parts = [i.rule, i.severity, i.slideId, [...i.nodeIds].sort().join(",")];
+  if (i.ratio !== undefined) parts.push(`${Math.round(i.ratio * 10) / 10}:1`);
+  if (i.nodeIds.length === 0) parts.push(i.message.slice(0, 80));
+  return parts.join("|");
+};
 
 export type ToolContent =
   | { type: "text"; text: string }
@@ -258,6 +371,8 @@ async function lintReport(
   ctx: ToolContext,
   open: OpenDeck,
   slideIds?: readonly string[],
+  /** `"all"` (the lint tool) lists every issue; `"new"` lists the ones not shown before. */
+  show: "all" | "new" = "new",
 ): Promise<string> {
   const { issues, visual } = await lintWithRender(open.deck, {
     deckId: open.id,
@@ -266,7 +381,20 @@ async function lintReport(
     ...(ctx.renderUnavailable && { unavailable: ctx.renderUnavailable }),
     ...(slideIds && { slideIds }),
   });
-  return formatLint(issues, visual);
+  const deckSlideIds = open.deck.slides.map((slide) => slide.id);
+  const scope = slideIds ?? deckSlideIds;
+  if (show === "all") {
+    ctx.session.markLintShown(open.id, scope, issues, deckSlideIds, visual === true);
+    return formatLint(issues, visual);
+  }
+  const { fresh, unchanged } = ctx.session.diffLint(
+    open.id,
+    scope,
+    issues,
+    deckSlideIds,
+    visual === true,
+  );
+  return formatLint(fresh, visual, unchanged);
 }
 
 /** Slides that are new or changed between two versions (core copies only what changes). */
@@ -369,6 +497,9 @@ function invalidArgumentsHint(
   const stray = issues.flatMap((i) => (i.code === "unrecognized_keys" ? (i.keys ?? []) : []));
   if (stray.includes("params")) {
     return 'An effect\'s params go inside it: "effect": { "name": "slide-in", "params": { "direction": "left" } }.';
+  }
+  if (tool === "upsert_slide" && stray.includes("index")) {
+    return '"index" goes next to "slide", not inside it: { "slide": { … }, "index": 2 } (0 = first). It is the slide\'s position in the deck, so it is an argument of the call, not a property of the slide.';
   }
   if (tool === "apply_ops" && stray.includes("start")) {
     return 'In apply_ops an animation says when it starts with "trigger": "onClick" (default: a new step), "withPrevious" or "afterPrevious". "start" is for set_animations steps.';
@@ -741,6 +872,33 @@ function keptAnimations(old: Slide, next: Slide): Animation[] {
   return (old.animations ?? []).filter((a) => ids.has(a.target));
 }
 
+/**
+ * "Removed 2 animations …" when a node.remove took the animations of its layers along (a layer
+ * can't be animated once it's gone), as upsert_slide says. Animations the ops removed by name
+ * aren't counted, and neither are those of slides that went too.
+ */
+function removedWithLayers(before: Deck, after: Deck, ops: readonly unknown[]): string {
+  if (!ops.some((op) => (op as { op?: string }).op === "node.remove")) return "";
+  const asked = new Set(
+    ops.flatMap((op) => {
+      const o = op as { op?: string; id?: string };
+      return o.op === "animation.remove" && o.id ? [o.id] : [];
+    }),
+  );
+  const lost: string[] = [];
+  for (const slide of before.slides) {
+    const now = findSlide(after, slide.id)?.slide;
+    if (!now || now === slide) continue;
+    const kept = new Set((now.animations ?? []).map((a) => a.id));
+    for (const a of slide.animations ?? []) {
+      if (!kept.has(a.id) && !asked.has(a.id)) lost.push(a.id);
+    }
+  }
+  if (lost.length === 0) return "";
+  const shown = lost.slice(0, 8).join(", ");
+  return `Removed ${lost.length} ${lost.length === 1 ? "animation" : "animations"} with the layers they played on (${shown}${lost.length > 8 ? ", …" : ""}). Undo this edit (undo_agent_changes) to get them back.`;
+}
+
 function animationNote(kept: number, dropped: number): string {
   const parts = [
     kept > 0 && `kept ${kept} ${kept === 1 ? "animation" : "animations"} of layers still on it`,
@@ -866,6 +1024,7 @@ const applyOps = defineTool({
       return was !== findSlide(after, id)?.slide.animations;
     });
     const levelChanged = before.motionLevel !== after.motionLevel;
+    const orphaned = removedWithLayers(before, after, ops);
     // A saved preset is linked: say what plays it now (D119, D126).
     const presetLines = ops.flatMap((op) => {
       const o = op as { op: string; name?: string };
@@ -882,6 +1041,7 @@ const applyOps = defineTool({
     return text(
       `Applied "${label}" (${inputs.length} op${inputs.length === 1 ? "" : "s"}).${created.length ? ` New node IDs: ${created.join(", ")}.` : ""}${animations.length ? ` New animation IDs: ${animations.join(", ")}.` : ""}${slides.length ? ` New slides: ${slides.join("; ")}.` : ""}${regrouped.length ? ` Sections: ${regrouped.join("; ")}.` : ""}`,
       ...notes,
+      orphaned,
       levelChanged ? levelNote(after) : "",
       ...presetLines,
       ...animated.slice(0, 5).flatMap((id) => {
@@ -1533,7 +1693,7 @@ const lint = defineTool({
   async run({ slideIds }, ctx) {
     const open = await currentDeck(ctx);
     for (const id of slideIds ?? []) requireSlide(open.deck, id);
-    return text(await lintReport(ctx, open, slideIds));
+    return text(await lintReport(ctx, open, slideIds, "all"));
   },
 });
 
@@ -1785,7 +1945,13 @@ export async function callTool(name: string, args: unknown, ctx: ToolContext): P
   }
   const parsed = tool.input.safeParse(args ?? {});
   if (!parsed.success) {
-    const message = formatIssues(parsed.error.issues);
+    const message = formatIssues(
+      parsed.error.issues,
+      [],
+      5,
+      (at) => schemaKeysAt(tool.input, at, args),
+      args,
+    );
     return errorResult({
       message: `Invalid arguments: ${message}`,
       hint: invalidArgumentsHint(name, message, parsed.error.issues, args),

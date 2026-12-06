@@ -96,6 +96,69 @@ describe("the timeline evaluator (D114)", () => {
     expect(scale({ repeat: "forever", alternate: true }, 11_250)).toBe(1.75);
   });
 
+  it("turns delayed loops of different lengths in one step at the angle their start says", () => {
+    // Three satellites in one step, each spinning forever (linear): 3 s, 6 s and 12 s a turn.
+    const spin = (target: string, duration: number, extra: Partial<Animation> = {}) => ({
+      target,
+      trigger: "withPrevious" as const,
+      duration,
+      repeat: "forever" as const,
+      tracks: {
+        rotate: [
+          { at: 0, value: 0 },
+          { at: 1, value: 360 },
+        ],
+      },
+      ...extra,
+    });
+    const angles = (animations: Partial<Animation>[], time: number) => {
+      const frame = at(animations, { time, clicks: [] });
+      return ["a", "b", "c"].map((id) => frame.get(id)?.motion.rotate);
+    };
+    /** A linear loop once started: ((t − start) / duration) × 360, wrapped to one turn. */
+    const expected = (time: number, start: number, duration: number) =>
+      time < start ? 0 : (((time - start) % duration) / duration) * 360;
+
+    // Each one's own delay (the first of the step counts from the step's start; the others
+    // put theirs on the previous one's start, so 1200, 1200 and 1200 start at 1.2, 2.4 and
+    // 3.6 s): equal delays cascade (D126 §13).
+    const cascading = [
+      spin("a", 3000, { delay: 1200 }),
+      spin("b", 6000, { delay: 1200 }),
+      spin("c", 12_000, { delay: 1200 }),
+    ];
+    for (const time of [0, 1199, 1200, 2100, 3000, 4000, 5500, 9000, 20_000]) {
+      const [a, b, c] = angles(cascading, time);
+      expect(a).toBeCloseTo(expected(time, 1200, 3000), 6);
+      expect(b).toBeCloseTo(expected(time, 2400, 6000), 6);
+      expect(c).toBeCloseTo(expected(time, 3600, 12_000), 6);
+    }
+
+    // To start all three at 1.2 s, the first waits 1200 and the others start with it.
+    const together = [spin("a", 3000, { delay: 1200 }), spin("b", 6000), spin("c", 12_000)];
+    for (const time of [1000, 2100, 3000, 4000, 5500, 9000]) {
+      const [a, b, c] = angles(together, time);
+      expect(a).toBeCloseTo(expected(time, 1200, 3000), 6);
+      expect(b).toBeCloseTo(expected(time, 1200, 6000), 6);
+      expect(c).toBeCloseTo(expected(time, 1200, 12_000), 6);
+    }
+    expect(angles(together, 5500)[1]).toBeCloseTo(258, 6); // the retest's expected angle
+
+    // A step lasts until its last animation's end, a loop counting one play from its
+    // start (delay included): 3.6 + 12 s cascading, 1.2 + 12 s together. A preview past
+    // that end still shows the loops turning.
+    const { deck, slide } = setup(cascading);
+    const compiled = compileSlide(deck, slide);
+    expect(compiled.steps[0]?.duration).toBe(15_600);
+    expect(compiled.steps[0]?.animations.map((s) => s.start)).toEqual([1200, 2400, 3600]);
+    expect(compiled.seek(0, 20_000).get("a")?.motion.rotate).toBeCloseTo(
+      expected(20_000, 1200, 3000),
+      6,
+    );
+    const both = setup(together);
+    expect(compileSlide(both.deck, both.slide).steps[0]?.duration).toBe(13_200);
+  });
+
   it("eases each stretch between keyframes, a keyframe's own easing winning", () => {
     const anims: Partial<Animation>[] = [
       {

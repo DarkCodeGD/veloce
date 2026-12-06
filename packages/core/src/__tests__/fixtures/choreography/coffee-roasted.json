@@ -1,0 +1,1339 @@
+{
+  "id": "dk_gh9llcrp6w",
+  "formatVersion": 3,
+  "meta": { "title": "How Coffee Is Roasted" },
+  "stage": { "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "s1",
+      "name": "Title",
+      "hideFooter": true,
+      "root": {
+        "id": "nd_lwqpdpdmy5",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": 32,
+          "padding": 96,
+          "align": "center",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "bean",
+            "width": 220,
+            "height": 220,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "bean-body",
+                "width": 220,
+                "height": 220,
+                "position": { "x": 0, "y": 0 },
+                "positioning": "free",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M50 6 C75 6 92 28 92 52 C92 78 72 94 50 94 C28 94 8 78 8 52 C8 28 25 6 50 6 Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                  "fill": {
+                    "type": "linear-gradient",
+                    "angle": 135,
+                    "stops": [
+                      { "offset": 0, "color": "#c0844a" },
+                      { "offset": 1, "color": "#6b3f1d" }
+                    ]
+                  }
+                }
+              },
+              {
+                "id": "bean-crease",
+                "width": 220,
+                "height": 220,
+                "position": { "x": 0, "y": 0 },
+                "positioning": "free",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M50 10 C32 34 68 62 50 90",
+                  "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.background", "width": 4 }
+                }
+              }
+            ]
+          },
+          {
+            "id": "s1-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "How Coffee Is Roasted",
+              "style": "$text.display",
+              "align": "center"
+            }
+          },
+          {
+            "id": "s1-sub",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "From green seed to the cup, in six slides",
+              "style": "$text.h3",
+              "color": "$color.muted",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Roaster",
+      "motionLevel": "lively",
+      "root": {
+        "id": "nd_xm4to2hkm9",
+        "kind": "frame",
+        "layout": { "mode": "absolute" },
+        "children": [
+          {
+            "id": "s2-title",
+            "width": 1728,
+            "position": { "x": 96, "y": 48 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Inside a drum roaster", "style": "$text.h2" }
+          },
+          {
+            "id": "roaster",
+            "width": 880,
+            "height": 700,
+            "position": { "x": 520, "y": 220 },
+            "positioning": "free",
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "hopper",
+                "name": "Hopper",
+                "width": 200,
+                "height": 160,
+                "position": { "x": 300, "y": 0 },
+                "positioning": "free",
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "hopper-cone",
+                    "rotation": 180,
+                    "width": 200,
+                    "height": 110,
+                    "position": { "x": 0, "y": 0 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "triangle", "fill": "$color.secondary" }
+                  },
+                  {
+                    "id": "hopper-neck",
+                    "width": 50,
+                    "height": 55,
+                    "position": { "x": 75, "y": 105 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "fill": "$color.secondary" }
+                  }
+                ]
+              },
+              {
+                "id": "drum",
+                "name": "Drum",
+                "width": 640,
+                "height": 340,
+                "position": { "x": 120, "y": 160 },
+                "positioning": "free",
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "drum-body",
+                    "width": 600,
+                    "height": 340,
+                    "position": { "x": 0, "y": 0 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "radius": 60, "fill": "#7a4a22" }
+                  },
+                  {
+                    "id": "drum-cap",
+                    "width": 80,
+                    "height": 340,
+                    "position": { "x": 560, "y": 0 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "ellipse", "fill": "#9a6330" }
+                  },
+                  {
+                    "id": "drum-window",
+                    "width": 120,
+                    "height": 120,
+                    "position": { "x": 70, "y": 110 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "polygon", "sides": 6, "fill": "$color.background" }
+                  },
+                  {
+                    "id": "drum-spark",
+                    "width": 70,
+                    "height": 70,
+                    "position": { "x": 95, "y": 135 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": {
+                      "shape": "star",
+                      "points": 5,
+                      "innerRadius": 0.45,
+                      "fill": "$color.accent"
+                    }
+                  },
+                  {
+                    "id": "drum-badge",
+                    "name": "Temperature badge",
+                    "width": 170,
+                    "height": 56,
+                    "position": { "x": 300, "y": 142 },
+                    "positioning": "free",
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "drum-badge-bg",
+                        "width": 170,
+                        "height": 56,
+                        "position": { "x": 0, "y": 0 },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "shape",
+                        "props": {
+                          "shape": "rect",
+                          "radius": "$radius.full",
+                          "fill": "$color.accent"
+                        }
+                      },
+                      {
+                        "id": "drum-badge-label",
+                        "position": { "x": 0, "y": 0 },
+                        "anchor": { "x": "center", "y": "center" },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "220 C",
+                          "style": "$text.body",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "burner",
+                "name": "Burner",
+                "width": 440,
+                "height": 140,
+                "position": { "x": 200, "y": 520 },
+                "positioning": "free",
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "flame-1",
+                    "width": 80,
+                    "height": 80,
+                    "position": { "x": 60, "y": 10 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "triangle", "fill": "#f97316" }
+                  },
+                  {
+                    "id": "flame-2",
+                    "width": 80,
+                    "height": 90,
+                    "position": { "x": 180, "y": 0 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "triangle", "fill": "#fb923c" }
+                  },
+                  {
+                    "id": "flame-3",
+                    "width": 80,
+                    "height": 80,
+                    "position": { "x": 300, "y": 10 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "triangle", "fill": "#f97316" }
+                  },
+                  {
+                    "id": "burner-base",
+                    "width": 440,
+                    "height": 50,
+                    "position": { "x": 0, "y": 90 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "radius": 12, "fill": "$color.border" }
+                  }
+                ]
+              },
+              {
+                "id": "exhaust",
+                "name": "Exhaust",
+                "width": 100,
+                "height": 160,
+                "position": { "x": 615, "y": 5 },
+                "positioning": "free",
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "exhaust-arrow",
+                    "rotation": -90,
+                    "width": 100,
+                    "height": 50,
+                    "position": { "x": 0, "y": 0 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "arrow", "fill": "$color.muted" }
+                  },
+                  {
+                    "id": "exhaust-pipe",
+                    "width": 50,
+                    "height": 105,
+                    "position": { "x": 25, "y": 55 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "fill": "$color.border" }
+                  }
+                ]
+              },
+              {
+                "id": "tray",
+                "name": "Cooling tray",
+                "width": 200,
+                "height": 120,
+                "position": { "x": 680, "y": 540 },
+                "positioning": "free",
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "tray-dish",
+                    "width": 200,
+                    "height": 60,
+                    "position": { "x": 0, "y": 0 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "ellipse", "fill": "$color.success" }
+                  },
+                  {
+                    "id": "tray-stand",
+                    "width": 30,
+                    "height": 60,
+                    "position": { "x": 85, "y": 60 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "fill": "$color.border" }
+                  },
+                  {
+                    "id": "tray-flow",
+                    "width": 50,
+                    "height": 30,
+                    "position": { "x": 10, "y": 80 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "chevron", "depth": 0.3, "fill": "$color.success" }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "lbl-hopper",
+            "width": 380,
+            "position": { "x": 96, "y": 230 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Hopper: beans in", "style": "$text.body", "align": "right" }
+          },
+          {
+            "id": "line-hopper",
+            "width": 370,
+            "height": 24,
+            "position": { "x": 480, "y": 238 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "line",
+            "props": {
+              "from": { "x": 1, "y": 0.5 },
+              "to": { "x": 0, "y": 0.5 },
+              "start": "circle",
+              "color": "$color.muted",
+              "width": 3
+            }
+          },
+          {
+            "id": "lbl-drum",
+            "width": 380,
+            "position": { "x": 96, "y": 540 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Rotating drum", "style": "$text.body", "align": "right" }
+          },
+          {
+            "id": "line-drum",
+            "width": 170,
+            "height": 24,
+            "position": { "x": 480, "y": 548 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "line",
+            "props": {
+              "from": { "x": 1, "y": 0.5 },
+              "to": { "x": 0, "y": 0.5 },
+              "start": "circle",
+              "color": "$color.muted",
+              "width": 3
+            }
+          },
+          {
+            "id": "lbl-burner",
+            "width": 380,
+            "position": { "x": 96, "y": 830 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Gas burner", "style": "$text.body", "align": "right" }
+          },
+          {
+            "id": "line-burner",
+            "width": 245,
+            "height": 24,
+            "position": { "x": 480, "y": 838 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "line",
+            "props": {
+              "from": { "x": 1, "y": 0.5 },
+              "to": { "x": 0, "y": 0.5 },
+              "start": "circle",
+              "color": "$color.muted",
+              "width": 3
+            }
+          },
+          {
+            "id": "lbl-exhaust",
+            "width": 360,
+            "position": { "x": 1464, "y": 310 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Exhaust duct", "style": "$text.body" }
+          },
+          {
+            "id": "line-exhaust",
+            "width": 245,
+            "height": 24,
+            "position": { "x": 1215, "y": 318 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "line",
+            "props": { "start": "circle", "color": "$color.muted", "width": 3 }
+          },
+          {
+            "id": "lbl-air",
+            "width": 360,
+            "position": { "x": 1464, "y": 230 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Hot air out", "style": "$text.body" }
+          },
+          {
+            "id": "line-air",
+            "width": 220,
+            "height": 24,
+            "position": { "x": 1240, "y": 238 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "line",
+            "props": { "start": "circle", "color": "$color.muted", "width": 3 }
+          },
+          {
+            "id": "lbl-tray",
+            "width": 360,
+            "position": { "x": 1464, "y": 780 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Cooling tray", "style": "$text.body" }
+          },
+          {
+            "id": "line-tray",
+            "width": 70,
+            "height": 24,
+            "position": { "x": 1390, "y": 788 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "line",
+            "props": { "start": "circle", "color": "$color.muted", "width": 3 }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "name": "Process",
+      "root": {
+        "id": "nd_lt4xz92ffa",
+        "kind": "frame",
+        "layout": { "mode": "absolute" },
+        "children": [
+          {
+            "id": "s3-title",
+            "width": 1728,
+            "position": { "x": 96, "y": 48 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "The roast, stage by stage", "style": "$text.h2" }
+          },
+          {
+            "id": "curve",
+            "width": 1728,
+            "height": 520,
+            "position": { "x": 96, "y": 280 },
+            "positioning": "free",
+            "kind": "element",
+            "type": "vector",
+            "props": {
+              "d": "M0 190 C150 200 250 60 400 90 S650 160 750 70 S950 20 1000 8",
+              "viewBox": { "x": 0, "y": 0, "width": 1000, "height": 200 },
+              "fit": "stretch",
+              "fill": "transparent",
+              "stroke": { "color": "$color.accent/45", "width": 3 }
+            }
+          },
+          {
+            "id": "steps",
+            "width": 1728,
+            "height": 160,
+            "position": { "x": 96, "y": 440 },
+            "positioning": "free",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "row", "gap": 12, "align": "center" },
+            "children": [
+              {
+                "id": "st1",
+                "width": 240,
+                "height": 150,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "st1-bg",
+                    "width": 240,
+                    "height": 150,
+                    "position": { "x": 0, "y": 0 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "radius": 24, "fill": "#4d7c3a" }
+                  },
+                  {
+                    "id": "st1-t",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Green bean",
+                      "style": "$text.body",
+                      "align": "center",
+                      "color": "#ffffff"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "ar1",
+                "width": "fill",
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "st2",
+                "width": 240,
+                "height": 150,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "st2-bg",
+                    "width": 240,
+                    "height": 150,
+                    "position": { "x": 0, "y": 0 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "radius": 24, "fill": "#8a6420" }
+                  },
+                  {
+                    "id": "st2-t",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Drying",
+                      "style": "$text.body",
+                      "align": "center",
+                      "color": "#ffffff"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "ar2",
+                "width": "fill",
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "st3",
+                "width": 240,
+                "height": 150,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "st3-bg",
+                    "width": 240,
+                    "height": 150,
+                    "position": { "x": 0, "y": 0 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "radius": 24, "fill": "#b4571b" }
+                  },
+                  {
+                    "id": "st3-t",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "First crack",
+                      "style": "$text.body",
+                      "align": "center",
+                      "color": "#ffffff"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "ar3",
+                "width": "fill",
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "st4",
+                "width": 240,
+                "height": 150,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "st4-bg",
+                    "width": 240,
+                    "height": 150,
+                    "position": { "x": 0, "y": 0 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "radius": 24, "fill": "#7a4a22" }
+                  },
+                  {
+                    "id": "st4-t",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Development",
+                      "style": "$text.body",
+                      "align": "center",
+                      "color": "#ffffff"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "ar4",
+                "width": "fill",
+                "height": 24,
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "st5",
+                "width": 240,
+                "height": 150,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "st5-bg",
+                    "width": 240,
+                    "height": 150,
+                    "position": { "x": 0, "y": 0 },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "radius": 24, "fill": "#2f6f8f" }
+                  },
+                  {
+                    "id": "st5-t",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Cooling",
+                      "style": "$text.body",
+                      "align": "center",
+                      "color": "#ffffff"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "name": "Icons",
+      "root": {
+        "id": "nd_1y1ostnmfn",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": 96,
+          "padding": 96,
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "s4-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Four things a roaster watches", "style": "$text.h2" }
+          },
+          {
+            "id": "icons",
+            "kind": "frame",
+            "layout": { "mode": "grid", "columns": 4, "gap": 48, "justify": "center" },
+            "children": [
+              {
+                "id": "c1",
+                "width": "fill",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": 24,
+                  "padding": 32,
+                  "align": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "ic-cup",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "ic-cup-1",
+                        "name": "Path 1",
+                        "width": 112.5,
+                        "height": 100,
+                        "position": { "x": 31.25, "y": 68.75 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M10 22L46 22L46 40A14 14 0 0 1 32 54L24 54A14 14 0 0 1 10 40Z",
+                          "viewBox": { "x": 10, "y": 22, "width": 36, "height": 32 },
+                          "fill": "#c0844a",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ic-cup-2",
+                        "name": "Path 2",
+                        "width": 50,
+                        "height": 50,
+                        "position": { "x": 137.5, "y": 75 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M46 26L52 26A6 6 0 0 1 52 38L46 38",
+                          "viewBox": { "x": 44, "y": 24, "width": 16, "height": 16 },
+                          "fill": "transparent",
+                          "stroke": { "color": "#c0844a", "width": 4 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ic-cup-3",
+                        "name": "Path 3",
+                        "width": 137.5,
+                        "height": 12.5,
+                        "position": { "x": 25, "y": 181.25 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M10 58L50 58A2 2 0 0 1 52 60L52 60A2 2 0 0 1 50 62L10 62A2 2 0 0 1 8 60L8 60A2 2 0 0 1 10 58Z",
+                          "viewBox": { "x": 8, "y": 58, "width": 44, "height": 4 },
+                          "fill": "#c0844a",
+                          "fit": "stretch"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "c1-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "The cup", "style": "$text.body", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "c2",
+                "width": "fill",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": 24,
+                  "padding": 32,
+                  "align": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "ic-temp",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M20 48A12 12 0 0 1 44 48A12 12 0 0 1 20 48ZM32 6L32 6A5 5 0 0 1 37 11L37 41A5 5 0 0 1 32 46L32 46A5 5 0 0 1 27 41L27 11A5 5 0 0 1 32 6Z",
+                      "viewBox": { "x": 0, "y": 0, "width": 64, "height": 64 },
+                      "fill": "$color.text"
+                    }
+                  },
+                  {
+                    "id": "c2-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Temperature", "style": "$text.body", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "c3",
+                "width": "fill",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": 24,
+                  "padding": 32,
+                  "align": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "ic-bean",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "ic-bean-1",
+                        "name": "Path 1",
+                        "width": 137.5,
+                        "height": 175,
+                        "position": { "x": 31.25, "y": 12.5 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M10 32A22 28 0 0 1 54 32A22 28 0 0 1 10 32Z",
+                          "viewBox": { "x": 10, "y": 4, "width": 44, "height": 56 },
+                          "fill": "#e18528",
+                          "fit": "stretch"
+                        }
+                      },
+                      {
+                        "id": "ic-bean-2",
+                        "name": "Path 2",
+                        "width": 34.15,
+                        "height": 175,
+                        "position": { "x": 82.92, "y": 12.5 },
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M32 6C20 24 44 40 32 58",
+                          "viewBox": { "x": 26.5344, "y": 4, "width": 10.928, "height": 56 },
+                          "fill": "transparent",
+                          "stroke": { "color": "#341a09", "width": 4 },
+                          "cap": "butt",
+                          "join": "miter",
+                          "fit": "stretch"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "c3-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Bean color", "style": "$text.body", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "c4",
+                "width": "fill",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "direction": "column",
+                  "gap": 24,
+                  "padding": 32,
+                  "align": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "ic-timer",
+                    "name": "SVG",
+                    "width": 200,
+                    "height": 200,
+                    "kind": "element",
+                    "type": "vector",
+                    "props": {
+                      "d": "M12 36A20 20 0 0 1 52 36A20 20 0 0 1 12 36ZM32 36L32 22M24 6L40 6",
+                      "viewBox": { "x": 0, "y": 0, "width": 64, "height": 64 },
+                      "fill": "transparent",
+                      "stroke": { "color": "$color.secondary", "width": 4 },
+                      "cap": "round",
+                      "join": "miter"
+                    }
+                  },
+                  {
+                    "id": "c4-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Time", "style": "$text.body", "align": "center" }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "name": "Roast levels",
+      "root": {
+        "id": "nd_pdpp883xw3",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": 64,
+          "padding": 96,
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s5-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "One bean, three roasts", "style": "$text.h2" }
+          },
+          {
+            "id": "beans",
+            "height": 520,
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": 96,
+              "align": "end",
+              "justify": "center"
+            },
+            "children": [
+              {
+                "id": "col-l",
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "column", "gap": 24, "align": "center" },
+                "children": [
+                  {
+                    "id": "b-light",
+                    "width": 160,
+                    "height": 160,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "b-light-body",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M50 6 C75 6 92 28 92 52 C92 78 72 94 50 94 C28 94 8 78 8 52 C8 28 25 6 50 6 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "#c9954f"
+                        }
+                      },
+                      {
+                        "id": "b-light-crease",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M50 10 C32 34 68 62 50 90",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "transparent",
+                          "stroke": { "color": "$color.background", "width": 4 }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "b-light-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Light", "style": "$text.body", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "col-m",
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "column", "gap": 24, "align": "center" },
+                "children": [
+                  {
+                    "id": "b-med",
+                    "width": 280,
+                    "height": 280,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "b-med-body",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M50 6 C75 6 92 28 92 52 C92 78 72 94 50 94 C28 94 8 78 8 52 C8 28 25 6 50 6 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "#8a5a2b"
+                        }
+                      },
+                      {
+                        "id": "b-med-crease",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M50 10 C32 34 68 62 50 90",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "transparent",
+                          "stroke": { "color": "$color.background", "width": 4 }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "b-med-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Medium", "style": "$text.body", "align": "center" }
+                  }
+                ]
+              },
+              {
+                "id": "col-d",
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "column", "gap": 24, "align": "center" },
+                "children": [
+                  {
+                    "id": "b-dark",
+                    "width": 400,
+                    "height": 400,
+                    "kind": "frame",
+                    "layout": { "mode": "absolute" },
+                    "children": [
+                      {
+                        "id": "b-dark-body",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M50 6 C75 6 92 28 92 52 C92 78 72 94 50 94 C28 94 8 78 8 52 C8 28 25 6 50 6 Z",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "#4a2a12"
+                        }
+                      },
+                      {
+                        "id": "b-dark-crease",
+                        "width": "fill",
+                        "height": "fill",
+                        "position": { "x": 0, "y": 0 },
+                        "positioning": "free",
+                        "kind": "element",
+                        "type": "vector",
+                        "props": {
+                          "d": "M50 10 C32 34 68 62 50 90",
+                          "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                          "fill": "transparent",
+                          "stroke": { "color": "$color.background", "width": 4 }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "b-dark-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Dark", "style": "$text.body", "align": "center" }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "name": "Closing",
+      "hideFooter": true,
+      "root": {
+        "id": "nd_pprjm7dmx1",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": 32,
+          "padding": 96,
+          "align": "center",
+          "justify": "center"
+        },
+        "children": [
+          {
+            "id": "end-bean",
+            "width": 140,
+            "height": 140,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "end-bean-body",
+                "width": "fill",
+                "height": "fill",
+                "position": { "x": 0, "y": 0 },
+                "positioning": "free",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M50 6 C75 6 92 28 92 52 C92 78 72 94 50 94 C28 94 8 78 8 52 C8 28 25 6 50 6 Z",
+                  "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                  "fill": "#c0844a"
+                }
+              },
+              {
+                "id": "end-bean-crease",
+                "width": "fill",
+                "height": "fill",
+                "position": { "x": 0, "y": 0 },
+                "positioning": "free",
+                "kind": "element",
+                "type": "vector",
+                "props": {
+                  "d": "M50 10 C32 34 68 62 50 90",
+                  "viewBox": { "x": 0, "y": 0, "width": 100, "height": 100 },
+                  "fill": "transparent",
+                  "stroke": { "color": "$color.background", "width": 4 }
+                }
+              }
+            ]
+          },
+          {
+            "id": "s6-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Roast, rest, brew, enjoy",
+              "style": "$text.h1",
+              "align": "center"
+            }
+          },
+          {
+            "id": "s6-sub",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Questions?",
+              "style": "$text.h3",
+              "color": "$color.muted",
+              "align": "center"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {},
+  "motionLevel": "intense",
+  "theme": {
+    "name": "Veloce Dark",
+    "colors": {
+      "background": "#0b0d12",
+      "surface": "#161a22",
+      "text": "#f3f4f6",
+      "muted": "#9aa3b2",
+      "border": "#2a303c",
+      "primary": "#818cf8",
+      "on-primary": "#0b0d12",
+      "secondary": "#38bdf8",
+      "accent": "#fbbf24",
+      "success": "#4ade80",
+      "danger": "#f87171"
+    },
+    "fonts": {
+      "heading": "Inter, system-ui, sans-serif",
+      "body": "Inter, system-ui, sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 800,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 700,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": { "font": "heading", "size": 56, "weight": 700, "lineHeight": 1.15 },
+      "h3": { "font": "heading", "size": 40, "weight": 600, "lineHeight": 1.2 },
+      "lead": { "font": "body", "size": 48, "weight": 400, "lineHeight": 1.4 },
+      "body": { "font": "body", "size": 32, "weight": 400, "lineHeight": 1.4 },
+      "small": { "font": "body", "size": 24, "weight": 400, "lineHeight": 1.4 },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 500,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.02
+      },
+      "code": { "font": "mono", "size": 26, "weight": 400, "lineHeight": 1.5 }
+    },
+    "space": { "xs": 8, "sm": 16, "md": 32, "lg": 64, "xl": 96, "xxl": 160 },
+    "radius": { "sm": 8, "md": 16, "lg": 32, "full": 9999 },
+    "shadow": {
+      "sm": { "x": 0, "y": 2, "blur": 6, "color": "#00000066" },
+      "md": { "x": 0, "y": 8, "blur": 24, "color": "#00000080" },
+      "lg": { "x": 0, "y": 24, "blur": 64, "color": "#00000099" }
+    },
+    "motion": {
+      "fast": 200,
+      "normal": 400,
+      "slow": 700,
+      "stagger": 80,
+      "enter": { "cubicBezier": [0.16, 1, 0.3, 1] },
+      "exit": { "cubicBezier": [0.7, 0, 0.84, 0] },
+      "move": { "cubicBezier": [0.65, 0, 0.35, 1] },
+      "transition": { "type": "fade", "duration": "$motion.normal" }
+    }
+  }
+}

@@ -246,19 +246,36 @@ export function boundsTable(m: SlideMeasurement): string {
     .join("\n");
 }
 
-export function formatLint(issues: LintIssue[], visual: string | true): string {
+export function formatLint(
+  issues: LintIssue[],
+  visual: string | true,
+  /** Issues the agent was already shown, per slide: counted in one line, not listed. */
+  unchanged?: ReadonlyMap<string, { total: number; errors: number }>,
+): string {
   const errors = issues.filter((i) => i.severity === "error").length;
   const warnings = issues.filter((i) => i.severity === "warning").length;
+  const hidden = [...(unchanged ?? [])].filter(([, n]) => n.total > 0);
+  const hiddenTotal = hidden.reduce((sum, [, n]) => sum + n.total, 0);
+  const hiddenErrors = hidden.reduce((sum, [, n]) => sum + n.errors, 0);
+  const split =
+    hiddenErrors > 0
+      ? ` (${hiddenErrors} error${hiddenErrors === 1 ? "" : "s"}, ${hiddenTotal - hiddenErrors} warning${hiddenTotal - hiddenErrors === 1 ? "" : "s"}), unchanged`
+      : " (unchanged)";
+  const which = hiddenTotal > 0 ? "new issues" : "issues";
   const head =
     issues.length === 0
-      ? "Lint: no issues."
-      : `Lint: ${errors} error${errors === 1 ? "" : "s"}, ${warnings} warning${warnings === 1 ? "" : "s"}, ${issues.length - errors - warnings} info.`;
+      ? `Lint: no ${hiddenTotal > 0 ? "new " : ""}issues.`
+      : `Lint: ${errors} error${errors === 1 ? "" : "s"}, ${warnings} warning${warnings === 1 ? "" : "s"}, ${issues.length - errors - warnings} info${hiddenTotal > 0 ? ` (${which})` : ""}.`;
+  const rest =
+    hiddenTotal > 0
+      ? `+ ${hiddenTotal} issue${hiddenTotal === 1 ? "" : "s"} already reported on ${hidden.map(([id, n]) => (hidden.length > 1 ? `${id} (${n.total})` : id)).join(", ")}${split}: run lint to see them all`
+      : "";
   const note = visual === true ? "" : ` (Visual checks skipped: ${visual})`;
   const body = issues.map(
     (i) =>
       `- [${i.severity}] ${i.rule} · slide ${i.slideId}${i.nodeIds.length ? ` · ${i.nodeIds.join(", ")}` : ""}: ${i.message} Fix: ${i.fix}`,
   );
-  return [head + note, ...body].join("\n");
+  return [head + note, ...body, ...(rest ? [rest] : [])].join("\n");
 }
 
 /** "push up, 500ms" / "morph, $motion.fast, ease-out": what a slide's transition sets. */
