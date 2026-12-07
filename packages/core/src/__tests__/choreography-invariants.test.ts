@@ -355,6 +355,7 @@ describe("choreography invariants over real decks (D128)", () => {
       "lighthouse",
       "rocket-orbit",
       "solar-panels",
+      "vaccines",
       "water-treatment",
       "water",
     ]);
@@ -1561,7 +1562,10 @@ describe("the water retest and the second review (D128, second amendment)", () =
     expect(isFigure("70 cherries", true)).toBe(true);
     expect(countUpMisfit("1. Screen")).toMatch(/step's number/);
     expect(countUpMisfit("2026")).toMatch(/year/);
-    expect(countUpMisfit("1 in 3 bites")).toBeUndefined();
+    // Two numbers both count up from 0 at once (D8, retest 4): mid-count it reads "0 in 1".
+    expect(countUpMisfit("1 in 3 bites")).toMatch(
+      /every number in it counts up at once \(1 and 3\)/,
+    );
     const slide = createSlide({
       id: "s",
       children: [txt("h", "10 tips", "h1"), txt("b", "Words")],
@@ -1982,10 +1986,19 @@ describe("the heat pump retest (D129): labels beside parts, figures in cards, wh
     expect(countUpMisfit("5 tips for choosing a heat pump", "h1")).toMatch(
       /a heading led by a number/,
     );
-    // Not a heading, or a ratio with a second number: it may count when asked.
-    expect(countUpMisfit("5 tips for choosing a heat pump", "body")).toBeUndefined();
-    expect(countUpMisfit("1 in 3 bites", "h1")).toBeUndefined();
+    // Not a heading: still not a figure, with a plain reason. In display, a figure.
+    expect(countUpMisfit("5 tips for choosing a heat pump", "body")).toMatch(
+      /a number among words, not a figure/,
+    );
     expect(countUpMisfit("70 cherries", "display")).toBeUndefined();
+    // The retest's mixed texts (vaccines deck): each gets the reason that fits it best.
+    expect(countUpMisfit("3 of 4 doses", "display")).toMatch(/counts up at once \(3 and 4\)/);
+    expect(countUpMisfit("Phase 3", "display")).toMatch(/a label \("Phase 3"\)/);
+    expect(countUpMisfit("Step 2", "h3")).toMatch(/a label/);
+    expect(countUpMisfit("mRNA-1273 in 2020", "h1")).toMatch(/a code or a name \("mRNA-1273"\)/);
+    expect(countUpMisfit("COVID-19")).toMatch(/a code or a name/);
+    // Text with no digit is the effect's own warning (it just fades in), not this one.
+    expect(countUpMisfit("Words only", "h1")).toBeUndefined();
   });
 });
 
@@ -2257,3 +2270,67 @@ describe("the D129 review: what grows, where boxes sit, what's a figure, labels 
 });
 
 const STAGE_OF = (_slide: Slide) => createDeck({ title: "t" }).stage;
+
+describe("retest 4 (the vaccines deck): labels between parts, rows, one-ended arrows", () => {
+  const vaccines = decks.find(([n]) => n === "vaccines")?.[1] as Deck;
+  const slideOf = (id: string) =>
+    ({ ...vaccines.slides.find((s) => s.id === id), motionLevel: undefined }) as Slide;
+  /** The slide with "vs" moved to `x` (the agent tried 812 and 840). */
+  const withVs = (x: number) => {
+    const slide = slideOf("s6");
+    const move = (node: Node): Node =>
+      node.id === "s6-vs"
+        ? { ...node, position: { x, y: node.position?.y ?? 0 } }
+        : node.kind === "frame"
+          ? { ...node, children: node.children.map(move) }
+          : node;
+    return { ...slide, root: move(slide.root) as FrameNode };
+  };
+
+  it('1: "vs" between "Natural infection" and "Vaccine" waits for both, at every level and pacing', () => {
+    for (const x of [812, 840]) {
+      const slide = withVs(x);
+      for (const motionLevel of MOTION_LEVELS) {
+        for (const pacing of CHOREOGRAPHY_PACINGS) {
+          const deck = { ...vaccines, motionLevel };
+          const { shows } = playback(deck, slide, choreograph(deck, slide, { pacing }).animations);
+          const where = `x ${x} ${motionLevel} ${pacing}`;
+          for (const part of ["s6-v1", "s6-v2"]) {
+            if (isStill(shows(part))) continue;
+            expect(later(shows(part), shows("s6-vs")), `${where}: "vs" before ${part}`).toBe(false);
+          }
+        }
+      }
+    }
+  });
+
+  it("7: a two-row diagram reads row by row: the second row after the whole first", () => {
+    const units = choreographyUnits(slideOf("s6"), vaccines.stage, vaccines.theme).map(
+      (u) => u.node.id,
+    );
+    const firstRow = ["s6-b1", "s6-b2", "s6-b3", "s6-b4", "s6-b5"];
+    const secondRow = ["s6-v1", "s6-vs", "s6-v2"];
+    const lastOfFirst = Math.max(...firstRow.map((id) => units.indexOf(id)));
+    for (const id of secondRow) expect(units.indexOf(id), id).toBeGreaterThan(lastOfFirst);
+    // Notes under their boxes stay with their row, right after their box.
+    expect(units.indexOf("s6-n2")).toBe(units.indexOf("s6-b2") + 1);
+    expect(units.indexOf("s6-vn1")).toBe(units.indexOf("s6-v1") + 1);
+  });
+
+  it("2, 3: choreography never loops an arrow that touches a part at one end, or that part", () => {
+    const slide = slideOf("s10");
+    for (const motionLevel of MOTION_LEVELS) {
+      for (const pacing of CHOREOGRAPHY_PACINGS) {
+        const { animations } = choreograph({ ...vaccines, motionLevel }, slide, { pacing });
+        const looped = animations
+          .filter((a) => a.repeat === "forever")
+          .map((a) => a.target)
+          .filter((t) => t === "s10-arr" || t === "s10-dot");
+        expect(looped, `${motionLevel} ${pacing}`).toEqual([]);
+      }
+    }
+    expect(slideGeometry(slide, vaccines.stage, vaccines.theme).connectors.get("s10-arr")).toEqual([
+      "s10-dot",
+    ]);
+  });
+});

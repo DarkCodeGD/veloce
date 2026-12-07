@@ -70,7 +70,12 @@
  *     A drawing is ONE unit: one entrance moment, never split across clicks; under `build`
  *     it is one point. It takes the strongest role inside it (a group counts as a visual).
  * D3. **Inside a drawing** parts enter one after another, `$motion.stagger` apart, in flow
- *     order (left to right by 40 px columns, then top to bottom). A nested group enters
+ *     order: row by row, then left to right by 40 px columns, then top to bottom. Rows are
+ *     the bands the drawn parts (not texts, lines or callout groups) make when each is at
+ *     least 40 px below the one above with no part across the gap; a text or line goes with
+ *     the row its middle is in, else the nearest (a note under a box stays in the box's
+ *     row). With one band, it's columns only. A canvas's units read the same way (D4).
+ *     A nested group enters
  *     whole. **The ground goes first:** a graphic or image painted behind two or more drawn
  *     parts whose middles it holds, bigger than each (a tank behind its layers of water
  *     and sand), whatever its column. **A label follows the part it names**, the first of:
@@ -78,9 +83,11 @@
  *     middle, the ground aside; (2) the part a line joins it to, when the line's end is
  *     nearer the label than any part there (a callout); (3) the nearest part beside it, by
  *     the gap between their edges, within 80 px, the ground aside (a note under its box);
- *     (4) the ground it sits on. Else it keeps its flow place. A label about as near two
- *     parts (within 8 px of each other: "vs" between two boxes) follows the later of
- *     them. A line waits for the labels
+ *     (4) the ground it sits on. Else it keeps its flow place. **A short label between two
+ *     parts** ("vs" between two boxes: its middle between them along the axis that
+ *     separates them, within their span the other way, its box within 80 px of each)
+ *     follows the later of them, in a drawing and among a canvas's units. A line waits for
+ *     the labels
  *     on and beside the parts it joins (not other lines' callouts). A line whose end
  *     touches a part (within 80 px) enters right after the later of the parts it touches;
  *     a line touching nothing, or spanning 60 % of the frame (an axis), goes first when
@@ -102,8 +109,10 @@
  *     estimated size (D0: a paragraph card's height counts). At each end both the nearest
  *     label and the nearest other layer count (an arrow with "yes" by its head waits for
  *     the box it points at too).
- * D5. **Loops:** a connector, anything a connector touches (and every layer inside it: a
- *     shape in the group an arrow points at), and a picture never loop. Below
+ * D5. **Loops:** a line touching a layer at either end (a connector, or an arrow whose tip
+ *     is on a dot and whose tail touches nothing), anything such a line touches (and every
+ *     layer inside it: a shape in the group an arrow points at), and a picture never loop:
+ *     drifting, the tip leaves what it points at. Below
  *     `intense` only the hero loops: the biggest visual that is one thing (a layer or a
  *     drawing), not a diagram (a drawing with lines in it) and not on a canvas with lines.
  *     A drawing loops only as a whole, never a part of it.
@@ -155,9 +164,13 @@
  *     "$10 to $20": both ends would count from 0 at once, so no figure lands), an ordinal
  *     ("1st"), a name of a number and capitals that aren't a magnitude or unit ("5G",
  *     "3D"; "4K", "10GB" count), a digit run ("1,2,3", "1.000.000"), or a heading (h1–h3)
- *     led by a number with no other number in it ("5 tips for choosing a heat pump"; a
- *     ratio, "1 in 3 bites", may count when asked). A list counts up only when every item is a figure.
- *     Lint warns on count-up over any of these (effect-misfit), with the reason.
+ *     led by a number with no other number in it ("5 tips for choosing a heat pump"). A
+ *     list counts up only when every item is a figure. Lint warns on count-up over any
+ *     text with a number that isn't a figure in its style (effect-misfit), with the best
+ *     reason: the cases above; a code or name with digits ("mRNA-1273", "COVID-19"); two
+ *     or more numbers, which all count at once ("3 of 4 doses", "1 in 3": mid-count it
+ *     reads "0 in 2"); a number a word before it names ("Phase 3"); else words around a
+ *     number.
  * D9. **Alike siblings play alike:** frames in one frame built the same way (copies of one
  *     component: kinds, types, text styles, sizes, inner positions; words aside) are read
  *     as one: they play the first kind (icon, drawing, badge, card, captioned, list) any
@@ -338,6 +351,12 @@ const NUMBERED_LABEL = /^\s*(?:[#№]\s?\d+[.):]?\s*|\d+[.):]\s*)\p{L}/u;
  * ("10 tips", "5 Ways"; "1 in 3 bites" is a ratio, which counts up fine).
  */
 const LED_BY_NUMBER = /^[^\p{L}\d]{0,3}\d[\d.,]*\s+\p{L}\D*$/u;
+/** A code or a name with digits in it: letters joined to digits ("mRNA-1273", "COVID-19", "A380"). */
+const CODE = /\p{L}[\p{L}\d]*[-‐–]\d[\w-]*|\p{L}+\d[\w-]*/u;
+/** Each number in a text: a well-formed number counts once ("1,200" is one). */
+const NUMBERS = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g;
+/** A number a word before it names ("Phase 3", "Step 2", "Chapter #4"). */
+const NAMED_NUMBER = /^\p{L}+\s+[#№]?\d+[.:)]?$/u;
 /** Styles a heading led by a number is set in (display is the big-number style: any word). */
 const HEADING_STYLES = new Set(["h1", "h2", "h3"]);
 
@@ -390,13 +409,20 @@ export const isFigure = (text: string, display = false): boolean => {
  */
 export function countUpMisfit(text: string, style?: string): string | undefined {
   const t = text.trim();
-  if (isFigure(t, style === "display")) return undefined;
+  if (!/\d/.test(t) || isFigure(t, style === "display")) return undefined;
   const why = notFigure(t);
   if (why) return why;
+  const code = CODE.exec(t)?.[0];
+  if (code) return `a code or a name ("${code}"): its digits aren't a quantity`;
+  const numbers = t.match(NUMBERS) ?? [];
+  if (numbers.length > 1) {
+    return `every number in it counts up at once (${numbers.join(" and ")}), so mid-count it reads as other numbers`;
+  }
+  if (NAMED_NUMBER.test(t)) return `a label ("${t}"): its number names it, not a quantity`;
   if (style !== undefined && HEADING_STYLES.has(style) && LED_BY_NUMBER.test(t)) {
     return 'a heading led by a number: it would read "0 …" while it counts';
   }
-  return undefined;
+  return "a number among words, not a figure: only one number with a symbol or a short unit counts up (in the display style, one word may follow it)";
 }
 
 const textStyle = (node: ElementNode): string | undefined => {
@@ -1056,12 +1082,10 @@ const SPANNING = 0.6;
 const CONNECTOR_REACH = 80;
 /** Layers this much farther than the nearest from a line's end still count as at it. */
 const END_SLACK = 24;
-/** Parts this much farther than the nearest from a label beside them tie with it (D3). */
-const LABEL_TIE = 8;
 
 /**
- * A free-form canvas's layers in the order a diagram reads: left to right by their middles,
- * then top to bottom, so a box, its label and the arrow after it come in together rather
+ * A free-form canvas's layers in the order a diagram reads: row by row (`rowBands`, when its
+ * drawn layers fall into rows apart), then left to right by their middles, then top to bottom, so a box, its label and the arrow after it come in together rather
  * than every box, then every arrow, then every label (layer order is paint order, not flow).
  * Other frames keep their order: a stack already reads in it. A stack whose every layer is
  * free is a canvas too: its positions are real.
@@ -1075,6 +1099,7 @@ function flowOrder(
   frame: FrameNode,
   shown: readonly Node[],
   isWide: (node: Node) => boolean = () => false,
+  extentOf?: (node: Node) => Extent,
 ): Node[] {
   if (!freeForm(frame, shown)) return [...shown];
   const middle = (n: Node) =>
@@ -1085,15 +1110,66 @@ function flowOrder(
   const isWideNode = new Set(wide);
   const rest = shown.filter((n) => !isWideNode.has(n));
   const firstRest = rest.reduce((m, n) => Math.min(m, paint(n)), Number.POSITIVE_INFINITY);
+  const byColumn = (a: Node, b: Node) =>
+    column(a) - column(b) || (a.position?.y ?? 0) - (b.position?.y ?? 0) || paint(a) - paint(b);
+  const band = extentOf ? rowBands(rest, extentOf) : undefined;
   const flow = [...rest].sort(
-    (a, b) =>
-      column(a) - column(b) || (a.position?.y ?? 0) - (b.position?.y ?? 0) || paint(a) - paint(b),
+    (a, b) => (band ? (band.get(a) ?? 0) - (band.get(b) ?? 0) : 0) || byColumn(a, b),
   );
   return [
     ...wide.filter((n) => paint(n) < firstRest),
     ...flow,
     ...wide.filter((n) => paint(n) > firstRest),
   ];
+}
+
+/** Rows this far apart (stage pixels, edge to edge) read one after the other (D3). */
+const ROW_GAP = FLOW_COLUMN;
+
+/**
+ * The rows a canvas's layers fall into (D3), when they fall into two or more: the bands its
+ * drawn layers (not its texts, lines or callout groups) make top to bottom, each at least
+ * `ROW_GAP` below the one above, no layer reaching across a gap. Texts, lines and callout
+ * groups belong to the row their middle is in, else the nearest (a note under a box goes
+ * with the box's row). Undefined when there's one band: the canvas reads by columns only.
+ * **Why rows first:** a two-row diagram read by columns interleaved its rows ("Natural
+ * infection" in the second row came between "Dendritic cell" and "T cell" in the first).
+ */
+function rowBands(
+  nodes: readonly Node[],
+  extentOf: (node: Node) => Extent,
+): Map<Node, number> | undefined {
+  const span = (n: Node) => {
+    const top = n.position?.y ?? 0;
+    return { top, bottom: top + extentOf(n).height };
+  };
+  const formers = nodes
+    .filter((n) => !isText(n) && !joins(n))
+    .map((n) => ({ n, ...span(n) }))
+    .sort((a, b) => a.top - b.top);
+  const bands: { top: number; bottom: number }[] = [];
+  for (const f of formers) {
+    const last = bands.at(-1);
+    if (last && f.top < last.bottom + ROW_GAP) last.bottom = Math.max(last.bottom, f.bottom);
+    else bands.push({ top: f.top, bottom: f.bottom });
+  }
+  if (bands.length < 2) return undefined;
+  const rowOf = new Map<Node, number>();
+  for (const n of nodes) {
+    const { top, bottom } = span(n);
+    const mid = (top + bottom) / 2;
+    let best = 0;
+    let gap = Number.POSITIVE_INFINITY;
+    bands.forEach((b, i) => {
+      const d = mid < b.top ? b.top - mid : mid > b.bottom ? mid - b.bottom : 0;
+      if (d < gap) {
+        gap = d;
+        best = i;
+      }
+    });
+    rowOf.set(n, best);
+  }
+  return rowOf;
 }
 
 /**
@@ -1347,6 +1423,53 @@ const gapBetween = (a: Rect, b: Rect) =>
     Math.max(0, b.y - (a.y + a.height), a.y - (b.y + b.height)),
   );
 
+/** A text's whole box (where its words may sit), from its ink and how it's aligned. */
+const textBox = (node: Node, extent: Extent): Rect => {
+  const dx = extent.dx ?? 0;
+  const centered = node.kind === "element" && node.props.align === "center";
+  return {
+    x: node.position?.x ?? 0,
+    y: node.position?.y ?? 0,
+    width: extent.width + (centered ? 2 * dx : dx),
+    height: extent.height,
+  };
+};
+
+/**
+ * The two parts a short label sits between (D3), if it does: its middle lies between them
+ * along the axis that separates them (one ends before it, the other starts after), within
+ * their span along the other axis, and its box is within `CONNECTOR_REACH` of each ("vs"
+ * between two boxes). The pair nearest the label wins.
+ */
+function partsAround(
+  box: Rect,
+  candidates: readonly { node: Node; rect: Rect }[],
+): [Node, Node] | undefined {
+  const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const near = candidates
+    .map((c) => ({ ...c, gap: gapBetween(box, c.rect) }))
+    .filter((c) => c.gap <= CONNECTOR_REACH);
+  let best: { pair: [Node, Node]; gap: number } | undefined;
+  for (const a of near) {
+    for (const b of near) {
+      const across =
+        a.rect.x + a.rect.width <= mid.x &&
+        mid.x <= b.rect.x &&
+        mid.y >= Math.min(a.rect.y, b.rect.y) &&
+        mid.y <= Math.max(a.rect.y + a.rect.height, b.rect.y + b.rect.height);
+      const down =
+        a.rect.y + a.rect.height <= mid.y &&
+        mid.y <= b.rect.y &&
+        mid.x >= Math.min(a.rect.x, b.rect.x) &&
+        mid.x <= Math.max(a.rect.x + a.rect.width, b.rect.x + b.rect.width);
+      if (!across && !down) continue;
+      const gap = a.gap + b.gap;
+      if (!best || gap < best.gap) best = { pair: [a.node, b.node], gap };
+    }
+  }
+  return best?.pair;
+}
+
 /**
  * The order a drawing's parts enter in (D3), and its lines (and callout groups) with the
  * parts they join. Flow order; a label right after the part it names; a line or a callout
@@ -1367,7 +1490,7 @@ function drawingOrder(
   // A line touching nothing goes with the axes; a callout group touching nothing (a label
   // and its arrow, pointing at no part) keeps its place in the flow.
   const isWide = (n: Node) => !grounds.has(n) && (wide(n) || (isLine(n) && !ends.has(n)));
-  const flow = flowOrder(frame, parts, (n) => isWide(n) || grounds.has(n));
+  const flow = flowOrder(frame, parts, (n) => isWide(n) || grounds.has(n), extentOf);
   const paint = paintIndex(frame);
   const firstSolid = parts
     .filter((n) => !isWide(n) && !grounds.has(n))
@@ -1459,24 +1582,25 @@ function drawingOrder(
     const r = rect(label);
     const near: { host: Host; gap: number }[] = [];
     const seen = new Set<Host>();
-    for (const h of beside.around(r)) {
+    // Around its whole box: a short centered label sits between parts farther than its words.
+    for (const h of beside.around(textBox(label, extentOf(label)))) {
       if (seen.has(h)) continue;
       seen.add(h);
-      const gap = gapBetween(r, h.rect);
-      if (gap <= CONNECTOR_REACH) near.push({ host: h, gap });
+      near.push({ host: h, gap: gapBetween(r, h.rect) });
     }
     // Nearest first; at the same gap, the smaller part, then the one painted later.
     near.sort((x, y) => x.gap - y.gap || x.host.area - y.host.area || y.host.paint - x.host.paint);
-    const best = near[0];
+    const best = near[0] && near[0].gap <= CONNECTOR_REACH ? near[0] : undefined;
     const host = best?.host.node ?? onGround.get(label);
     if (host) hostOf.set(label, host);
-    // A label midway between parts ("vs" between two boxes) names them both.
-    const tied = best ? near.filter((c) => c.gap - best.gap <= LABEL_TIE) : [];
-    if (tied.length > 1)
-      between.set(
-        label,
-        tied.map((c) => c.host.node),
+    // A short label between two parts ("vs" between two boxes) names them both.
+    if (isLabel(label as ElementNode, true)) {
+      const pair = partsAround(
+        textBox(label, extentOf(label)),
+        near.map((c) => ({ node: c.host.node, rect: c.host.rect })),
       );
+      if (pair) between.set(label, pair);
+    }
   }
 
   const solid = flow.filter((n) => !isWide(n) && !grounds.has(n) && !(joins(n) && ends.has(n)));
@@ -1674,8 +1798,30 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
         ? [...shown]
         : [
             ...shown.filter((c) => grounds.has(c)),
-            ...flowOrder(frame, shown, spanning(frame)).filter((c) => !grounds.has(c)),
+            ...flowOrder(
+              frame,
+              shown,
+              (c) => spanning(frame)(c) || grounds.has(c),
+              extentOf,
+            ).filter((c) => !grounds.has(c)),
           ];
+    // A short label between two layers ("vs" between two cards) comes after both (D3).
+    if (frame !== slide.root) {
+      const layers = shown
+        .filter((c) => isDrawn(c) && !joins(c) && !grounds.has(c) && isFreeLayer(c, frame.layout))
+        .map((c) => ({ node: c, rect: inkRect(c, extentOf(c)) }));
+      for (const label of shown) {
+        if (!isText(label) || !isFreeLayer(label, frame.layout) || !isLabel(label, true)) continue;
+        const pair = partsAround(textBox(label, extentOf(label)), layers);
+        if (!pair) continue;
+        const last = Math.max(...pair.map((n) => order.indexOf(n)));
+        const at = order.indexOf(label);
+        if (at < last) {
+          order.splice(at, 1);
+          order.splice(last, 0, label);
+        }
+      }
+    }
     const ends = lineEnds(frame, shown, extentOf);
     const inPicture = new Set(shown.filter((c) => !backdrop(c, frame) && parts.isPart(c, false)));
     // A line touching anything outside the picture connects units, not parts.
@@ -2050,7 +2196,10 @@ export interface SlideGeometry {
   reach(id: string): { width: number; height: number } | undefined;
   /** Where the layer grown by `growth` from its box's middle passes the stage, if it does. */
   grownPast(id: string, growth: number): GrownPast | undefined;
-  /** Connector ID (a line or callout group) → the IDs of the layers at its ends. */
+  /**
+   * Line or callout group ID → the IDs of the layers at its ends: every line touching a
+   * layer at either end (a connector between two, or an arrow pointing at one).
+   */
   connectors: Map<string, string[]>;
 }
 
@@ -2073,7 +2222,9 @@ export function slideGeometry(
     for (const [line, [a, b]] of lineEnds(node, shown, extentOf)) {
       const at = endLayers([a ?? {}]);
       const to = endLayers([b ?? {}]);
-      if (at.length > 0 && to.length > 0) {
+      // A line touching a layer at either end (an arrow whose tip is on a dot, its tail on
+      // nothing) is tied to it too: either drifting, the tip leaves it (D5).
+      if (at.length > 0 || to.length > 0) {
         connectors.set(
           line.id,
           [...at, ...to].map((n) => n.id),

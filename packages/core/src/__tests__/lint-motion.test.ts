@@ -70,6 +70,8 @@ const effects: EffectResolver = (effect): ReturnType<EffectResolver> => {
         easing: { spring: { bounce: 0.4 } },
         tracks: { scale: [{ at: 0, value: 0.5 }], opacity: [{ at: 0, value: 0 }] },
       };
+    case "pulse":
+      return { duration: 400, tracks: { scale: [{ at: 0.5, value: 1.06 }] } };
     case "zoom-out":
       return { duration: 400, tracks: { scale: [{ at: 1, value: 2 }] } };
     default:
@@ -322,13 +324,13 @@ describe("motion lint shares choreography's reading (D128, second amendment)", (
     expect(onLine.map((i) => i.nodeIds)).toEqual([["arrow"]]);
     expect(onLine[0]?.message).toMatch(/connector between "a" and "b"/);
     const onPart = issuesOf(diagram([loop("b")]));
-    expect(onPart[0]?.message).toMatch(/connector "arrow" points at it/);
+    expect(onPart[0]?.message).toMatch(/line "arrow" points at it/);
     expect(onPart[0]?.fix).toMatch(/loop a frame holding both/);
     // The frame holding the line and its parts carries them together: fine.
     expect(issuesOf(diagram([loop("chart")]))).toEqual([]);
   });
 
-  it("flags count-up on a step's number or a year, not on a figure or a ratio", () => {
+  it("flags count-up on a step's number, a year or two numbers, not on a figure", () => {
     const s = createSlide({
       id: "c",
       children: [
@@ -344,7 +346,8 @@ describe("motion lint shares choreography's reading (D128, second amendment)", (
         ["step", "year", "kpi", "ratio"].map((id) => anim(`c-${id}`, id, "count-up")),
       ),
     );
-    expect(issues.map((i) => i.nodeIds[0])).toEqual(["step", "year"]);
+    expect(issues.map((i) => i.nodeIds[0])).toEqual(["step", "year", "ratio"]);
+    expect(issues[2]?.message).toMatch(/every number in it counts up at once \(1 and 3\)/);
     expect(issues[0]?.message).toMatch(/a step's number/);
     expect(issues[0]?.fix).toMatch(/fade-in or slide-in/);
   });
@@ -402,12 +405,43 @@ describe("the heat pump retest: lint reads where a layer grows, what's a figure,
     const found = misfits("s3", [anim("b", "s3-valve", "bounce", { repeat: "forever" })]);
     expect(found).toHaveLength(1);
     expect(found[0]?.message).toMatch(
-      /"s3-valve" loops, but it's part of "s3-g-valve", which connector "s3-a-\w+-valve\w*" points at/,
+      /"s3-valve" loops, but it's part of "s3-g-valve", which line "s3-a-\w+-valve\w*" points at/,
     );
     // A loop on the whole diagram carries the arrows along: fine.
     expect(misfits("s3", [anim("b", "s3-diagram", "bounce", { repeat: "forever" })])).toEqual([]);
     // A callout group ("Heat in" over its arrow) is a connector too: it never loops.
     const callout = misfits("s3", [anim("b", "s3-g-heat-in", "bounce", { repeat: "forever" })]);
     expect(callout[0]?.message).toMatch(/"s3-g-heat-in" loops, but it's a connector/);
+  });
+});
+
+describe("retest 4: loops on a one-ended arrow and what it touches (D5, D129)", () => {
+  const vaccines = (() => {
+    const file = new URL("./fixtures/choreography/vaccines.json", import.meta.url);
+    const valid = validateDeck(JSON.parse(readFileSync(file, "utf8")));
+    if (!valid.ok) throw new Error(valid.errors[0]?.message);
+    return valid.deck;
+  })();
+  const s10 = vaccines.slides.find((s) => s.id === "s10") as Slide;
+  const loopOn = (target: string, effect: string) =>
+    lint({
+      ...vaccines,
+      slides: [withAnimations(s10, [anim("l", target, effect, { repeat: "forever" })])],
+    }).filter((i) => i.rule === "effect-misfit");
+
+  it("flags a loop on the dot an arrow points at (its tail touching nothing)", () => {
+    for (const effect of ["bounce", "pulse", "float"]) {
+      const found = loopOn("s10-dot", effect);
+      expect(found, effect).toHaveLength(1);
+      expect(found[0]?.message).toMatch(/"s10-dot" loops, but line "s10-arr" points at it/);
+    }
+  });
+
+  it("flags a loop on the arrow itself", () => {
+    const found = loopOn("s10-arr", "float");
+    expect(found).toHaveLength(1);
+    expect(found[0]?.message).toMatch(/"s10-arr" loops, but its end touches "s10-dot"/);
+    // Looping the frame holding both carries the arrow along: fine.
+    expect(loopOn("s10-pt", "float")).toEqual([]);
   });
 });

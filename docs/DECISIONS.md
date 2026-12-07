@@ -4379,6 +4379,50 @@ pop growth; I10 and I18 use the real growth; tests for the stat-card row, a wrap
 "Two columns" punch, a band that flashes, step cards, the figure cases, callout fades, the
 "vs" tie and the pop's spring.
 
+**Retest 4 amendment (2026-12-07, the vaccines deck `dk_r1lreku2s1`).** A real agent passed 9
+of 10 checks; what it found, fixed as rules (header D3, D5, D8; fixture `vaccines.json`, its
+slides 6 and 10):
+
+- **Rows before columns (D3), a rule change.** Flow order was left to right by 40 px
+  columns, then top to bottom, so a two-row diagram interleaved its rows ("Natural
+  infection", row 2, came between "Dendritic cell" and "T cell", row 1). Now a drawing's or
+  canvas's drawn parts that fall into bands at least 40 px apart, no part across the gap,
+  read row by row, then by columns. Texts, lines and callout groups don't make bands: they
+  go with the row their middle is in, else the nearest, so a note 16 px under its box stays
+  in the box's row. **Why it's safe:** over every fixture (13 decks) only two orders
+  changed, the vaccines diagram and solar-panels s4 (the "surplus to the grid" box under the
+  inverter now comes after the row's "AC" arrow, which reads better); no drawing's part
+  order changed, the I6 snapshot didn't, and columns-with-labels-above/below diagrams have
+  one band (labels don't make rows). **Why 40 px:** the column width already used; boxes in
+  one row overlap or sit closer.
+- **A short label between two parts (D3)** replaces the 8 px tie, which a real layout
+  missed ("vs" 80 px from one box and 24 from the other). It follows the later of the two
+  when its middle lies between them along the axis that separates them, within their span
+  the other way, and its box is within 80 px of each. It applies among a canvas's units too
+  (the vaccines boxes are cards on a canvas, not a drawing's parts).
+- **One-ended lines (D5).** D4's connector needs two ends, so an arrow whose tip touches a
+  dot and whose tail touches nothing was neither a connector nor tied: lint let the dot and
+  the arrow loop. Now any line touching a layer at either end is tied, and so is what it
+  touches (lint's `connectors` lists them). Choreography never looped them already (a
+  drawing loops whole), now proven over every level and pacing.
+- **Count-up lint warns on any text that isn't a figure (D8).** "3 of 4 doses", "Phase 3"
+  and "mRNA-1273 in 2020" passed: every number counts at once, so the preview read
+  "mRNA-1221 in 1938". The reason picked is the best fit: a code or name with digits, two or
+  more numbers, a number a word names ("Phase 3"), else words around a number. **"1 in 3"
+  is now flagged too**, reversing D129's "a ratio may count when asked": both numbers count
+  at once and mid-count it reads "0 in 2", a different ratio, which is exactly the "it reads
+  as other numbers" problem. It's a warning, so an agent that wants it still can.
+- **paragraph-build** no longer fires when none of a text's paragraph-in animations lands
+  on a real paragraph ("paragraph 1 of its 1 has no paragraph-in" sent the agent the wrong
+  way); effect-misfit already says those clicks show nothing.
+- **Docs:** get_docs("ops") shows `slide.remove` with `id` and `animation.insert` with
+  `slideId` side by side; animate_deck says `keepAnimated: false` redoes every slide with one
+  pacing, so slides built with `build`, `focus` or an emphasis need set_animations again.
+
+**Proven:** tests for "vs" at both x positions over every level and pacing, the two-row
+order, one-ended loops (choreography and lint), the mixed count-up texts, paragraph-build's
+silence, the docs; the real-effects integration test stays clean.
+
 ## D130 — Building one text layer paragraph by paragraph
 
 **Status:** Accepted (2026-12-07). From a real agent's report: a slide whose bullets are ONE

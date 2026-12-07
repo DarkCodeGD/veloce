@@ -1222,6 +1222,7 @@ const animateDeck = defineTool({
   description: [
     "Animate every slide in one call (one undoable step): the choreography engine writes each slide's animations from its layers' roles, the motion level and a pacing.",
     "Optionally set the deck's motion level first (it decides how much moves). Slides that already have animations stay as they are unless keepAnimated: false.",
+    'keepAnimated: false redoes every slide with this call\'s ONE pacing (default "auto"): a slide you built with "build", "focus" or an emphasis loses that, so run set_animations { "choreograph": … } on those slides again afterwards.',
     'Then tune slides with set_animations or apply_ops animation.update. get_docs("animation").',
   ].join(" "),
   input: z.strictObject({
@@ -1234,7 +1235,9 @@ const animateDeck = defineTool({
     keepAnimated: z
       .boolean()
       .optional()
-      .describe("Default true: slides that already have animations stay as they are."),
+      .describe(
+        'Default true: slides that already have animations stay as they are. false: every slide is redone with this call\'s one pacing (default "auto"), losing a slide\'s own "build", "focus" or emphasis: set_animations those again after.',
+      ),
   }),
   async run({ level, pacing, keepAnimated = true }, ctx) {
     const open = await currentDeck(ctx);

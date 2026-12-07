@@ -86,7 +86,7 @@ export const LINT_RULES = {
   "line-crosses-text":
     "A line is drawn across a text's letters (a connector or rule running through a label). A line that only touches the text, like a callout ending at its label, isn't flagged.",
   "effect-misfit":
-    'An effect plays on a layer it can\'t show on well: count-up on text with no number, or on what\'s never a figure (a step\'s number "1. Fill", a zero-padded label "01", a year "1856", a decade "1970s", a range "300–400%", an ordinal "1st", a name "5G", a run of digits, a heading led by a number "5 tips…"); an entrance or emphasis whose grown box, scaled from its middle, passes the slide\'s edge (a wide or left-set title zooming in, a pop springing past its size, a pulse); a loop on a connector or on a part a connector joins, at any depth (the line stays while the part drifts off it).',
+    'An effect plays on a layer it can\'t show on well: count-up on text with no number, or on what\'s never a figure (a step\'s number "1. Fill", a zero-padded label "01", a year "1856", a decade "1970s", a range "300–400%", an ordinal "1st", a name "5G", a code "mRNA-1273", two numbers "3 of 4" that count at once, a label "Phase 3", a run of digits, a heading led by a number "5 tips…", any text with a number that isn\'t a figure); an entrance or emphasis whose grown box, scaled from its middle, passes the slide\'s edge (a wide or left-set title zooming in, a pop springing past its size, a pulse); a loop on a line touching a layer at either end (a connector, or an arrow pointing at a dot) or on a part one touches, at any depth (the line stays while the part drifts off it).',
 } as const;
 export type LintRule = keyof typeof LINT_RULES;
 
@@ -609,8 +609,12 @@ function loopOnConnector(
 ): { message: string; fix: string } | undefined {
   const own = geometry.connectors.get(target.id);
   if (own) {
+    const names = own.map((id) => `"${id}"`);
     return {
-      message: `"${target.id}" loops, but it's a connector between ${own.map((id) => `"${id}"`).join(" and ")}: its ends drift off what they join.`,
+      message:
+        own.length > 1
+          ? `"${target.id}" loops, but it's a connector between ${names.join(" and ")}: its ends drift off what they join.`
+          : `"${target.id}" loops, but its end touches ${names[0]}: drifting, it leaves what it points at.`,
       fix: `Remove the loop on "${target.id}" (loop the whole drawing's frame instead, or a layer nothing points at).`,
     };
   }
@@ -619,7 +623,7 @@ function loopOnConnector(
     const joined = ends.find((id) => id === target.id || containsNode(target, id));
     if (joined) {
       return {
-        message: `"${target.id}" loops, but connector "${line}" points at ${joined === target.id ? "it" : `"${joined}" in it`}: the line stays while it drifts off.`,
+        message: `"${target.id}" loops, but line "${line}" points at ${joined === target.id ? "it" : `"${joined}" in it`}: the line stays while it drifts off.`,
         fix: `Remove the loop on "${target.id}", or loop a frame holding both "${target.id}" and "${line}".`,
       };
     }
@@ -630,7 +634,7 @@ function loopOnConnector(
     });
     if (around) {
       return {
-        message: `"${target.id}" loops, but it's part of "${around}", which connector "${line}" points at: the line stays while it drifts off.`,
+        message: `"${target.id}" loops, but it's part of "${around}", which line "${line}" points at: the line stays while it drifts off.`,
         fix: `Remove the loop on "${target.id}", or loop a frame holding both "${around}" and "${line}".`,
       };
     }

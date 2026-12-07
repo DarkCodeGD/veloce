@@ -65,5 +65,5 @@ describe("choreography never writes what lint flags, with the real effects (D129
     }
     expect(slides).toBeGreaterThan(80);
     expect(problems).toEqual([]);
-  });
+  }, 60_000); // every deck × 5 levels × 3 pacings: seconds on a busy machine
 });

@@ -3,7 +3,8 @@
  * whose builds don't cover its paragraphs. Edited after it was animated, a text with a new
  * paragraph shows that paragraph from the start, in the middle of a build that hides the
  * others; the opposite (a paragraph past the text's last) is the effect's own check
- * (effect-misfit: its click shows nothing).
+ * (effect-misfit: its click shows nothing), so a text whose every paragraph-in is past its
+ * end isn't reported here.
  */
 import type { LintIssue } from "./lint.js";
 import type { Slide } from "./schema/deck.js";
@@ -32,6 +33,9 @@ export function paragraphBuildIssues(slide: Slide): LintIssue[] {
     const content = TextContentSchema.safeParse(node.props.content);
     if (!content.success) continue;
     const count = paragraphGroupCount(content.data);
+    // None lands on a real paragraph (all past its end): that's the effect's own warning
+    // (effect-misfit: those clicks show nothing), not a build that leaves some out.
+    if (![...paragraphs].some((n) => n >= 1 && n <= count)) continue;
     const missing: number[] = [];
     for (let n = 1; n <= count; n++) if (!paragraphs.has(n)) missing.push(n);
     if (missing.length === 0) continue;
