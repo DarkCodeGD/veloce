@@ -48,7 +48,7 @@ export function paragraphBuildIssues(slide: Slide): LintIssue[] {
       severity: "warning",
       slideId: slide.id,
       nodeIds: [node.id],
-      message: `"${node.id}" builds ${shown.length > 0 ? `paragraph${shown.length === 1 ? "" : "s"} ${shown.join(", ")}` : "paragraphs"} one per click with paragraph-in, but ${named} of its ${count} ${list.length === 1 ? "has" : "have"} no paragraph-in, so ${list.length === 1 ? "it shows" : "they show"} from the start (a sub-bullet or a blank line counts with the paragraph before it).`,
+      message: `"${node.id}" builds ${shown.length > 0 ? `paragraph${shown.length === 1 ? "" : "s"} ${shown.join(", ")}` : "paragraphs"} one per click with paragraph-in, but ${named} of its ${count} ${list.length === 1 ? "has" : "have"} no paragraph-in, so ${list.length === 1 ? "it shows" : "they show"} from the start (a sub-bullet or a blank line counts with the paragraph before it; an intro before the bullets is a paragraph of its own: bring it in with the slide's first step).`,
       fix: `Add a step { "target": "${node.id}", "effect": { "name": "paragraph-in", "params": { "paragraph": ${next} } } }${list.length > 1 ? " (and one for each other paragraph listed)" : ""}, or use one paragraph-in without "paragraph" to bring them all in turn.`,
     });
   }

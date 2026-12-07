@@ -168,30 +168,23 @@ describe("text content helpers", () => {
     expect(
       paragraphGroups([
         { runs: [] }, // blank before any text: joins the first group
-        { runs: [{ text: "Intro" }] }, // a plain lead: its first point joins it (retest 5)
+        { runs: [{ text: "Intro" }] },
         b("One"),
         b("One.a", 1),
         b("One.a.i", 2),
         { runs: [{ text: "" }] },
         b("Two"),
-        { runs: [{ text: "", field: "slideNumber" }] }, // a field shows: a paragraph, a lead
+        { runs: [{ text: "", field: "slideNumber" }] }, // a field shows: its own paragraph
         b("Deep first", 1),
         b("Shallower", 0),
       ]),
-    ).toEqual([0, 0, 0, 0, 0, 0, 1, 2, 2, 3]);
-    // A column's heading over its bullets comes with the first; a closing line after a
-    // list is a point of its own, and plain prose stays one paragraph a group.
-    expect(
-      paragraphGroups([
-        { runs: [{ text: "Pros", bold: true }] },
-        b("Fast"),
-        b("Cheap"),
-        { runs: [{ text: "Cons" }] },
-        b("Loud"),
-        { runs: [{ text: "That's all." }] },
-      ]),
-    ).toEqual([0, 0, 1, 2, 2, 3]);
-    expect(paragraphGroups("First sentence here.\nSecond one here.")).toEqual([0, 1]);
+    ).toEqual([0, 0, 1, 1, 1, 1, 2, 3, 4, 5]);
+    // A plain lead before a list is its own group (D130 amendment, retest 6): a saved
+    // paragraph-in number keeps meaning the same paragraph. Choreography brings the lead in
+    // with the slide instead.
+    expect(paragraphGroups([{ runs: [{ text: "Intro sentence." }] }, b("a"), b("b")])).toEqual([
+      0, 1, 2,
+    ]);
     expect(paragraphGroups("a\n\nb")).toEqual([0, 0, 1]);
     expect(paragraphGroupCount("a\nb\nc")).toBe(3);
     expect(paragraphGroupCount([])).toBe(0);

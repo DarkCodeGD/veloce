@@ -8,7 +8,9 @@
  * The inputs are the reviewer's (retest 4 review): boxes with captions under them, a 2×2
  * grid with notes, a legend, boxes with labels beside them, a column chart with values over
  * its columns, cards with captions on a canvas, tiles with a badge, an alternating timeline,
- * a staircase, the vaccines "vs" and its two rows, a cycle.
+ * a staircase, the vaccines "vs" and its two rows, a cycle. Retest 6 (D130) adds tight
+ * grids, lone parts in rows (an org chart's root, a banner, a button), a heading over a
+ * drawing, a hero symbol, lines that aren't timelines, a bar chart, and the coffee deck.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -95,6 +97,14 @@ const firstShows = (deck: Deck, slide: Slide, pacing: (typeof CHOREOGRAPHY_PACIN
 };
 const before = (a: [number, number], b: [number, number]) =>
   a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]);
+
+/** Each click's layers under `build` at `lively`, in order: [step][target]. */
+const clicks = (deck: Deck, slide: Slide, level: Deck["motionLevel"] = "lively") => {
+  const { animations } = choreograph({ ...deck, motionLevel: level }, slide, { pacing: "build" });
+  return scheduleSlide({ ...slide, animations }).map((step) => [
+    ...new Set(step.animations.filter((a) => !a.forever).map((a) => a.animation.target)),
+  ]);
+};
 
 /** `expected` is the order these layers read in, and none shows before one named earlier. */
 function expectReads(slide: Slide, expected: string[], deck0?: Deck) {
@@ -334,5 +344,197 @@ describe("canonical layouts from real decks (D129)", () => {
       deck,
     );
     expectReads(slide, ["s6-b2", "s6-n2", "s6-b3"], deck);
+  });
+});
+
+describe("canonical layouts, retest 6 (D130)", () => {
+  it("(m) a tight 2×2 grid reads as a Z, never round like a cycle", () => {
+    for (const [w, h, gap] of [
+      [300, 200, 24],
+      [200, 200, 24],
+      [300, 200, 16],
+    ] as const) {
+      expectReads(
+        slideOf(1000, 500, [
+          rect("b00", 0, 0, w, h),
+          rect("b01", w + gap, 0, w, h),
+          rect("b10", 0, h + gap, w, h),
+          rect("b11", w + gap, h + gap, w, h),
+        ]),
+        ["b00", "b01", "b10", "b11"],
+      );
+    }
+    expectReads(
+      slideOf(1000, 500, [
+        card("b00", 0, 0, 300, 200),
+        card("b01", 324, 0, 300, 200),
+        card("b10", 0, 224, 300, 200),
+        card("b11", 324, 224, 300, 200),
+      ]),
+      ["b00", "b01", "b10", "b11"],
+    );
+  });
+
+  it("(n) a lone part is a row: an org chart's root, a banner over cards, a button under them", () => {
+    expectReads(
+      slideOf(1200, 500, [
+        rect("root", 400, 0, 300, 100),
+        rect("k1", 0, 250, 300, 100),
+        rect("k2", 400, 250, 300, 100),
+        rect("k3", 800, 250, 300, 100),
+      ]),
+      ["root", "k1", "k2", "k3"],
+    );
+    expectReads(
+      slideOf(1200, 500, [
+        card("a", 0, 150, 300, 250),
+        card("b", 400, 150, 300, 250),
+        card("c", 800, 150, 300, 250),
+        rect("ban", 200, 0, 700, 100),
+      ]),
+      ["ban", "a", "b", "c"],
+    );
+    expectReads(
+      slideOf(1200, 500, [
+        card("a", 0, 0, 300, 250),
+        card("b", 400, 0, 300, 250),
+        card("c", 800, 0, 300, 250),
+        card("cta", 450, 330, 200, 120),
+      ]),
+      ["a", "b", "c", "cta"],
+    );
+  });
+
+  it("(o) an h2 over a drawing is a heading, not a part: it comes before the drawing", () => {
+    const slide = slideOf(1200, 500, [
+      rect("b0", 0, 100, 200, 100),
+      txt("bl0", "Box", "caption", 0, 210, 100),
+      txt("hd", "Overview", "h2", 0, 0),
+      rect("b1", 300, 100, 200, 100),
+      txt("bl1", "Box", "caption", 300, 210, 100),
+      rect("b2", 600, 100, 200, 100),
+    ]);
+    expectReads(slide, ["hd", "b0", "bl0", "b1", "bl1", "b2"]);
+    const deck = createDeck({ title: "t", slides: [slide] });
+    const drawing = choreographyUnits(slide, deck.stage).find((u) => u.drawing);
+    expect(drawing?.items?.map((n) => n.id)).not.toContain("hd");
+  });
+
+  it("(p) a hero slide's big symbol is its title when nothing else can be", () => {
+    for (const symbol of ["?", "🚀", "%", "—", "❤️", "👩‍💻"]) {
+      const slide = createSlide({
+        id: "s",
+        children: [
+          element("text", { content: symbol, style: "$text.display" }, { id: "big" }),
+          element("text", { content: "Ready for launch", style: "$text.lead" }, { id: "lead" }),
+        ],
+      });
+      const deck = createDeck({ title: "t", slides: [slide] });
+      const units = choreographyUnits(slide, deck.stage);
+      expect(units.find((u) => u.node.id === "big")?.role, symbol).toBe("title");
+      expect(clicks(deck, slide)[0], symbol).toContain("big");
+    }
+    // Beside a real title, a symbol is still a label: never the title (D3).
+    const slide = createSlide({
+      id: "s",
+      children: [
+        element("text", { content: "→", style: "$text.display" }, { id: "big" }),
+        element("text", { content: "Next steps", style: "$text.h1" }, { id: "title" }),
+      ],
+    });
+    const deck = createDeck({ title: "t", slides: [slide] });
+    expect(choreographyUnits(slide, deck.stage).find((u) => u.role === "title")?.node.id).toBe(
+      "title",
+    );
+  });
+
+  it("(q) a line behind icons, or a gridline across bars, isn't a timeline", () => {
+    const slides = [
+      slideOf(1400, 400, [
+        line("deco", 0, 88, 1200, 24),
+        ...[0, 1, 2, 3].flatMap((i) => [
+          rect(`ic${i}`, 100 + i * 300, 50, 100, 100),
+          txt(`f${i}`, `Feature ${i}`, "caption", 100 + i * 300, 170, 100),
+        ]),
+      ]),
+      slideOf(1400, 500, [
+        line("grid", 0, 188, 1000, 24),
+        ...[0, 1, 2, 3].map((i) => rect(`bar${i}`, 50 + i * 200, 100 + i * 20, 120, 400 - i * 20)),
+      ]),
+    ];
+    for (const slide of slides) {
+      const deck = createDeck({ title: "t", slides: [slide] });
+      const units = choreographyUnits(slide, deck.stage);
+      expect(units.some((u) => u.events)).toBe(false);
+      // One drawing, one click (D2).
+      expect(clicks(deck, slide)).toHaveLength(2);
+    }
+  });
+
+  it("(r) a bar chart reads row by row: each bar with its value, longest or not", () => {
+    expectReads(
+      slideOf(1400, 400, [
+        rect("b1", 0, 0, 700, 40),
+        txt("v1", "70", "caption", 710, 5, 40),
+        rect("b2", 0, 60, 580, 40),
+        txt("v2", "58", "caption", 590, 65, 40),
+        rect("b3", 0, 120, 560, 40),
+        txt("v3", "56", "caption", 570, 125, 40),
+      ]),
+      ["b1", "v1", "b2", "v2", "b3", "v3"],
+    );
+  });
+});
+
+describe("canonical layouts from the coffee deck (retest 6, D130)", () => {
+  const file = new URL("./fixtures/choreography/coffee.json", import.meta.url);
+  const valid = validateDeck(JSON.parse(readFileSync(file, "utf8")));
+  if (!valid.ok) throw new Error(valid.errors[0]?.message);
+  const deck = valid.deck;
+  const slideOf = (id: string) =>
+    ({ ...deck.slides.find((s) => s.id === id), motionLevel: undefined }) as Slide;
+
+  it("s3: the lead comes with the title, then a bullet a click", () => {
+    const steps = clicks(deck, slideOf("s3"));
+    expect(steps[0]).toEqual(["s3-title", "s3-body"]);
+    expect(steps).toHaveLength(5);
+  });
+
+  it("s4: each note in its step's click, each arrow with the later step: six clicks", () => {
+    const slide = slideOf("s4");
+    expectReads(slide, ["p1", "n1", "p2", "n2", "p3", "n3", "p4", "n4", "p5", "n5", "p6"], deck);
+    const steps = clicks(deck, slide);
+    expect(steps).toHaveLength(7);
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      const at = steps.findIndex((s) => s.includes(`p${n}`));
+      expect(steps[at], `p${n}`).toContain(`n${n}`);
+      if (n > 1 && n !== 4) expect(steps[at], `p${n}`).toContain(`a${n > 4 ? n - 2 : n - 1}`);
+    }
+    expect(steps.find((s) => s.includes("p4"))).toContain("c1");
+  });
+
+  it("s5: a timeline of direct children: the spine with the slide, then an event a click", () => {
+    const steps = clicks(deck, slideOf("s5"));
+    expect(steps[0]).toEqual(["s5-title", "spine"]);
+    expect(steps.slice(1)).toEqual([1, 2, 3, 4, 5].map((n) => [`d${n}`, `y${n}`, `t${n}`]));
+  });
+
+  it("s8: a note far from every step keeps its place: top left, first", () => {
+    expectReads(slideOf("s8"), ["stair-note", "stair1", "stair2", "stair3", "stair4"], deck);
+  });
+
+  it("s9: a drawn bar chart: the axis and legend, then each row's bar, label and value", () => {
+    expectReads(
+      slideOf("s9"),
+      [
+        "axis",
+        "lg-a-sw",
+        "lg-a",
+        "lg-r-sw",
+        "lg-r",
+        ...[1, 2, 3, 4, 5].flatMap((n) => [`b${n}`, `l${n}`, `v${n}`]),
+      ],
+      deck,
+    );
   });
 });

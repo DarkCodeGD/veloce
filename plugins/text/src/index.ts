@@ -237,7 +237,7 @@ const ParagraphInParams = z.strictObject({
     .min(1)
     .max(1000)
     .describe(
-      "The paragraph it brings in, 1 being the first; a sub-bullet comes with its parent (default: every paragraph, one after another)",
+      "The paragraph it brings in, 1 being the first; a sub-bullet comes with its parent, and an intro line before the bullets is a paragraph of its own (default: every paragraph, one after another)",
     )
     .optional(),
   direction: z.enum(["up", "down", "left", "right"]).describe("Which way it moves").optional(),
@@ -279,7 +279,7 @@ export const paragraphInEffect = defineEffect<ParagraphInParams>({
   paramsSchema: ParagraphInParams,
   defaultParams: { direction: "up" },
   aiDocs:
-    'Builds ONE text layer paragraph by paragraph (bullets in a single text, as PowerPoint\'s "by paragraph"). `paragraph`: the one it brings in, 1 being the first; a sub-bullet (a deeper `level`) and a blank line come with the paragraph before them. One animation per click, `paragraph` 1, 2, 3…, builds the list a click at a time; without `paragraph`, every paragraph comes in one after another (`$motion.stagger` apart) in one animation. Until its animation plays a paragraph is hidden but keeps its place, so nothing below it moves; a paragraph no animation brings in is simply there. Each one fades in rising from a little below (`direction`, `distance`: 24 px at `subtle`, 12 at `calm`, 96 at `absurd`; `distance: 0` fades only). For a stack of separate text layers, animate the layers instead.',
+    "Builds ONE text layer paragraph by paragraph (bullets in a single text, as PowerPoint's \"by paragraph\"). `paragraph`: the one it brings in, 1 being the first; a sub-bullet (a deeper `level`) and a blank line come with the paragraph before them, and a plain paragraph before the bullets (an intro, a column's heading) is a paragraph of its own (paragraph 1), so it can come with the slide's first step, before bullet 1. One animation per click, `paragraph` 1, 2, 3…, builds the list a click at a time; without `paragraph`, every paragraph comes in one after another (`$motion.stagger` apart) in one animation. Until its animation plays a paragraph is hidden but keeps its place, so nothing below it moves; a paragraph no animation brings in is simply there. Each one fades in rising from a little below (`direction`, `distance`: 24 px at `subtle`, 12 at `calm`, 96 at `absurd`; `distance: 0` fades only). For a stack of separate text layers, animate the layers instead.",
   resolve: (p, { target, tokens }) => {
     const { channel, sign } = {
       up: { channel: "y", sign: -1 },
@@ -315,7 +315,7 @@ export const paragraphInEffect = defineEffect<ParagraphInParams>({
     const count = groupCount(target);
     if (paragraph === undefined || paragraph <= count) return undefined;
     return {
-      message: `paragraph-in brings in paragraph ${paragraph} of "${target.id}", which has ${count} (a sub-bullet or a blank line counts with the paragraph before it), so it shows nothing.`,
+      message: `paragraph-in brings in paragraph ${paragraph} of "${target.id}", which has ${count} (a sub-bullet or a blank line counts with the paragraph before it; an intro before the bullets is one of its own), so it shows nothing.`,
       fix: `Use a paragraph from 1 to ${count}, or remove this animation.`,
     };
   },

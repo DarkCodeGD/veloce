@@ -349,6 +349,7 @@ describe("choreography invariants over real decks (D128)", () => {
       "bicycle",
       "black-holes",
       "coffee-roasted",
+      "coffee",
       "heart",
       "heat-pump-first",
       "heat-pump",
@@ -572,6 +573,35 @@ describe("choreography invariants over real decks (D128)", () => {
           if (line.kind !== "element" || line.type !== "line" || !sized(line)) continue;
           if ((line.width as number) >= room * 0.6) continue; // an axis keeps its paint order
           const lineShows = shows(line.id);
+          // So does a line through two or more layers, both its tips beyond them (an axis
+          // along a chart's bars, a timeline's spine; D3, D130).
+          const tip = (key: "from" | "to", fallback: { x: number; y: number }) => {
+            const p = { ...fallback, ...(line.props[key] as object | undefined) } as {
+              x: number;
+              y: number;
+            };
+            return {
+              x: (line.position?.x ?? 0) + p.x * (line.width as number),
+              y: (line.position?.y ?? 0) + p.y * (line.height as number),
+            };
+          };
+          const tips = [tip("from", { x: 0, y: 0.5 }), tip("to", { x: 1, y: 0.5 })];
+          const through = free.filter((n) => {
+            if (n === line || !sized(n) || isTextNode(n)) return false;
+            const [x, y] = [n.position?.x ?? 0, n.position?.y ?? 0];
+            const [w, h] = [n.width as number, n.height as number];
+            const outside = (q: { x: number; y: number }) =>
+              Math.hypot(Math.max(x - q.x, 0, q.x - (x + w)), Math.max(y - q.y, 0, q.y - (y + h))) >
+              8;
+            const [a, b] = tips as [{ x: number; y: number }, { x: number; y: number }];
+            const crosses =
+              Math.max(a.x, b.x) >= x &&
+              Math.min(a.x, b.x) <= x + w &&
+              Math.max(a.y, b.y) >= y &&
+              Math.min(a.y, b.y) <= y + h;
+            return crosses && outside(a) && outside(b);
+          });
+          if (through.length >= 2) continue;
           for (const [key, fallback] of [
             ["from", { x: 0, y: 0.5 }],
             ["to", { x: 1, y: 0.5 }],
@@ -2458,10 +2488,21 @@ describe("retest 5 (the internet deck) and the retest-4 review: ties, symbols, t
     for (const [line, ends] of geometry("s3")) expect(ends, line).not.toContain("s3-panel");
   });
 
-  it("10: a column's heading comes with its first bullet, not on a click of its own", () => {
+  it("10: a column's heading (its lead) comes with the title, then a bullet a click (D130)", () => {
     const slide = slideOf("s8");
-    const steps = run(slide, "lively", "build").filter((a) => a.target === "s8-left");
-    expect(steps.map((a) => a.effect?.params?.paragraph)).toEqual([1, 2]);
+    for (const motionLevel of MOTION_LEVELS) {
+      const animations = run(slide, motionLevel, "build");
+      const left = animations.filter((a) => a.target === "s8-left");
+      // The paragraph numbers keep their meaning: the heading is paragraph 1 (D130).
+      expect(left.map((a) => a.effect?.params?.paragraph)).toEqual([1, 2, 3]);
+      const steps = scheduleSlide({ ...slide, animations }).map((step) =>
+        step.animations
+          .filter((a) => a.animation.effect?.name === "paragraph-in")
+          .map((a) => `${a.animation.target}#${a.animation.effect?.params?.paragraph}`),
+      );
+      expect(steps[0], motionLevel).toEqual(["s8-left#1", "s8-right#1"]);
+      expect(steps.slice(1).every((s) => s.length === 1)).toBe(true);
+    }
   });
 
   it("review 3: free lines on the root tie what they touch, as lint reads them", () => {

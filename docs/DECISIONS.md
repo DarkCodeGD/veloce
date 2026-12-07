@@ -4485,9 +4485,11 @@ clockwise; "vs" hugging one card after both). Then, as rules (header D1–D5, D8
   is one picture and stays one click (a 30-part diagram in 30 clicks would be worse); a
   timeline's events are its points. I3 now allows exactly this. A year in h2 over its dot
   is a part (a word or two of 8 characters or less in h2/h3/lead on a drawing).
-- **A list's lead paragraph (D130's grouping).** A plain paragraph right before a list
-  paragraph joins its group (`paragraphGroups`, shared with the `paragraph-in` effect), so
-  a column's bold heading comes with its first bullet instead of a click of its own.
+- **A list's lead paragraph (D130's grouping).** _Superseded by D130's retest 6 amendment:_
+  ~~A plain paragraph right before a list paragraph joins its group (`paragraphGroups`,
+  shared with the `paragraph-in` effect), so a column's bold heading comes with its first
+  bullet instead of a click of its own.~~ It changed what a saved `paragraph-in` number
+  names; the grouping is back and choreography brings the lead in with the title instead.
 - **Docs and errors.** `build` on a canvas of boxes is one click per box (say so; `auto` or
   `focus` for a diagram in one go); `index` inside an `animation.insert`'s animation gets
   "index goes on the op: { op, slideId, index, animation }".
@@ -4582,3 +4584,77 @@ PowerPoint and Keynote build a text box "by paragraph".
 11. **Not yet:** an Animate-panel "By paragraph" action that writes one animation per
     paragraph in one go (today: add `paragraph-in` and set its paragraph, once per click);
     a real-agent retest of the docs.
+
+**Retest 6 amendment and the review of 07804a4 (2026-12-07, the coffee deck
+`dk_shhfcuyox1`, "From Seed to Supermarket").** A real agent built its slides its own way
+and judged `animate_deck` lively/build bad on 4 of 11; a reviewer found two high and two low
+issues in retest 5's rules. Every case went into `canonical-layouts.test.ts` first (a tight
+2×2 grid, an org chart, a banner over cards, cards and a button, an h2 over a drawing, a
+hero symbol, a line behind icons, a gridline across bars, a bar chart, and the coffee
+slides s3, s4, s5, s8, s9 as `fixtures/choreography/coffee.json`, rebuilt from the slides'
+nodes with the agent's animations stripped) and was compared with 5fd8423 and 07804a4.
+Then, as rules (choreography header 2, 4, D1–D4):
+
+- **A text's lead comes with the title (supersedes retest 5's lead grouping).**
+  `paragraphGroups` is back to D130 §1: a plain paragraph before a list is a group of its
+  own (`["Intro.", • a, • b]` is `[0, 1, 2]`, not `[0, 0, 1]`). **Why:** a saved
+  `paragraph-in` with `paragraph: 2` must keep naming the same paragraph in every file
+  (format stability); changing the grouping silently moved every saved build of such a
+  text. Instead choreography, under `build`, brings a text's lead (the groups before its
+  first list paragraph: an intro, a column's heading) in with the slide's first step, after
+  the title, then the bullets one a click. The effect's docs, its check's message, the
+  `paragraph-build` lint message and get_docs("animation") say the same.
+- **A grid is never a ring (high).** Four boxes in a 2×2 grid with gaps under 40 px had no
+  rows, and their corners lie on a circle: they read b01, b11, b10, b00. Parts that each
+  share their middle's x with another and their y with another are a grid: a Z, never round.
+  **And `ROW_GAP` is 16 px, not 40:** cards 24 px apart are two rows; nearer than 16 they're
+  one object's stacked parts (the lighthouse's roof 6 px over its lamp reads by columns).
+- **A lone part is a row (high).** Rejecting any one-part band broke an org chart (k1, root,
+  k2…), a banner over three cards and three cards over a button. Now one-part bands are
+  rejected only when every band is one part and they form a staircase: each shifted the
+  same way along x by half a column or more, overlapping the one before by less than half.
+  Left-aligned bars overlap wholly, so a bar chart reads row by row.
+- **An h2 of words is a heading (low).** "Overview" in h2 on a canvas was a part (the MARK
+  rule) and entered mid-drawing. The MARK rule now takes h2 only with a number ("1969"); an
+  h2 of words is its own unit, before the drawing below it. A picture whose parts are named
+  is a visual (it stays a point under `build`), not an accent with the slide.
+- **A hero symbol is the title when nothing else is (low).** A slide of one big "?" or "🚀"
+  and a lead had no title, so build's step 0 was empty. Symbols lose the title only to
+  another candidate. `isSymbol` counts grapheme clusters (`Intl.Segmenter`, ES2022): "👩‍💻"
+  and "❤️" are one character each.
+- **Timeline markers are dots or ticks.** A shape or vector at most 48 px and a third of the
+  gap to its neighbour, its middle on the line (within a quarter of its size, at least
+  4 px). **Why:** 07804a4 read a decorative line behind four feature icons, and a gridline
+  across four bars, as timelines: a click per icon. The canonical cases pin both.
+- **A timeline of direct children (retest item 5).** The coffee s5 timeline is a canvas: a
+  spine (a connector, its ends touching the first year and the last caption), five dots,
+  years in h1 and caption sentences, all siblings. The dots were a picture; the years and
+  captions, not labels, were units of their own, so build gave the dots with the slide,
+  then a click per year and caption, and the spine at click 10. Now a canvas holding a line
+  with three or more markers is one timeline drawing: its layers are its events whatever
+  their style, the spine is its ground; only a layer as wide as 1.5 events or more, short
+  of the ground, stays a unit. Build: the spine with the title, then dot + year + caption a
+  click (5 clicks).
+- **A drawn bar chart (retest item 6).** The coffee s9 chart (legend swatches, an axis line
+  along the bars, a label + bar + value per row) read in a jumble. Four causes, four rules:
+  rows of one part (above); the longest bar is no longer "spanning" (60 % of the frame) when
+  it's one of a run of alike shapes (three or more of one kind and height); a line passing
+  through two or more layers is an axis, and an axis comes first when it's painted before
+  the first layer it overlaps, not before every layer (a legend painted first made it
+  last); a label is between two parts only when its ink is level with both (a legend's text
+  isn't between its swatch and the bar below). Order now: axis, legend, then each bar with
+  its label and value. The geometric I2 invariant skips lines through two or more layers,
+  as it skips wide axes.
+- **A lone note keeps its flow place (retest item 7).** The coffee s8 note at the top left
+  (800 px wide) sorted by its middle, between the first and second stair. A text farther
+  than 80 px from every drawn layer names none: it reads by its left edge, so it's first.
+- **Notes ride their unit's click (retest item 8).** The coffee s4 process (six cards, a
+  note under each, arrows between) took 12 clicks under build, a note a click. On a canvas,
+  a short non-heading text beside one non-text unit (within 80 px, the next at least twice
+  as far, not reaching under a layer painted over it) is a one-ended connector of it: it
+  enters in its unit's click, after it, before that click's lines (a line ending at a note
+  waits for it). Six clicks now; the staircase (note + 4 stairs = 5), the timeline (5) and
+  stat slides are unchanged otherwise.
+- **Docs (retest item 9).** get_docs("animation") says once what a drawing is (one point)
+  and what a canvas of cards is (a unit a click, its notes and lines in the same click), and
+  gives a short recipe for writing a diagram's or chart's steps by hand.

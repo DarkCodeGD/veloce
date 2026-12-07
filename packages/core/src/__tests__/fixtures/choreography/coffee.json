@@ -1,0 +1,1050 @@
+{
+  "id": "dk_shhfcuyox1",
+  "formatVersion": 3,
+  "meta": { "title": "From Seed to Supermarket: How Coffee Gets to Your Cup" },
+  "stage": { "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "s3",
+      "root": {
+        "id": "nd_84uj57420c",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s3-title",
+            "name": "Title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "A coffee bean is really a seed", "style": "$text.h1" }
+          },
+          {
+            "id": "s3-content",
+            "name": "Content",
+            "height": "fill",
+            "kind": "frame",
+            "layout": { "mode": "stack", "gap": "$space.md" },
+            "children": [
+              {
+                "id": "s3-body",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "style": "$text.lead",
+                  "content": [
+                    {
+                      "runs": [
+                        {
+                          "text": "Every cup starts with a cherry on a tree that took years to mature."
+                        }
+                      ]
+                    },
+                    {
+                      "list": "bullet",
+                      "runs": [{ "text": "Trees take 3 to 4 years to bear their first fruit" }]
+                    },
+                    {
+                      "list": "bullet",
+                      "runs": [{ "text": "Each cherry holds two seeds: the beans" }]
+                    },
+                    {
+                      "list": "bullet",
+                      "runs": [{ "text": "Arabica likes altitude, shade and steady rain" }]
+                    },
+                    {
+                      "list": "bullet",
+                      "runs": [{ "text": "One tree yields about a pound of roasted coffee a year" }]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "section": "The journey",
+      "root": {
+        "id": "nd_6uoab65fbu",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s4-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Six steps from tree to roaster", "style": "$text.h1" }
+          },
+          {
+            "id": "s4-canvas",
+            "width": "fill",
+            "height": 640,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "p1",
+                "width": 480,
+                "height": 140,
+                "position": { "x": 0, "y": 0 },
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "padding": "$space.md",
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.primary", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "nd_jucn569oa1",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "1. Grow",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "a1",
+                "width": 112,
+                "height": 24,
+                "position": { "x": 496, "y": 58 },
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "p2",
+                "width": 480,
+                "height": 140,
+                "position": { "x": 624, "y": 0 },
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "padding": "$space.md",
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.primary", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "nd_40wqu1yswx",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "2. Pick",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "a2",
+                "width": 112,
+                "height": 24,
+                "position": { "x": 1120, "y": 58 },
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "p3",
+                "width": 480,
+                "height": 140,
+                "position": { "x": 1248, "y": 0 },
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "padding": "$space.md",
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.primary", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "nd_72pjikx552",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "3. Process",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "n1",
+                "width": 480,
+                "position": { "x": 0, "y": 152 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Shade-grown trees on high slopes",
+                  "style": "$text.small",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "n2",
+                "width": 480,
+                "position": { "x": 624, "y": 152 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Ripe cherries by hand, in passes",
+                  "style": "$text.small",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "n3",
+                "width": 480,
+                "position": { "x": 1248, "y": 152 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Pulp removed, beans washed and dried",
+                  "style": "$text.small",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "c1",
+                "width": 1248,
+                "height": 130,
+                "position": { "x": 240, "y": 232 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 1, "y": 0 },
+                  "to": { "x": 0, "y": 1 },
+                  "end": "triangle",
+                  "color": "$color.muted",
+                  "width": 3,
+                  "dash": "dashed"
+                }
+              },
+              {
+                "id": "p4",
+                "width": 480,
+                "height": 140,
+                "position": { "x": 0, "y": 380 },
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "padding": "$space.md",
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.secondary", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "nd_ralzvwnfka",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "4. Mill and grade",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "a3",
+                "width": 112,
+                "height": 24,
+                "position": { "x": 496, "y": 438 },
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "p5",
+                "width": 480,
+                "height": 140,
+                "position": { "x": 624, "y": 380 },
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "padding": "$space.md",
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.secondary", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "nd_hd060kynwj",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "5. Ship",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "a4",
+                "width": 112,
+                "height": 24,
+                "position": { "x": 1120, "y": 438 },
+                "kind": "element",
+                "type": "line",
+                "props": { "end": "triangle", "color": "$color.muted", "width": 4 }
+              },
+              {
+                "id": "p6",
+                "width": 480,
+                "height": 140,
+                "position": { "x": 1248, "y": 380 },
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "padding": "$space.md",
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.secondary", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "nd_ai3q575v3d",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "6. Roast",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "n4",
+                "width": 480,
+                "position": { "x": 0, "y": 532 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Hulled, sorted by size and defects",
+                  "style": "$text.small",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "n5",
+                "width": 480,
+                "position": { "x": 624, "y": 532 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "60 kg jute bags in containers",
+                  "style": "$text.small",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "n6",
+                "width": 480,
+                "position": { "x": 1248, "y": 532 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Heat turns green beans brown",
+                  "style": "$text.small",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "root": {
+        "id": "nd_0zu078gauf",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s5-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Coffee took 1,100 years to conquer the world",
+              "style": "$text.h1"
+            }
+          },
+          {
+            "id": "s5-canvas",
+            "width": "fill",
+            "height": 640,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "spine",
+                "width": 1728,
+                "height": 24,
+                "position": { "x": 0, "y": 268 },
+                "kind": "element",
+                "type": "line",
+                "props": { "color": "$color.border", "width": 4 }
+              },
+              {
+                "id": "d1",
+                "width": 32,
+                "height": 32,
+                "position": { "x": 157, "y": 264 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "$color.primary" }
+              },
+              {
+                "id": "d2",
+                "width": 32,
+                "height": 32,
+                "position": { "x": 502, "y": 264 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "$color.primary" }
+              },
+              {
+                "id": "d3",
+                "width": 32,
+                "height": 32,
+                "position": { "x": 848, "y": 264 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "$color.primary" }
+              },
+              {
+                "id": "d4",
+                "width": 32,
+                "height": 32,
+                "position": { "x": 1194, "y": 264 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "$color.primary" }
+              },
+              {
+                "id": "d5",
+                "width": 32,
+                "height": 32,
+                "position": { "x": 1539, "y": 264 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "$color.accent" }
+              },
+              {
+                "id": "y1",
+                "width": 340,
+                "position": { "x": 3, "y": 180 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "c. 850",
+                  "style": "$text.h1",
+                  "color": "$color.primary",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "y2",
+                "width": 340,
+                "position": { "x": 348, "y": 180 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "1450s",
+                  "style": "$text.h1",
+                  "color": "$color.primary",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "y3",
+                "width": 340,
+                "position": { "x": 694, "y": 180 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "1650",
+                  "style": "$text.h1",
+                  "color": "$color.primary",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "y4",
+                "width": 340,
+                "position": { "x": 1040, "y": 180 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "1727",
+                  "style": "$text.h1",
+                  "color": "$color.primary",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "y5",
+                "width": 340,
+                "position": { "x": 1385, "y": 180 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "1901",
+                  "style": "$text.h1",
+                  "color": "$color.accent",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "t1",
+                "width": 340,
+                "position": { "x": 3, "y": 330 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Ethiopian highlands: goats and a legend",
+                  "style": "$text.body",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "t2",
+                "width": 340,
+                "position": { "x": 348, "y": 330 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Yemen: Sufi monks brew it to stay awake",
+                  "style": "$text.body",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "t3",
+                "width": 340,
+                "position": { "x": 694, "y": 330 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Oxford opens England's first coffeehouse",
+                  "style": "$text.body",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "t4",
+                "width": 340,
+                "position": { "x": 1040, "y": 330 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Brazil plants its first trees",
+                  "style": "$text.body",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "t5",
+                "width": 340,
+                "position": { "x": 1385, "y": 330 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Instant coffee is patented",
+                  "style": "$text.body",
+                  "align": "center"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "section": "Where the money goes",
+      "root": {
+        "id": "nd_h81godozoz",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s8-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Every step multiplies the value", "style": "$text.h1" }
+          },
+          {
+            "id": "s8-canvas",
+            "width": "fill",
+            "height": 640,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "stair1",
+                "width": 400,
+                "height": 160,
+                "position": { "x": 0, "y": 480 },
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.xs", "padding": "$space.md" },
+                "style": { "fill": "$color.secondary", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "nd_we99izikh9",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Cherry",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary"
+                    }
+                  },
+                  {
+                    "id": "nd_wlqbimuj4o",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "$0.30",
+                      "style": "$text.lead",
+                      "color": "$color.on-primary"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "stair2",
+                "width": 400,
+                "height": 300,
+                "position": { "x": 442, "y": 340 },
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.xs", "padding": "$space.md" },
+                "style": { "fill": "$color.secondary", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "nd_t2g4yz9no2",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Green bean",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary"
+                    }
+                  },
+                  {
+                    "id": "nd_cps3hayu3j",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "$1.50",
+                      "style": "$text.lead",
+                      "color": "$color.on-primary"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "stair3",
+                "width": 400,
+                "height": 440,
+                "position": { "x": 884, "y": 200 },
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.xs", "padding": "$space.md" },
+                "style": { "fill": "$color.secondary", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "nd_46wuzpfrnd",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Roasted bag",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary"
+                    }
+                  },
+                  {
+                    "id": "nd_wjc4mfcmma",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "$12",
+                      "style": "$text.lead",
+                      "color": "$color.on-primary"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "stair4",
+                "width": 400,
+                "height": 580,
+                "position": { "x": 1326, "y": 60 },
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.xs", "padding": "$space.md" },
+                "style": { "fill": "$color.primary", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "nd_keacl1f5a3",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Cafe cups",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary"
+                    }
+                  },
+                  {
+                    "id": "nd_1qgekz8rgo",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "$40",
+                      "style": "$text.lead",
+                      "color": "$color.on-primary"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "stair-note",
+                "width": 800,
+                "position": { "x": 0, "y": 0 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Illustrative value of one pound of coffee",
+                  "style": "$text.body",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "root": {
+        "id": "nd_78himi6etp",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s9-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "One country grows over a third of our coffee",
+              "style": "$text.h1"
+            }
+          },
+          {
+            "id": "s9-chart",
+            "width": "fill",
+            "height": 640,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "lg-a-sw",
+                "width": 28,
+                "height": 28,
+                "position": { "x": 0, "y": 8 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.primary", "radius": 6 }
+              },
+              {
+                "id": "lg-a",
+                "width": 360,
+                "position": { "x": 44, "y": 6 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Mostly arabica", "style": "$text.body" }
+              },
+              {
+                "id": "lg-r-sw",
+                "width": 28,
+                "height": 28,
+                "position": { "x": 420, "y": 8 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.secondary", "radius": 6 }
+              },
+              {
+                "id": "lg-r",
+                "width": 360,
+                "position": { "x": 464, "y": 6 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Mostly robusta", "style": "$text.body" }
+              },
+              {
+                "id": "axis",
+                "width": 24,
+                "height": 540,
+                "position": { "x": 290, "y": 70 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "color": "$color.border",
+                  "width": 3
+                }
+              },
+              {
+                "id": "l1",
+                "width": 260,
+                "position": { "x": 0, "y": 92 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Brazil", "style": "$text.h3", "align": "right" }
+              },
+              {
+                "id": "b1",
+                "width": 1184,
+                "height": 70,
+                "position": { "x": 302, "y": 84 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.primary", "radius": 6 }
+              },
+              {
+                "id": "v1",
+                "width": 200,
+                "position": { "x": 1502, "y": 92 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "37%", "style": "$text.h3" }
+              },
+              {
+                "id": "l2",
+                "width": 260,
+                "position": { "x": 0, "y": 202 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Vietnam", "style": "$text.h3", "align": "right" }
+              },
+              {
+                "id": "b2",
+                "width": 544,
+                "height": 70,
+                "position": { "x": 302, "y": 194 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.secondary", "radius": 6 }
+              },
+              {
+                "id": "v2",
+                "width": 200,
+                "position": { "x": 862, "y": 202 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "17%", "style": "$text.h3" }
+              },
+              {
+                "id": "l3",
+                "width": 260,
+                "position": { "x": 0, "y": 312 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Colombia", "style": "$text.h3", "align": "right" }
+              },
+              {
+                "id": "b3",
+                "width": 256,
+                "height": 70,
+                "position": { "x": 302, "y": 304 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.primary", "radius": 6 }
+              },
+              {
+                "id": "v3",
+                "width": 200,
+                "position": { "x": 574, "y": 312 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "8%", "style": "$text.h3" }
+              },
+              {
+                "id": "l4",
+                "width": 260,
+                "position": { "x": 0, "y": 422 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Indonesia", "style": "$text.h3", "align": "right" }
+              },
+              {
+                "id": "b4",
+                "width": 224,
+                "height": 70,
+                "position": { "x": 302, "y": 414 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.secondary", "radius": 6 }
+              },
+              {
+                "id": "v4",
+                "width": 200,
+                "position": { "x": 542, "y": 422 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "7%", "style": "$text.h3" }
+              },
+              {
+                "id": "l5",
+                "width": 260,
+                "position": { "x": 0, "y": 532 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "Ethiopia", "style": "$text.h3", "align": "right" }
+              },
+              {
+                "id": "b5",
+                "width": 160,
+                "height": 70,
+                "position": { "x": 302, "y": 524 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "rect", "fill": "$color.primary", "radius": 6 }
+              },
+              {
+                "id": "v5",
+                "width": 200,
+                "position": { "x": 478, "y": 532 },
+                "kind": "element",
+                "type": "text",
+                "props": { "content": "5%", "style": "$text.h3" }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {},
+  "motionLevel": "lively",
+  "theme": {
+    "name": "Paper",
+    "colors": {
+      "background": "#fbf8f3",
+      "surface": "#f1ebe1",
+      "text": "#1d1a16",
+      "muted": "#5f574d",
+      "border": "#e2d8c8",
+      "primary": "#8a3b12",
+      "on-primary": "#ffffff",
+      "secondary": "#1f5f7a",
+      "accent": "#b4235a",
+      "success": "#2f7a3b",
+      "danger": "#b42318"
+    },
+    "fonts": {
+      "heading": "Fraunces, Georgia, serif",
+      "body": "Lora, Georgia, serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 700,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 650,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": { "font": "heading", "size": 56, "weight": 600, "lineHeight": 1.15 },
+      "h3": { "font": "heading", "size": 40, "weight": 600, "lineHeight": 1.2 },
+      "lead": { "font": "body", "size": 48, "weight": 400, "lineHeight": 1.5 },
+      "body": { "font": "body", "size": 32, "weight": 400, "lineHeight": 1.5 },
+      "small": { "font": "body", "size": 24, "weight": 400, "lineHeight": 1.4 },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 500,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.02
+      },
+      "code": { "font": "mono", "size": 26, "weight": 400, "lineHeight": 1.5 }
+    },
+    "space": { "xs": 8, "sm": 16, "md": 32, "lg": 64, "xl": 96, "xxl": 160 },
+    "radius": { "sm": 4, "md": 8, "lg": 16, "full": 9999 },
+    "shadow": {
+      "sm": { "x": 0, "y": 2, "blur": 6, "color": "#0000001a" },
+      "md": { "x": 0, "y": 8, "blur": 24, "color": "#00000026" },
+      "lg": { "x": 0, "y": 24, "blur": 64, "color": "#00000033" }
+    },
+    "motion": {
+      "fast": 240,
+      "normal": 480,
+      "slow": 800,
+      "stagger": 100,
+      "enter": "ease-out",
+      "exit": "ease-in",
+      "move": "ease-in-out",
+      "transition": { "type": "fade", "duration": "$motion.slow" }
+    }
+  }
+}
