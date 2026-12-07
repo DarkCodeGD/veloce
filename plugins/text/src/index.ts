@@ -90,7 +90,7 @@ Headings, body copy, captions and bullet lists. Size and font come from theme te
 - \`style\`: \`"$text.display" | "$text.h1" | "$text.h2" | "$text.h3" | "$text.lead" | "$text.body" | "$text.small" | "$text.caption" | "$text.code"\` (default body). Headings (display, h1–h3) are bold; \`"$text.lead"\` is large regular-weight body text, for bullets and short paragraphs that fill a content slide (the layouts' text uses it). Each style's font (heading or body), size, weight and case (caption may be UPPERCASE) are listed in get_docs("theme").
 - \`color\`: a color token such as \`"$color.muted"\` (default \`"$color.text"\`)
 - \`align\`: \`"left" | "center" | "right" | "justify"\`; \`verticalAlign\`: \`"top" | "middle" | "bottom"\`
-- Overrides of the style, used sparingly: \`fontSize\`, \`fontWeight\`, \`font\` (\`"$font.heading"\`…), \`italic\`, \`lineHeight\`
+- Overrides of the style, used sparingly: \`fontSize\`, \`fontWeight\`, \`font\` (\`"$font.heading"\`…), \`italic\`, \`lineHeight\` (\`lineHeight\` spaces every paragraph, even one with its own \`style\`; the others give way to a paragraph's style)
 
 **Example:** a title
 \`{ "type": "text", "props": { "content": "Q3 Results", "style": "$text.h1" } }\`
@@ -118,11 +118,12 @@ export const textElement = defineElement<TextProps>({
     const render = (p: TextProps) => {
       applyBoxStyle(root, p);
       root.replaceChildren(
-        ...renderParagraphs(p.content, ctx.fields?.(), {
-          reveal: p.reveal,
-          countUp: p.countUp,
-          build: p.build,
-        }),
+        ...renderParagraphs(
+          p.content,
+          ctx.fields?.(),
+          { reveal: p.reveal, countUp: p.countUp, build: p.build },
+          { lineHeight: p.lineHeight },
+        ),
       );
     };
     render(props);
@@ -390,6 +391,12 @@ export function countedText(text: string, progress: number): string {
   });
 }
 
+/** What the layer sets for all its paragraphs, styled or not. */
+export interface LayerText {
+  /** The layer's `lineHeight`: it wins over a paragraph style's line height. */
+  lineHeight?: number | undefined;
+}
+
 /**
  * Paragraphs → DOM. Consecutive list paragraphs are grouped into real <ul>/<ol> elements
  * (nested by `level`), so lists stay semantic for screen readers and copy/paste.
@@ -398,6 +405,7 @@ export function renderParagraphs(
   content: TextContent,
   fields?: FieldValues | null,
   progress: TextProgress = {},
+  layer: LayerText = {},
 ): Node[] {
   const out: Node[] = [];
   const stack: Array<{ list: HTMLElement; type: "bullet" | "number"; level: number }> = [];
@@ -412,7 +420,7 @@ export function renderParagraphs(
   const budget = { left: reveal >= 1 ? Number.POSITIVE_INFINITY : Math.floor(reveal * total) };
   const elements: HTMLElement[] = [];
   const element = (tag: "p" | "li", i: number) => {
-    const el = paragraphElement(tag, paragraphs[i] as Paragraph, texts[i] ?? [], budget);
+    const el = paragraphElement(tag, paragraphs[i] as Paragraph, texts[i] ?? [], budget, layer);
     elements[i] = el;
     return el;
   };
@@ -479,6 +487,7 @@ function paragraphElement(
   paragraph: Paragraph,
   texts: readonly string[],
   budget: { left: number },
+  layer: LayerText = {},
 ): HTMLElement {
   const el = document.createElement(tag);
   el.style.margin = "0";
@@ -488,7 +497,10 @@ function paragraphElement(
   if (paragraph.style) {
     // The whole style (letter-spacing and case too), so a "display" paragraph inside a body
     // layer looks exactly like a "display" layer.
+    // The layer's own line height spaces every paragraph, styled ones too: it's set on the
+    // layer to space the whole text (5 numbered "lead" points at 1.8).
     for (const [prop, value] of Object.entries(textStyleCss(paragraph.style))) {
+      if (prop === "line-height" && layer.lineHeight) continue;
       el.style.setProperty(prop, value);
     }
   }

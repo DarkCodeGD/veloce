@@ -11,6 +11,10 @@
  * a staircase, the vaccines "vs" and its two rows, a cycle. Retest 6 (D130) adds tight
  * grids, lone parts in rows (an org chart's root, a banner, a button), a heading over a
  * drawing, a hero symbol, lines that aren't timelines, a bar chart, and the coffee deck.
+ * Retest 7 (D130) adds overlapping staircases, names on diagram boxes, bigger and off-centre
+ * timeline markers, lone texts above and below, a vertical timeline's captions, a corrupt
+ * deck's repeated IDs, and the city water deck (an org chart, a timeline of dates, a focus
+ * on a stat card's figure).
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -434,18 +438,21 @@ describe("canonical layouts, retest 6 (D130)", () => {
       expect(units.find((u) => u.node.id === "big")?.role, symbol).toBe("title");
       expect(clicks(deck, slide)[0], symbol).toContain("big");
     }
-    // Beside a real title, a symbol is still a label: never the title (D3).
+    // Beside a real title, a symbol is never the title (D3); right before it in its frame
+    // (a quote's big "“"), it comes in with it (retest 7).
     const slide = createSlide({
       id: "s",
       children: [
-        element("text", { content: "→", style: "$text.display" }, { id: "big" }),
-        element("text", { content: "Next steps", style: "$text.h1" }, { id: "title" }),
+        element("text", { content: "“", style: "$text.display" }, { id: "big" }),
+        element("text", { content: "Design is how it works.", style: "$text.h1" }, { id: "title" }),
+        element("text", { content: "Steve Jobs", style: "$text.caption" }, { id: "by" }),
       ],
     });
     const deck = createDeck({ title: "t", slides: [slide] });
-    expect(choreographyUnits(slide, deck.stage).find((u) => u.role === "title")?.node.id).toBe(
-      "title",
-    );
+    const units = choreographyUnits(slide, deck.stage);
+    expect(units.find((u) => u.role === "title" && !u.companion)?.node.id).toBe("title");
+    expect(units.find((u) => u.node.id === "big")?.companion).toBe(true);
+    expect(clicks(deck, slide)[0]).toEqual(["big", "title"]);
   });
 
   it("(q) a line behind icons, or a gridline across bars, isn't a timeline", () => {
@@ -536,5 +543,197 @@ describe("canonical layouts from the coffee deck (retest 6, D130)", () => {
       ],
       deck,
     );
+  });
+});
+
+describe("canonical layouts, retest 7 (D130)", () => {
+  /** Four steps, each `dx` along and 140 px up (or down), `w` wide: overlap 1 − dx / w. */
+  const stair = (w: number, dx: number, up: boolean, cards: boolean) =>
+    // Under half the slide's height: a frame half the slide or more both ways is a section.
+    slideOf(
+      1400,
+      500,
+      [0, 1, 2, 3].map((i) => {
+        const y = (up ? 3 - i : i) * 100;
+        return cards ? card(`s${i}`, i * dx, y, w, 160) : rect(`s${i}`, i * dx, y, w, 60);
+      }),
+    );
+
+  it("(s) a staircase reads left to right however much its steps overlap", () => {
+    for (const overlap of [0, 0.33, 0.6, 0.8]) {
+      for (const up of [true, false]) {
+        for (const cards of [false, true]) {
+          const w = 300;
+          const slide = stair(w, Math.round(w * (1 - overlap)) || 1, up, cards);
+          expectReads(slide, ["s0", "s1", "s2", "s3"]);
+        }
+      }
+    }
+  });
+
+  it("(t) an h2 or h3 name on a diagram's box is its label: the diagram stays one click", () => {
+    for (const style of ["h2", "h3"]) {
+      const names = ["API", "Cache", "DB"];
+      const slide = slideOf(1200, 300, [
+        ...names.flatMap((name, i) => [
+          rect(`b${i}`, i * 400, 0, 300, 120),
+          txt(`l${i}`, name, style, i * 400 + 20, 40, 260),
+        ]),
+        line("a0", 300, 48, 100, 24),
+        line("a1", 700, 48, 100, 24),
+      ]);
+      expectReads(slide, ["b0", "l0", "b1", "l1", "b2", "l2"]);
+      const deck = createDeck({ title: "t", slides: [slide] });
+      expect(clicks(deck, slide), style).toHaveLength(2);
+    }
+  });
+
+  it("(u) timeline markers: numbered circles, a dot off the line, a dot hanging from it", () => {
+    const timeline = (size: number, off: number, numbered: boolean) => {
+      const children: Node[] = [line("spine", 0, 88, 1100, 24)];
+      for (let i = 0; i < 4; i++) {
+        const [x, y] = [60 + i * 250 - size / 2, 100 - size / 2 + off];
+        children.push(ell(`d${i}`, x, y, size, size));
+        if (numbered) {
+          children.push(
+            txt(`n${i}`, String(i + 1), "caption", x + size / 2 - 8, y + size / 2 - 12, 20),
+          );
+        }
+        children.push(txt(`y${i}`, `${2020 + i}`, "h3", x - 20, 150, 120));
+        children.push(txt(`c${i}`, `Event ${i} happened here`, "body", x - 20, 210, 200));
+      }
+      return slideOf(1200, 400, children);
+    };
+    for (const [size, off, numbered] of [
+      [56, 0, true],
+      [64, 0, true],
+      [12, 5, false],
+      [24, 12, false],
+    ] as const) {
+      const slide = timeline(size, off, numbered);
+      const deck = createDeck({ title: "t", slides: [slide] });
+      const steps = clicks(deck, slide);
+      const label = `${size} px, ${off} off`;
+      expect(steps[0], label).toEqual(["t", "spine"]);
+      expect(steps.slice(1), label).toEqual(
+        [0, 1, 2, 3].map((i) => [`d${i}`, ...(numbered ? [`n${i}`] : []), `y${i}`, `c${i}`]),
+      );
+    }
+  });
+
+  it("(v) a lone text: above everything first, below everything last", () => {
+    const cards = [0, 1, 2].map((i) => card(`c${i}`, i * 400, 150, 300, 200));
+    const summary = "Together these three plans cover every team size";
+    expectReads(slideOf(1200, 500, [...cards, txt("sum", summary, "body", 100, 440, 1000)]), [
+      "c0",
+      "c1",
+      "c2",
+      "sum",
+    ]);
+    expectReads(
+      slideOf(1200, 500, [...cards, txt("foot", "Prices exclude tax", "small", 800, 460, 400)]),
+      ["c0", "c1", "c2", "foot"],
+    );
+    expectReads(
+      slideOf(1200, 500, [txt("head", "Choose the plan that fits", "body", 200, 0, 800), ...cards]),
+      ["head", "c0", "c1", "c2"],
+    );
+  });
+
+  it("(w) a vertical timeline: a caption set below and right of its dot is its event's", () => {
+    const children: Node[] = [
+      element(
+        "line",
+        { from: { x: 0.5, y: 0 }, to: { x: 0.5, y: 1 } },
+        { id: "spine", ...free(90, 0, 24, 480) },
+      ),
+    ];
+    for (let i = 0; i < 4; i++) {
+      const y = 40 + i * 120 - 8;
+      children.push(ell(`d${i}`, 94, y, 16, 16));
+      children.push(txt(`c${i}`, "Event number happened here", "body", 190, y + 24, 300));
+    }
+    const slide = slideOf(900, 560, children);
+    const deck = createDeck({ title: "t", slides: [slide] });
+    const timeline = choreographyUnits(slide, deck.stage).find((u) => u.events);
+    expect(timeline?.events?.slice(1).map((e) => e.map((n) => n.id))).toEqual(
+      [0, 1, 2, 3].map((i) => [`d${i}`, `c${i}`]),
+    );
+  });
+
+  it("(x) a corrupt deck's repeated IDs never hang choreography", () => {
+    const slide = slideOf(1000, 400, [rect("d", 0, 0, 100, 100), rect("e", 200, 0, 100, 100)]);
+    const deck = createDeck({ title: "t", slides: [slide] });
+    for (const motionLevel of MOTION_LEVELS) {
+      for (const pacing of CHOREOGRAPHY_PACINGS) {
+        expect(
+          choreograph({ ...deck, motionLevel }, slide, { pacing }).animations.length,
+        ).toBeGreaterThan(0);
+      }
+    }
+    // The root's own ID on a child, too.
+    const root = createSlide({
+      id: "s2",
+      children: [element("text", { content: "Title", style: "$text.h1" }, { id: "t" })],
+    });
+    const echo = {
+      ...root,
+      root: {
+        ...root.root,
+        children: [...root.root.children, rect(root.root.id, 0, 0, 100, 100)],
+      },
+    } as Slide;
+    expect(() => choreograph(deck, echo, { pacing: "build" })).not.toThrow();
+  });
+});
+
+describe("canonical layouts from the city water deck (retest 7, D130)", () => {
+  const file = new URL("./fixtures/choreography/city-water.json", import.meta.url);
+  const valid = validateDeck(JSON.parse(readFileSync(file, "utf8")));
+  if (!valid.ok) throw new Error(valid.errors[0]?.message);
+  const deck = valid.deck;
+  const slideOf = (id: string) =>
+    ({ ...deck.slides.find((s) => s.id === id), motionLevel: undefined }) as Slide;
+
+  it("s9: an org chart: the root with its line and bus, then a department a click", () => {
+    const slide = slideOf("s9");
+    expectReads(slide, ["o-root", "o-a", "o-b", "o-c"], deck);
+    expect(clicks(deck, slide)).toEqual([
+      ["s9-title"],
+      ["o-root", "o-l0", "o-h"],
+      ["o-a", "o-a-d", "o-l1"],
+      ["o-b", "o-b-d", "o-l2"],
+      ["o-c", "o-c-d", "o-l3"],
+    ]);
+  });
+
+  it("s6: a timeline of dates: nothing counts up, each event dot, year, caption", () => {
+    const slide = slideOf("s6");
+    for (const motionLevel of MOTION_LEVELS) {
+      const { animations } = choreograph({ ...deck, motionLevel }, slide, { pacing: "build" });
+      expect(
+        animations.some((a) => a.effect?.name === "count-up"),
+        motionLevel,
+      ).toBe(false);
+    }
+    expect(clicks(deck, slide).slice(1)).toEqual(
+      [1, 2, 3, 4].map((n) => [`d${n}`, `y${n}`, `c${n}`]),
+    );
+  });
+
+  it("s5: focus on a stat card's figure: everything with the slide, then it pulses", () => {
+    const slide = slideOf("s5");
+    for (const motionLevel of MOTION_LEVELS) {
+      const { animations } = choreograph({ ...deck, motionLevel }, slide, {
+        pacing: "focus",
+        emphasize: ["k2-n"],
+      });
+      const steps = scheduleSlide({ ...slide, animations });
+      expect(steps, motionLevel).toHaveLength(2);
+      expect(
+        steps[1]?.animations.map((a) => a.animation.target),
+        motionLevel,
+      ).toEqual(["k2-n"]);
+    }
   });
 });

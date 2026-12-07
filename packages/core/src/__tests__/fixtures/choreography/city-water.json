@@ -1,0 +1,615 @@
+{
+  "id": "dk_dws4ddc1u1",
+  "formatVersion": 3,
+  "meta": { "title": "How a City Gets Its Water" },
+  "stage": { "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "s5",
+      "section": "By the numbers",
+      "root": {
+        "id": "nd_kqpqeue8ld",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": 64,
+          "padding": { "x": 96, "y": 96 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s5-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "A giant system, mostly hidden underground", "style": "$text.h1" }
+          },
+          {
+            "id": "s5-grid",
+            "width": "fill",
+            "kind": "frame",
+            "layout": { "mode": "grid", "columns": 3, "gap": 32 },
+            "children": [
+              {
+                "id": "k1",
+                "height": 520,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "padding": 48, "justify": "center" },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.border", "width": 2 },
+                  "radius": "$radius.lg"
+                },
+                "children": [
+                  {
+                    "id": "k1-n",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "2.2M mi",
+                      "style": "$text.display",
+                      "color": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "k1-c",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "of water mains under American streets",
+                      "style": "$text.lead",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "k2",
+                "height": 520,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "padding": 48, "justify": "center" },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.border", "width": 2 },
+                  "radius": "$radius.lg"
+                },
+                "children": [
+                  {
+                    "id": "k2-n",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "~15%",
+                      "style": "$text.display",
+                      "color": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "k2-c",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "of treated water leaks out before it reaches a tap",
+                      "style": "$text.lead",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "k3",
+                "height": 520,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 16, "padding": 48, "justify": "center" },
+                "style": { "fill": "$color.primary", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "k3-n",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "99.99%",
+                      "style": "$text.display",
+                      "color": "$color.on-primary"
+                    }
+                  },
+                  {
+                    "id": "k3-c",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "of viruses must be removed or inactivated",
+                      "style": "$text.lead",
+                      "color": "$color.on-primary"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "root": {
+        "id": "nd_y51wif56jb",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": 48,
+          "padding": { "x": 96, "y": 96 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s6-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Clean city water took 2,000 years to get right",
+              "style": "$text.h1"
+            }
+          },
+          {
+            "id": "s6-tl",
+            "width": "fill",
+            "height": 520,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "s6-spine",
+                "width": 1728,
+                "height": 24,
+                "position": { "x": 0, "y": 168 },
+                "kind": "element",
+                "type": "line",
+                "props": { "color": "$color.border", "width": 6 }
+              },
+              {
+                "id": "d1",
+                "width": 48,
+                "height": 48,
+                "position": { "x": 108, "y": 156 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "$color.primary" }
+              },
+              {
+                "id": "d2",
+                "width": 48,
+                "height": 48,
+                "position": { "x": 540, "y": 156 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "$color.primary" }
+              },
+              {
+                "id": "d3",
+                "width": 48,
+                "height": 48,
+                "position": { "x": 972, "y": 156 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "$color.primary" }
+              },
+              {
+                "id": "d4",
+                "width": 48,
+                "height": 48,
+                "position": { "x": 1404, "y": 156 },
+                "kind": "element",
+                "type": "shape",
+                "props": { "shape": "ellipse", "fill": "$color.accent" }
+              },
+              {
+                "id": "y1",
+                "width": 360,
+                "position": { "x": 24, "y": 260 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "312 BC",
+                  "style": "$text.h1",
+                  "color": "$color.primary",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "c1",
+                "width": 360,
+                "position": { "x": 24, "y": 380 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Rome opens its first aqueduct",
+                  "style": "$text.body",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "y2",
+                "width": 360,
+                "position": { "x": 456, "y": 260 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "1854",
+                  "style": "$text.h1",
+                  "color": "$color.primary",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "c2",
+                "width": 360,
+                "position": { "x": 456, "y": 380 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "John Snow traces cholera to one London pump",
+                  "style": "$text.body",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "y3",
+                "width": 360,
+                "position": { "x": 888, "y": 260 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "1908",
+                  "style": "$text.h1",
+                  "color": "$color.primary",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "c3",
+                "width": 360,
+                "position": { "x": 888, "y": 380 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Jersey City chlorinates a city supply for the first time",
+                  "style": "$text.body",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "y4",
+                "width": 360,
+                "position": { "x": 1320, "y": 260 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "1974",
+                  "style": "$text.h1",
+                  "color": "$color.primary",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "c4",
+                "width": 360,
+                "position": { "x": 1320, "y": 380 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "US Safe Drinking Water Act sets national standards",
+                  "style": "$text.body",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "root": {
+        "id": "nd_gz6hoxgd9y",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": 32,
+          "padding": { "x": 96, "y": 96 },
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s9-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "One utility runs the whole chain", "style": "$text.h1" }
+          },
+          {
+            "id": "s9-org",
+            "width": "fill",
+            "height": 640,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "o-root",
+                "width": 560,
+                "height": 110,
+                "position": { "x": 584, "y": 0 },
+                "kind": "frame",
+                "layout": { "mode": "stack", "align": "center", "justify": "center" },
+                "style": { "fill": "$color.primary", "radius": "$radius.lg" },
+                "children": [
+                  {
+                    "id": "o-root-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "City Water Utility",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "o-l0",
+                "width": 24,
+                "height": 70,
+                "position": { "x": 852, "y": 110 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "color": "$color.secondary",
+                  "width": 4
+                }
+              },
+              {
+                "id": "o-h",
+                "width": 1152,
+                "height": 24,
+                "position": { "x": 288, "y": 168 },
+                "kind": "element",
+                "type": "line",
+                "props": { "color": "$color.secondary", "width": 4, "cap": "butt" }
+              },
+              {
+                "id": "o-l1",
+                "width": 24,
+                "height": 72,
+                "position": { "x": 276, "y": 180 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "color": "$color.secondary",
+                  "width": 4
+                }
+              },
+              {
+                "id": "o-l2",
+                "width": 24,
+                "height": 72,
+                "position": { "x": 852, "y": 180 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "color": "$color.secondary",
+                  "width": 4
+                }
+              },
+              {
+                "id": "o-l3",
+                "width": 24,
+                "height": 72,
+                "position": { "x": 1428, "y": 180 },
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "color": "$color.secondary",
+                  "width": 4
+                }
+              },
+              {
+                "id": "o-a",
+                "width": 500,
+                "height": 110,
+                "position": { "x": 38, "y": 252 },
+                "kind": "frame",
+                "layout": { "mode": "stack", "align": "center", "justify": "center" },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.secondary", "width": 3 },
+                  "radius": "$radius.lg"
+                },
+                "children": [
+                  {
+                    "id": "o-a-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Source and supply",
+                      "style": "$text.h3",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "o-b",
+                "width": 500,
+                "height": 110,
+                "position": { "x": 614, "y": 252 },
+                "kind": "frame",
+                "layout": { "mode": "stack", "align": "center", "justify": "center" },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.secondary", "width": 3 },
+                  "radius": "$radius.lg"
+                },
+                "children": [
+                  {
+                    "id": "o-b-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Treatment plants",
+                      "style": "$text.h3",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "o-c",
+                "width": 500,
+                "height": 110,
+                "position": { "x": 1190, "y": 252 },
+                "kind": "frame",
+                "layout": { "mode": "stack", "align": "center", "justify": "center" },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.secondary", "width": 3 },
+                  "radius": "$radius.lg"
+                },
+                "children": [
+                  {
+                    "id": "o-c-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Distribution network",
+                      "style": "$text.h3",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "o-a-d",
+                "width": 500,
+                "position": { "x": 38, "y": 400 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Dams, reservoirs, wells and the rights to the water",
+                  "style": "$text.body",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "o-b-d",
+                "width": 500,
+                "position": { "x": 614, "y": 400 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Operators and lab staff testing round the clock",
+                  "style": "$text.body",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "o-c-d",
+                "width": 500,
+                "position": { "x": 1190, "y": 400 },
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "Pumps, towers and crews who fix broken mains",
+                  "style": "$text.body",
+                  "color": "$color.muted",
+                  "align": "center"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {},
+  "motionLevel": "lively",
+  "theme": {
+    "name": "Waterworks",
+    "colors": {
+      "background": "#ffffff",
+      "surface": "#eef6fb",
+      "text": "#111318",
+      "muted": "#5b6170",
+      "border": "#cfe3ef",
+      "primary": "#0369a1",
+      "on-primary": "#ffffff",
+      "secondary": "#0891b2",
+      "accent": "#f59e0b",
+      "success": "#16a34a",
+      "danger": "#dc2626"
+    },
+    "fonts": {
+      "heading": "Manrope, system-ui, sans-serif",
+      "body": "Inter, system-ui, sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 800,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 700,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": { "font": "heading", "size": 56, "weight": 700, "lineHeight": 1.15 },
+      "h3": { "font": "heading", "size": 40, "weight": 600, "lineHeight": 1.2 },
+      "lead": { "font": "body", "size": 48, "weight": 400, "lineHeight": 1.4 },
+      "body": { "font": "body", "size": 32, "weight": 400, "lineHeight": 1.4 },
+      "small": { "font": "body", "size": 24, "weight": 400, "lineHeight": 1.4 },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 500,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.02
+      },
+      "code": { "font": "mono", "size": 26, "weight": 400, "lineHeight": 1.5 }
+    },
+    "space": { "xs": 8, "sm": 16, "md": 32, "lg": 64, "xl": 96, "xxl": 160 },
+    "radius": { "sm": 8, "md": 16, "lg": 32, "full": 9999 },
+    "shadow": {
+      "sm": { "x": 0, "y": 2, "blur": 6, "color": "#0000001a" },
+      "md": { "x": 0, "y": 8, "blur": 24, "color": "#00000026" },
+      "lg": { "x": 0, "y": 24, "blur": 64, "color": "#00000033" }
+    },
+    "motion": {
+      "fast": 200,
+      "normal": 400,
+      "slow": 700,
+      "stagger": 80,
+      "enter": { "cubicBezier": [0.16, 1, 0.3, 1] },
+      "exit": { "cubicBezier": [0.7, 0, 0.84, 0] },
+      "move": { "cubicBezier": [0.65, 0, 0.35, 1] },
+      "transition": { "type": "fade", "duration": "$motion.normal" }
+    }
+  }
+}

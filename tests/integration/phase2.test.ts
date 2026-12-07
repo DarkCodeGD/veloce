@@ -267,6 +267,46 @@ describe("Phase 2: an agent builds a deck the user watches live", { timeout: 60_
     },
   );
 
+  it.skipIf(!visual)(
+    "a text's lineHeight spaces its styled paragraphs too, in the measured layout (retest 7)",
+    async () => {
+      const points = ["Fix drips", "Short showers", "Full loads", "Water at dawn", "Jug in fridge"];
+      await call("upsert_slide", {
+        slide: {
+          id: "spaced",
+          layout: { mode: "stack", gap: "$space.md", padding: "$space.xl", justify: "start" },
+          children: [
+            {
+              id: "spaced-body",
+              type: "text",
+              props: {
+                content: points.map((text) => ({
+                  runs: [{ text }],
+                  list: "number",
+                  style: "$text.lead",
+                })),
+              },
+            },
+          ],
+        },
+      });
+      const height = async () => {
+        const detail = await call("get_slide", { slideId: "spaced" });
+        return Number(/spaced-body: \d+,\d+ \d+×(\d+)/.exec(detail.text)?.[1]);
+      };
+      const before = await height();
+      const op = await call("apply_ops", {
+        label: "Space the points",
+        ops: [{ op: "node.update", id: "spaced-body", set: { props: { lineHeight: 1.8 } } }],
+      });
+      expect(op.isError).toBe(false);
+      const after = await height();
+      expect(before).toBeGreaterThan(0);
+      // Lead is 1.4 in the default theme: 1.8 makes the five lines about 1.8 / 1.4 as tall.
+      expect(after / before).toBeGreaterThan(1.2);
+    },
+  );
+
   it.skipIf(!visual)("render_preview returns a real screenshot of the slide", async () => {
     const preview = await call("render_preview", { slideId: "title" });
     expect(preview.isError).toBe(false);

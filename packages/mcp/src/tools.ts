@@ -515,6 +515,10 @@ function invalidArgumentsHint(
           : '{ "op": "animation.insert", "slideId", "index", "animation" }';
     return `"index" goes on the op, next to "${inside}", not inside it: ${op} (0 = first).`;
   }
+  // An animation.insert without its slide (retest 7).
+  if (tool === "apply_ops" && issues.some((i) => i.path[0] === "ops" && i.path[2] === "slideId")) {
+    return 'animation.insert names its slide: { "op": "animation.insert", "slideId": "<slide id>", "animation": { … } } (slide IDs are in get_deck_summary). The other animation ops find the animation by its "id".';
+  }
   if (tool === "apply_ops" && stray.includes("start")) {
     return 'In apply_ops an animation says when it starts with "trigger": "onClick" (default: a new step), "withPrevious" or "afterPrevious". "start" is for set_animations steps.';
   }
@@ -1318,6 +1322,14 @@ const animateDeck = defineTool({
       return `${slideId}${own}: ${steps.length ? steps.join(" | ") : "nothing moves"}${notes.length ? `\n  Notes: ${notes.join(" ")}` : ""}`;
     });
     const pace = pacing ?? "auto";
+    // Only the level changed (every slide kept its animations): say so first, and how to
+    // re-pick what moves, so it never reads as "animated" (retest 7).
+    if (results.length === 0) {
+      return text(
+        `Only the deck's motion level changed: every slide already has animations (kept: ${kept.join(", ")}). Pass keepAnimated: false to re-pick what moves at this level (it replaces them).`,
+        levelNote(after),
+      );
+    }
     return text(
       `${label}: done. ${results.length} slide${results.length === 1 ? "" : "s"} animated, pacing "${pace}", ${moving} layer${moving === 1 ? "" : "s"} move${kept.length ? `; kept as they were: ${kept.join(", ")}` : ""}.`,
       levelNote(after),

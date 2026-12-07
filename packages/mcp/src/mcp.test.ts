@@ -1632,6 +1632,12 @@ describe("animation (D126)", () => {
       /Replaced the animations already on s1 \(\d+\)[\s\S]*undo_agent_changes/,
     );
     expect((await call("animate_deck", {})).text).toMatch(/Nothing changed: every slide already/);
+    // Retest 7: a new level alone, every slide kept, says only the level changed.
+    const level = await call("animate_deck", { level: "calm" });
+    expect(level.text).toMatch(
+      /^Only the deck's motion level changed: every slide already has animations \(kept: s1, s2, s3\)\. Pass keepAnimated: false to re-pick what moves at this level \(it replaces them\)\./,
+    );
+    expect((await deckNow()).motionLevel).toBe("calm");
   });
 
   it("won't replace animations the user made unless asked", async () => {
@@ -2091,6 +2097,20 @@ describe("op and argument mix-ups say what to do (D127 §17)", () => {
     });
     expect(typo.text).toMatch(/"sett" → "set"/);
     expect(typo.text).not.toMatch(/"slideId"|"slide"/);
+  });
+
+  it("says an animation.insert names its slide (retest 7)", async () => {
+    await connect();
+    await call("create_deck", { title: "Ops" });
+    await call("upsert_slide", { slide: { id: "s1", children: [] } });
+    const missing = await call("apply_ops", {
+      label: "Insert",
+      ops: [{ op: "animation.insert", animation: { target: "s1", effect: "fade-in" } }],
+    });
+    expect(missing.isError).toBe(true);
+    expect(missing.text).toMatch(
+      /animation\.insert names its slide: \{ "op": "animation\.insert", "slideId": "<slide id>", "animation": \{ … \} \}/,
+    );
   });
 
   it("explains index inside slide, and layout in slide.update", async () => {

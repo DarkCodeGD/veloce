@@ -4658,3 +4658,82 @@ Then, as rules (choreography header 2, 4, D1–D4):
 - **Docs (retest item 9).** get_docs("animation") says once what a drawing is (one point)
   and what a canvas of cards is (a unit a click, its notes and lines in the same click), and
   gives a short recipe for writing a diagram's or chart's steps by hand.
+
+**Retest 7 amendment and the review of 0a76e38 (2026-12-07, the city water deck
+`dk_dws4ddc1u1`, "How a City Gets Its Water").** A real agent judged the engine good on 8
+of 12 slides, OK on 3, bad on 1; a reviewer confirmed the 460 fuzz click changes of
+0a76e38 are one improvement and found six issues. Every case went into
+`canonical-layouts.test.ts` first, in two new describes: staircases at overlaps 0, 0.33,
+0.6 and 0.8 rising and falling, as rects and as cards; names on diagram boxes; numbered
+circles, a dot off the line and one hanging from it; lone texts above and below; a
+vertical timeline's captions; repeated IDs; a quote mark; and the deck's s5, s6 and s9 as
+`fixtures/choreography/city-water.json` (rebuilt from the slides' nodes, the agent's own
+animations stripped; s6 and s9 were rewritten by hand after the engine, so the input was
+reconstructed). All of them fail on 0a76e38. Then, as rules (choreography header D0–D4,
+D8, D11):
+
+- **A staircase is judged by both edges (high).** "Overlapping the one before by less
+  than half" reversed a rising staircase whose steps overlap more than half: it was taken
+  for rows. Now every band of one part is a staircase when each step's left and right
+  edges both move the same way by half a column or more, however much they overlap.
+  **Why:** what tells a staircase from a bar chart is the shared left edge of the bars, not
+  the overlap; both edges moving says climbing.
+- **A name on a box is its label (medium).** An h2 or h3 of 24 characters or less whose
+  ink's middle lies on a drawn layer painted before it is a part ("API" on its box), so
+  the diagram stays one drawing and one click. An h2 of words beside a drawing is still
+  its heading (retest 6).
+- **Timeline markers up to 64 px, anywhere across the line (medium).** Numbered circles of
+  56–64 px, a 12 px dot 5 px off the line and a 24 px dot hanging from it were missed. A
+  marker is now at most 64 px, a third of its spacing, and the line crosses its box (the
+  centred-on-the-line test is gone; `linePasses` already asks that the line cross it).
+  The third-of-the-spacing rule still keeps icons, bars and cards out. **Trade-off:** the
+  fuzz harness (600 random clutters × 15) reads 36 more or fewer clicks under build, all
+  three or more small boxes on a line becoming (or no longer being) a timeline; no target
+  lost, no new lint.
+- **A lone text above everything first, below everything last (medium-low).** Retest 6
+  sorted every lone text by its left edge, so a summary under the cards came first. Now a
+  lone text above every other layer gets the first place, one below every other layer the
+  last; the rest keep the left edge (a note over a staircase).
+- **A caption goes to its dot by its nearer edge.** In a vertical timeline a two-line
+  caption set below and right of its dot rode the next event (its middle was nearer the
+  next dot). A layer goes to the marker nearest its middle or its leading edge, whichever
+  is nearer. In each event the marker comes first, then outward from the line: year, then
+  caption (a label on a card right after its card).
+- **Repeated IDs never hang (high, corruption).** A child with the root's ID, or an ID used
+  twice, made `parentMap` point a frame at itself, and walking up looped forever. The
+  first layer with an ID is its owner and the root is never anyone's child, so the parent
+  chain is a tree.
+- **The big quote mark comes with the quote (optional).** A symbol right before or after
+  the title in its frame is the title's companion.
+- **An org chart is a network of lines (retest item 7, bad).** City s9's root line, bus and
+  stubs touch each other, not boxes, so each stub's top end was read as the box beyond the
+  bus: five clicks with a stub dangling. Lines with a tip within 8 px of another free line
+  are one network: a tip on a line names that line; each line waits for what its other tip
+  touches, and a line touching nothing itself (the bus) for the network's first part. Notes
+  now reach 100 characters (a box's two-line description). Build: title; root, its line,
+  the bus; then a department a click with its description and stub. The geometric I2
+  invariant skips a tip on another line.
+- **Nothing in a timeline counts up; era dates aren't figures (retest item 8).** City s6's
+  years ("312 BC") counted up and read "63 BC" mid-count. `isFigure` and lint treat a year
+  with its era or "circa" ("312 BC", "AD 79", "c. 850", "1500 BCE", "79 A.D.") as a date
+  ("a date (…): counting it up from 0 looks broken"), and a timeline never counts up nor
+  becomes a `number` unit; auto plays it event by event, like build.
+- **Emphasis inside a card at one-effect levels (retest item 9).** Under focus with
+  `emphasize: ["k2-n"]` (a figure in a grid of stat cards) at `calm` and `subtle`, the grid
+  took its own click and nothing pulsed: a layer plays one effect there, so the punch was
+  dropped for an own click. Now only a unit named itself gives up its pulse; a layer
+  inside it is punched (the grid with the slide, then one click pulses `k2-n`), at every
+  level.
+- **A text's `lineHeight` wins over its paragraphs' style (retest item 10, renderer).** A
+  numbered list whose paragraphs carried `style: "$text.lead"` ignored the layer's
+  `lineHeight: 1.8`: each paragraph set the style's line height inline. The layer's
+  override now spaces every paragraph, styled or not; other overrides (size, weight) still
+  give way to a paragraph's own style. **Why:** `lineHeight` is set on the layer to space
+  the whole text, and a paragraph style has no way to say "keep the layer's spacing". Unit
+  test in the text plugin, browser test in phase 2 (measured height grows).
+- **Errors and docs (retest item 11).** `animation.insert` without `slideId` says it names its
+  slide, with the op's shape. `animate_deck { level }` that keeps every slide leads with
+  "Only the deck's motion level changed…" and how to re-pick (keepAnimated: false).
+  get_docs("animation") says `emphasize` names any layer at any depth (with an example),
+  how a free-form frame is read as a drawing or a canvas (an example each), the new marker
+  and network rules, and that dates never count up.

@@ -35,7 +35,8 @@
  *   its place is plain (a free layer of free frames, or a child of the slide's column; D6,
  *   D129).
  * - I2 is judged by geometry too, not only by the engine's own ends: at each end of a free
- *   line, the nearest drawn layer there shows no later than the line.
+ *   line, the nearest drawn layer there shows no later than the line (unless the end is on
+ *   another line: a tree's bus, D4).
  *
  * The fixtures are `.veloce` documents from `decks/` (our own test output), with their
  * components, speaker notes and animations stripped.
@@ -348,6 +349,7 @@ describe("choreography invariants over real decks (D128)", () => {
       "bees",
       "bicycle",
       "black-holes",
+      "city-water",
       "coffee-roasted",
       "coffee",
       "heart",
@@ -614,6 +616,29 @@ describe("choreography invariants over real decks (D128)", () => {
               x: (line.position?.x ?? 0) + p.x * (line.width as number),
               y: (line.position?.y ?? 0) + p.y * (line.height as number),
             };
+            // A tip on another line (a tree's root line ending on its bus) is at that line,
+            // not at the box beyond it (D4 line networks, retest 7).
+            const onLine = free.some((m) => {
+              if (m === line || m.kind !== "element" || m.type !== "line" || !sized(m))
+                return false;
+              const [w, h] = [m.width as number, m.height as number];
+              const end = (k: "from" | "to", f: { x: number; y: number }) => {
+                const q = { ...f, ...(m.props[k] as object | undefined) } as {
+                  x: number;
+                  y: number;
+                };
+                return { x: (m.position?.x ?? 0) + q.x * w, y: (m.position?.y ?? 0) + q.y * h };
+              };
+              const [a, b] = [end("from", { x: 0, y: 0.5 }), end("to", { x: 1, y: 0.5 })];
+              const [dx, dy] = [b.x - a.x, b.y - a.y];
+              const len = dx * dx + dy * dy;
+              const t =
+                len === 0
+                  ? 0
+                  : Math.max(0, Math.min(1, ((at.x - a.x) * dx + (at.y - a.y) * dy) / len));
+              return Math.hypot(at.x - (a.x + t * dx), at.y - (a.y + t * dy)) <= 8;
+            });
+            if (onLine) continue;
             const near = free
               .filter(
                 (n) => n !== line && !isTextNode(n) && !(n.kind === "element" && n.type === "line"),
@@ -2021,6 +2046,12 @@ describe("the heat pump retest (D129): labels beside parts, figures in cards, wh
     }
     expect(countUpMisfit("1856")).toMatch(/a year/);
     expect(countUpMisfit("2026 roadmap")).toMatch(/a year/);
+    // Retest 7: a year with its era or "circa" is a date ("312 BC" read "63 BC" mid-count).
+    for (const t of ["312 BC", "AD 79", "c. 850", "1500 BCE", "3000 BC", "ca. 1450s", "79 A.D."]) {
+      expect(isFigure(t), t).toBe(false);
+      expect(isFigure(t, true), t).toBe(false);
+      expect(countUpMisfit(t, "h1"), t).toMatch(/a date/);
+    }
     expect(countUpMisfit("1970s")).toMatch(/a decade/);
     expect(countUpMisfit("'90s")).toMatch(/a decade/);
     expect(countUpMisfit("300–400%")).toMatch(/a range/);

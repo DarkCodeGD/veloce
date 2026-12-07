@@ -83,6 +83,23 @@ describe("text element", () => {
     expect(plain?.getAttribute("style")).toBe("margin: 0px;"); // inherits the layer's style
   });
 
+  it("spaces styled paragraphs by the layer's lineHeight, which wins over their style's (retest 7)", () => {
+    const content = [1, 2].map((n) => ({
+      runs: [{ text: `Point ${n}` }],
+      list: "number" as const,
+      style: "$text.lead" as const,
+    }));
+    const spaced = mount({ content, lineHeight: 1.8 });
+    for (const li of spaced.querySelectorAll("li")) {
+      expect(li.style.lineHeight).toBe("");
+      expect(li.style.fontSize).toBe("var(--v-text-lead-size)");
+    }
+    expect((spaced.firstElementChild as HTMLElement).style.lineHeight).toBe("1.8");
+    // Without one, the paragraph's style spaces it, as before.
+    const styled = mount({ content });
+    expect(styled.querySelector("li")?.style.lineHeight).toBe("var(--v-text-lead-line-height)");
+  });
+
   it("never interprets content as HTML (XSS)", () => {
     const container = mount({ content: '<img src=x onerror="alert(1)"><script>alert(2)</script>' });
     expect(container.querySelector("img, script")).toBeNull();
