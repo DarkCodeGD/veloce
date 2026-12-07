@@ -1,0 +1,377 @@
+{
+  "id": "visual-paragraphs",
+  "formatVersion": 3,
+  "meta": {
+    "title": "Paragraph builds reference"
+  },
+  "stage": {
+    "width": 1920,
+    "height": 1080
+  },
+  "theme": {
+    "name": "Veloce Light",
+    "colors": {
+      "background": "#ffffff",
+      "surface": "#f4f5f7",
+      "text": "#111318",
+      "muted": "#5b6170",
+      "border": "#e3e5ea",
+      "primary": "#4f46e5",
+      "on-primary": "#ffffff",
+      "secondary": "#0ea5e9",
+      "accent": "#f59e0b",
+      "success": "#16a34a",
+      "danger": "#dc2626"
+    },
+    "fonts": {
+      "heading": "Inter, system-ui, sans-serif",
+      "body": "Inter, system-ui, sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 800,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 700,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": {
+        "font": "heading",
+        "size": 56,
+        "weight": 700,
+        "lineHeight": 1.15
+      },
+      "h3": {
+        "font": "heading",
+        "size": 40,
+        "weight": 600,
+        "lineHeight": 1.2
+      },
+      "lead": {
+        "font": "body",
+        "size": 48,
+        "weight": 400,
+        "lineHeight": 1.4
+      },
+      "body": {
+        "font": "body",
+        "size": 32,
+        "weight": 400,
+        "lineHeight": 1.4
+      },
+      "small": {
+        "font": "body",
+        "size": 24,
+        "weight": 400,
+        "lineHeight": 1.4
+      },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 500,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.02
+      },
+      "code": {
+        "font": "mono",
+        "size": 26,
+        "weight": 400,
+        "lineHeight": 1.5
+      }
+    },
+    "space": {
+      "xs": 8,
+      "sm": 16,
+      "md": 32,
+      "lg": 64,
+      "xl": 96,
+      "xxl": 160
+    },
+    "radius": {
+      "sm": 8,
+      "md": 16,
+      "lg": 32,
+      "full": 9999
+    },
+    "shadow": {
+      "sm": {
+        "x": 0,
+        "y": 2,
+        "blur": 6,
+        "color": "#0000001a"
+      },
+      "md": {
+        "x": 0,
+        "y": 8,
+        "blur": 24,
+        "color": "#00000026"
+      },
+      "lg": {
+        "x": 0,
+        "y": 24,
+        "blur": 64,
+        "color": "#00000033"
+      }
+    },
+    "motion": {
+      "fast": 200,
+      "normal": 400,
+      "slow": 700,
+      "stagger": 80,
+      "enter": {
+        "cubicBezier": [0.16, 1, 0.3, 1]
+      },
+      "exit": {
+        "cubicBezier": [0.7, 0, 0.84, 0]
+      },
+      "move": {
+        "cubicBezier": [0.65, 0, 0.35, 1]
+      }
+    }
+  },
+  "slides": [
+    {
+      "id": "build",
+      "animations": [
+        {
+          "id": "an-p1",
+          "target": "build-body",
+          "effect": {
+            "name": "paragraph-in",
+            "params": {
+              "paragraph": 1
+            }
+          }
+        },
+        {
+          "id": "an-p2",
+          "target": "build-body",
+          "effect": {
+            "name": "paragraph-in",
+            "params": {
+              "paragraph": 2
+            }
+          }
+        },
+        {
+          "id": "an-p3",
+          "target": "build-body",
+          "effect": {
+            "name": "paragraph-in",
+            "params": {
+              "paragraph": 3
+            }
+          }
+        }
+      ],
+      "root": {
+        "id": "build-root",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "align": "stretch",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "build-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "One paragraph per click",
+              "style": "$text.h1"
+            }
+          },
+          {
+            "id": "build-content",
+            "kind": "frame",
+            "width": "fill",
+            "layout": {
+              "mode": "stack",
+              "direction": "column",
+              "gap": "$space.md"
+            },
+            "children": [
+              {
+                "id": "build-body",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": [
+                    {
+                      "runs": [
+                        {
+                          "text": "Alpha: the first point"
+                        }
+                      ],
+                      "list": "bullet"
+                    },
+                    {
+                      "runs": [
+                        {
+                          "text": "Alpha's detail comes with it"
+                        }
+                      ],
+                      "list": "bullet",
+                      "level": 1
+                    },
+                    {
+                      "runs": [
+                        {
+                          "text": "Beta: the second point"
+                        }
+                      ],
+                      "list": "bullet"
+                    },
+                    {
+                      "runs": [
+                        {
+                          "text": "Gamma: the third, "
+                        },
+                        {
+                          "text": "bold",
+                          "bold": true
+                        },
+                        {
+                          "text": " and "
+                        },
+                        {
+                          "text": "linked",
+                          "link": "https://veloce.dev"
+                        }
+                      ],
+                      "list": "bullet"
+                    }
+                  ],
+                  "style": "$text.lead"
+                }
+              },
+              {
+                "id": "build-note",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "This note never moves: waiting paragraphs keep their place.",
+                  "style": "$text.body",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cascade",
+      "animations": [
+        {
+          "id": "an-cascade",
+          "target": "cascade-body",
+          "trigger": "withPrevious",
+          "effect": {
+            "name": "paragraph-in"
+          }
+        }
+      ],
+      "root": {
+        "id": "cascade-root",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "direction": "column",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "align": "stretch",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "cascade-title",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Every paragraph in turn",
+              "style": "$text.h1"
+            }
+          },
+          {
+            "id": "cascade-content",
+            "kind": "frame",
+            "width": "fill",
+            "layout": {
+              "mode": "stack",
+              "direction": "column",
+              "gap": "$space.md"
+            },
+            "children": [
+              {
+                "id": "cascade-body",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": [
+                    {
+                      "runs": [
+                        {
+                          "text": "Measure"
+                        }
+                      ],
+                      "list": "number"
+                    },
+                    {
+                      "runs": [
+                        {
+                          "text": "Decide"
+                        }
+                      ],
+                      "list": "number"
+                    },
+                    {
+                      "runs": [
+                        {
+                          "text": "Ship"
+                        }
+                      ],
+                      "list": "number"
+                    },
+                    {
+                      "runs": [
+                        {
+                          "text": "Learn"
+                        }
+                      ],
+                      "list": "number"
+                    }
+                  ],
+                  "style": "$text.lead"
+                }
+              },
+              {
+                "id": "cascade-note",
+                "kind": "element",
+                "type": "text",
+                "props": {
+                  "content": "One animation: a cascade, each $motion.stagger after the last.",
+                  "style": "$text.body",
+                  "color": "$color.muted"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {}
+}

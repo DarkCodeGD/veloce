@@ -94,7 +94,8 @@ Pure TypeScript with no DOM and no Node APIs, used by every other package.
 - **Choreography** (`choreography.ts`, D121): "Animate this slide". A pure, rule-based
   engine reads a slide's units (layers, cards, lists) and roles in reading order, and turns
   a pacing plus the layers to punch into ordinary animations, as much as the slide's level
-  reaches. `replaceAnimationsOps` swaps them in as one transaction; `choreographDeck` does every
+  reaches (a text of bullets builds a paragraph per click, D130). `replaceAnimationsOps`
+  swaps them in as one transaction; `choreographDeck` does every
   slide at once. The editor's Animate panel calls it, and MCP will too.
 - **2.5D** (D112): `perspective` on frames and `depth` on layers are document fields; the
   renderer draws them (`frameSpaceCss`, `drawnCss`), and the editor's gestures undo the
@@ -194,8 +195,9 @@ is normalized into plain ops before it reaches core. Choreography is core's
   params schema and a pure `resolve` that turns params, the target and the level's tokens
   into keyframe tracks), and registers them in a registry that core uses to validate props
   and effects (`applyContext`) and players use to resolve effects (`resolveEffect`). Every
-  element and effect passes its conformance kit. The built-in ones (`text` with typewriter
-  and count-up, `shape` with its outline kinds, `image`, `line` and `vector` from the
+  element and effect passes its conformance kit. The built-in ones (`text` with typewriter,
+  count-up and paragraph-in, which builds one text a paragraph at a time through the
+  animation-only `build` prop, D130, `shape` with its outline kinds, `image`, `line` and `vector` from the
   `vector` plugin (D127), and `effects` with the entrances, exits and emphasis) use the same public API
   (`packages/builtins` bundles them).
 

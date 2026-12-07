@@ -8,6 +8,8 @@ import { DeckSchema } from "../schema/deck.js";
 import { isFreeLayer, NodeSchema } from "../schema/node.js";
 import { PaintSchema } from "../schema/paint.js";
 import {
+  paragraphGroupCount,
+  paragraphGroups,
   RichTextSchema,
   TextContentSchema,
   toParagraphs,
@@ -155,6 +157,31 @@ describe("text content helpers", () => {
       { runs: [{ text: "b" }] },
     ]);
     expect(toPlainText(toParagraphs("a\nb"))).toBe("a\nb");
+  });
+
+  it("groups paragraphs for a build: sub-bullets with their parent, blank lines with the one before (D130)", () => {
+    const b = (text: string, level?: number) => ({
+      runs: [{ text }],
+      list: "bullet" as const,
+      ...(level !== undefined && { level }),
+    });
+    expect(
+      paragraphGroups([
+        { runs: [] }, // blank before any text: joins the first group
+        { runs: [{ text: "Intro" }] },
+        b("One"),
+        b("One.a", 1),
+        b("One.a.i", 2),
+        { runs: [{ text: "" }] },
+        b("Two"),
+        { runs: [{ text: "", field: "slideNumber" }] }, // a field shows: its own paragraph
+        b("Deep first", 1),
+        b("Shallower", 0),
+      ]),
+    ).toEqual([0, 0, 1, 1, 1, 1, 2, 3, 4, 5]);
+    expect(paragraphGroups("a\n\nb")).toEqual([0, 0, 1]);
+    expect(paragraphGroupCount("a\nb\nc")).toBe(3);
+    expect(paragraphGroupCount([])).toBe(0);
   });
 });
 

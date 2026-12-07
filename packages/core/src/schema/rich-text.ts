@@ -75,3 +75,47 @@ export function toPlainText(content: TextContent): string {
   if (typeof content === "string") return content;
   return content.map((p) => p.runs.map((r) => r.text).join("")).join("\n");
 }
+
+/** A paragraph with nothing to show: no runs, or only empty text (a field always shows). */
+function isBlank(paragraph: Paragraph): boolean {
+  return paragraph.runs.every((run) => run.field === undefined && run.text === "");
+}
+
+/**
+ * Paragraph builds (D130): which build group each paragraph is in, 0-based, as PowerPoint's
+ * "by 1st level paragraph". A paragraph starts a group; a deeper list paragraph after a
+ * list paragraph (a sub-bullet) joins its parent's group, and a blank line joins the group
+ * before it (spacing, not a point; blank lines before any text join the first group). The
+ * `paragraph-in` effect and choreography count groups the same way through this function.
+ */
+export function paragraphGroups(content: TextContent): number[] {
+  const groups: number[] = [];
+  let group = -1;
+  /** The level of the group's first list paragraph; null for a plain one. */
+  let groupLevel: number | null = null;
+  let groupHasText = false;
+  for (const paragraph of toParagraphs(content)) {
+    const blank = isBlank(paragraph);
+    const level = paragraph.list ? (paragraph.level ?? 0) : null;
+    const joins =
+      group >= 0 &&
+      (blank || !groupHasText || (level !== null && groupLevel !== null && level > groupLevel));
+    if (!joins) {
+      group++;
+      groupHasText = false;
+      groupLevel = null;
+    }
+    if (!blank && !groupHasText) {
+      groupLevel = level;
+      groupHasText = true;
+    }
+    groups.push(group);
+  }
+  return groups;
+}
+
+/** How many build groups a text has (D130): what `paragraph-in` counts as paragraphs. */
+export function paragraphGroupCount(content: TextContent): number {
+  const groups = paragraphGroups(content);
+  return groups.length === 0 ? 0 : (groups.at(-1) ?? 0) + 1;
+}

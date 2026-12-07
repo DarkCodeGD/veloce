@@ -123,9 +123,10 @@ export interface EffectDefinition<P extends EffectParams = EffectParams> {
   /**
    * A warning when it can play on `target` but won't show well there (count-up on text with
    * no number): lint shows it with the fix (D126). It never blocks: a layer's content can
-   * change after it's animated. Omitted: no warnings.
+   * change after it's animated. `params` are the animation's, `defaultParams` filled in
+   * (paragraph-in on a paragraph the text doesn't have). Omitted: no warnings.
    */
-  check?(target: Node): { message: string; fix: string } | undefined;
+  check?(target: Node, params: P): { message: string; fix: string } | undefined;
 }
 
 export interface VelocePlugin {

@@ -7,16 +7,12 @@
  * slide without guessing (or looking at a screenshot).
  */
 
-import {
-  countUpMisfit,
-  FULL_BLEED,
-  POP_GROWTH,
-  type SlideGeometry,
-  slideGeometry,
-} from "./choreography.js";
+import { countUpMisfit, FULL_BLEED, type SlideGeometry, slideGeometry } from "./choreography.js";
+import { springOvershoot } from "./easing.js";
 import { compileSlide, type EffectResolver } from "./evaluate.js";
 import { sectionAt } from "./fields.js";
 import { parentOf } from "./layout-motion.js";
+import { paragraphBuildIssues } from "./lint-paragraphs.js";
 import {
   type BoxPoint,
   contrastRatio,
@@ -85,10 +81,12 @@ export const LINT_RULES = {
     "A shape, line or vector draws nothing: its box has no width or height, its fill is transparent with no stroke, its path has no area, its opacity is 0 with nothing animating it, or its two ends are the same point. Also one drawn so faintly it can't be seen: under 5% strength (its opacity, and its frames', times its strongest paint's alpha).",
   "invisible-graphic":
     "A line, shape or vector is painted in (nearly) the same color as what's behind it, so it can't be seen: a line in the background color, a check mark stroked in its disc's color.",
+  "paragraph-build":
+    "A text is built one paragraph per click (paragraph-in), but some of its paragraphs have no paragraph-in, so they show from the start (often after the text was edited: a bullet added).",
   "line-crosses-text":
     "A line is drawn across a text's letters (a connector or rule running through a label). A line that only touches the text, like a callout ending at its label, isn't flagged.",
   "effect-misfit":
-    "An effect plays on a layer it can't show on well: count-up on text with no number, on a step's number (\"1. Fill\") or on a year; an entrance or emphasis that grows a layer past the slide (a wide title zooming in); a loop on a connector or on a part a connector joins (the line stays while the part drifts off it).",
+    'An effect plays on a layer it can\'t show on well: count-up on text with no number, or on what\'s never a figure (a step\'s number "1. Fill", a zero-padded label "01", a year "1856", a decade "1970s", a range "300–400%", an ordinal "1st", a name "5G", a run of digits, a heading led by a number "5 tips…"); an entrance or emphasis whose grown box, scaled from its middle, passes the slide\'s edge (a wide or left-set title zooming in, a pop springing past its size, a pulse); a loop on a connector or on a part a connector joins, at any depth (the line stays while the part drifts off it).',
 } as const;
 export type LintRule = keyof typeof LINT_RULES;
 
@@ -196,6 +194,7 @@ export function lintDeck(deck: Deck, options: LintOptions = {}): LintIssue[] {
       ...matchKeyRules(slide),
       ...morphRules(deck, slide, index),
       ...depthRules(slide),
+      ...paragraphBuildIssues(slide),
       ...(options.motion ? motionRules(deck, slide, options.motion) : []),
       ...tokenRules(slide, deck.theme),
       ...visualRules(slide, options.measurements?.get(slide.id)),
@@ -522,9 +521,14 @@ function motionRules(deck: Deck, slide: Slide, hooks: MotionLintHooks): LintIssu
       });
     if (warning) misfit(warning.message, warning.fix);
     const name = typeof animation.effect === "string" ? animation.effect : animation.effect?.name;
-    // Counting up what isn't a figure (D8): a step's number, a year.
+    // Counting up what's never a figure (D8): a step's number, a year or a decade, a range,
+    // a run of digits, a heading led by a number.
     if (!warning && name === "count-up" && target.kind === "element" && target.type === "text") {
-      const why = countUpMisfit(toPlainText((target.props.content ?? "") as never));
+      const style = typeof target.props.style === "string" ? target.props.style : "";
+      const why = countUpMisfit(
+        toPlainText((target.props.content ?? "") as never),
+        style.startsWith("$text.") ? style.slice(6) : undefined,
+      );
       if (why) {
         misfit(
           `count-up on "${target.id}", ${why}.`,
@@ -533,8 +537,9 @@ function motionRules(deck: Deck, slide: Slide, hooks: MotionLintHooks): LintIssu
       }
     }
     geometry ??= slideGeometry(slide, deck.stage, deck.theme);
-    // Growing past the slide (D6): judged from each moving layer's box middle (a staggered
-    // frame's items), as it scales. A layer covering the stage may (the slide clips it).
+    // Growing past the slide (D6): each moving layer (a staggered frame's items) scales from
+    // its box's middle, where its box sits, and must stay inside the stage. Only a layer
+    // covering the stage may pass it (the slide clips it).
     const growth = growthOf(tracks, resolved?.easing ?? animation.easing);
     const movers =
       animation.stagger && target.kind === "frame"
@@ -546,19 +551,20 @@ function motionRules(deck: Deck, slide: Slide, hooks: MotionLintHooks): LintIssu
       if (!reach || (reach.width >= stageW * FULL_BLEED && reach.height >= stageH * FULL_BLEED)) {
         continue;
       }
-      const wide = reach.width * growth > stageW;
-      if (!wide && reach.height * growth <= stageH) continue;
-      const size = `${Math.round(reach.width * growth)}×${Math.round(reach.height * growth)}`;
-      const text = mover.kind === "element" && mover.type === "text" && wide;
+      const past = geometry.grownPast(mover.id, growth);
+      if (!past) continue;
+      const size = `${Math.round(past.width)}×${Math.round(past.height)}`;
+      const across = past.side === "left" || past.side === "right";
+      const text = mover.kind === "element" && mover.type === "text" && across;
       misfit(
-        `${name ?? "it"} grows "${mover.id}" to about ${growth.toFixed(2)}× (${size} px), past the ${stageW}×${stageH} slide, so it's cropped as it lands.`,
-        `Use slide-in or fade-in on "${target.id}"${text ? `, or hug its width ("width": "hug") or center it ("align": "center") so it grows from its words' middle` : ""}, or a smaller "scale".`,
+        `${name ?? "it"} grows "${mover.id}" to about ${growth.toFixed(2)}× (${size} px) from its middle, reaching about ${Math.round(past.by)} px past the slide's ${past.side} edge, so it's cropped as it lands.`,
+        `Use slide-in or fade-in on "${target.id}"${text ? `, or center it ("align": "center", its width left to fill its column) so it grows from the column's middle` : ""}, or a smaller "scale".`,
       );
       break;
     }
     // A loop on a connector, or on a part one joins: the line and the part drift apart.
     if (animation.repeat === "forever" && hasMotion(tracks)) {
-      const joined = loopOnConnector(geometry, target);
+      const joined = loopOnConnector(geometry, target, nodes);
       if (joined) misfit(joined.message, joined.fix);
     }
   }
@@ -567,17 +573,23 @@ function motionRules(deck: Deck, slide: Slide, hooks: MotionLintHooks): LintIssu
 
 /**
  * How big an animation grows its layer before it lands (D6): its largest scale on the way
- * (an exit's end aside: it's leaving), and a spring's overshoot (pop-in springs a tenth
- * past its size).
+ * (an exit's end aside: it's leaving; a pulse's peak counts), and a spring's overshoot: a
+ * scale rising from below 1 to its size swings past it by the spring's overshoot of that
+ * distance (pop-in from 0.2 at `lively` peaks near 1.11×, from 0 at `absurd` near 1.4×).
  */
 function growthOf(tracks: Record<string, unknown>, easing: unknown): number {
   const scale = tracks.scale as { at: number; value: unknown }[] | undefined;
   let most = 1;
+  let least = 1;
   for (const k of scale ?? []) {
-    if (k.at < 1 && typeof k.value === "number") most = Math.max(most, k.value);
+    if (k.at < 1 && typeof k.value === "number") {
+      most = Math.max(most, k.value);
+      least = Math.min(least, k.value);
+    }
   }
   const spring = (easing as { spring?: { bounce?: number } } | undefined)?.spring;
-  if (scale && spring && (spring.bounce ?? 0) > 0) most = Math.max(most, POP_GROWTH);
+  if (least < 1 && spring)
+    most = Math.max(most, 1 + (1 - least) * springOvershoot(spring.bounce ?? 0));
   return most;
 }
 
@@ -585,10 +597,15 @@ function growthOf(tracks: Record<string, unknown>, easing: unknown): number {
 const hasMotion = (tracks: Record<string, unknown>): boolean =>
   ["x", "y", "scale", "scaleX", "scaleY", "rotate", "rotateX", "rotateY"].some((k) => k in tracks);
 
-/** A loop on a connector, or on a layer one joins that doesn't carry the line with it. */
+/**
+ * A loop on a connector, or on a layer one joins that doesn't carry the line with it (D5):
+ * the end itself, anything inside it (a shape in the group the arrow points at), or a frame
+ * holding it.
+ */
 function loopOnConnector(
   geometry: SlideGeometry,
   target: Slide["root"]["children"][number],
+  nodes: ReadonlyMap<string, Slide["root"]["children"][number]>,
 ): { message: string; fix: string } | undefined {
   const own = geometry.connectors.get(target.id);
   if (own) {
@@ -604,6 +621,17 @@ function loopOnConnector(
       return {
         message: `"${target.id}" loops, but connector "${line}" points at ${joined === target.id ? "it" : `"${joined}" in it`}: the line stays while it drifts off.`,
         fix: `Remove the loop on "${target.id}", or loop a frame holding both "${target.id}" and "${line}".`,
+      };
+    }
+    // A part of what the connector points at (a shape in its group): it drifts off the line.
+    const around = ends.find((id) => {
+      const end = nodes.get(id);
+      return end !== undefined && containsNode(end, target.id);
+    });
+    if (around) {
+      return {
+        message: `"${target.id}" loops, but it's part of "${around}", which connector "${line}" points at: the line stays while it drifts off.`,
+        fix: `Remove the loop on "${target.id}", or loop a frame holding both "${around}" and "${line}".`,
       };
     }
   }

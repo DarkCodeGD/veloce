@@ -9,11 +9,14 @@ import {
   type EffectContext,
   type FieldValues,
   type Paragraph,
+  paragraphGroupCount,
+  paragraphGroups,
   runText,
   type TextContent,
   TextContentSchema,
   type TextRun,
   type TokenRef,
+  type Tracks,
   textStyleCss,
   tokenCssVar,
   tokenRefSchema,
@@ -21,6 +24,20 @@ import {
   toPlainText,
 } from "@veloce/core";
 import { cssColor, defineEffect, defineElement, definePlugin, z } from "@veloce/plugin-api";
+
+/** A build group's key in `build`: `p1` is the first group (D130). */
+const BuildKeySchema = z.string().regex(/^p[1-9]\d{0,3}$/, 'A build group is "p1", "p2"…');
+const OFFSET = z.number().min(-10_000).max(10_000);
+/** One build group mid-arrival: absent fields are at rest (shown, in place). */
+const BuildStateSchema = z.strictObject({
+  opacity: z.number().min(0).max(1).optional(),
+  x: OFFSET.optional(),
+  y: OFFSET.optional(),
+});
+export type BuildState = z.infer<typeof BuildStateSchema>;
+
+/** The `build` key of the 0-based group `index`. */
+export const buildKey = (index: number) => `p${index + 1}`;
 
 export const TextPropsSchema = z.strictObject({
   /** A string ("\n" separates paragraphs) or rich paragraphs with styled runs. */
@@ -49,6 +66,13 @@ export const TextPropsSchema = z.strictObject({
    * counted up from 0, 0 to 1, keeping its decimals and thousands separators. Default 1.
    */
   countUp: z.number().min(0).max(1).meta({ animationOnly: true }).optional(),
+  /**
+   * Animation only (the paragraph-in effect, D130): how far each build group (a paragraph
+   * with its sub-bullets, core's `paragraphGroups`), keyed `p1`, `p2`… from the first, has
+   * come in: its opacity and its offset from its place, in stage pixels. A group not listed
+   * is simply there; a hidden one keeps its place, so nothing reflows.
+   */
+  build: z.record(BuildKeySchema, BuildStateSchema).meta({ animationOnly: true }).optional(),
 });
 export type TextProps = z.infer<typeof TextPropsSchema>;
 
@@ -74,6 +98,8 @@ Headings, body copy, captions and bullet lists. Size and font come from theme te
 **Example:** bullets
 \`{ "content": [{ "runs": [{ "text": "Faster" }], "list": "bullet" }, { "runs": [{ "text": "Cheaper" }], "list": "bullet" }] }\`
 
+**Animating bullets:** a list in one text layer builds a paragraph per click with the \`paragraph-in\` effect (\`"params": { "paragraph": 2 }\`), its sub-bullets with it; see get_docs("animation").
+
 **Tips:** One idea per slide. Keep body text under ~40 words. Default width is "fill" and height is "hug", so text wraps to its frame.`;
 
 export const textElement = defineElement<TextProps>({
@@ -92,7 +118,11 @@ export const textElement = defineElement<TextProps>({
     const render = (p: TextProps) => {
       applyBoxStyle(root, p);
       root.replaceChildren(
-        ...renderParagraphs(p.content, ctx.fields?.(), { reveal: p.reveal, countUp: p.countUp }),
+        ...renderParagraphs(p.content, ctx.fields?.(), {
+          reveal: p.reveal,
+          countUp: p.countUp,
+          build: p.build,
+        }),
       );
     };
     render(props);
@@ -184,9 +214,110 @@ export const countUpEffect = defineEffect({
     return /\d/.test(text)
       ? undefined
       : {
-          message: `count-up has no number to count in "${target.id}" ("${text.slice(0, 40)}"), so it shows nothing.`,
+          message: `count-up has no number to count in "${target.id}" ("${text.slice(0, 40)}"): nothing counts, it only fades the text in quickly.`,
           fix: 'Use it on text with a figure ("75 %", "$4.2M"), or another entrance for words: fade-in, slide-in, typewriter.',
         };
+  },
+});
+
+/** How far a paragraph travels at `subtle`, in stage pixels: the level multiplies it. */
+const PARAGRAPH_TRAVEL = 24;
+
+/** The build groups a text layer has (a paragraph with its sub-bullets), at least 1. */
+function groupCount(target: EffectContext["target"]): number {
+  if (target.kind !== "element") return 1;
+  const parsed = TextContentSchema.safeParse(target.props.content);
+  return parsed.success ? Math.max(1, paragraphGroupCount(parsed.data)) : 1;
+}
+
+const ParagraphInParams = z.strictObject({
+  paragraph: z
+    .number()
+    .int()
+    .min(1)
+    .max(1000)
+    .describe(
+      "The paragraph it brings in, 1 being the first; a sub-bullet comes with its parent (default: every paragraph, one after another)",
+    )
+    .optional(),
+  direction: z.enum(["up", "down", "left", "right"]).describe("Which way it moves").optional(),
+  distance: z
+    .number()
+    .min(0)
+    .max(10_000)
+    .describe("How far it travels, in stage pixels; 0 fades only (default: set by the level)")
+    .optional(),
+});
+type ParagraphInParams = z.infer<typeof ParagraphInParams>;
+
+/** One group's tracks: in from hidden and `offset` away on `channel`, between `from` and `to`. */
+function arrival(
+  group: number,
+  from: number,
+  to: number,
+  channel: "x" | "y",
+  offset: number,
+): Tracks {
+  const key = `props.build.${buildKey(group)}`;
+  const round = (n: number) => Math.round(n * 1000) / 1000;
+  const span = (a: number, b: number) => [
+    { at: round(from), value: a },
+    { at: round(to), value: b },
+  ];
+  return {
+    [`${key}.opacity`]: span(0, 1),
+    ...(offset !== 0 && { [`${key}.${channel}`]: span(round(offset), 0) }),
+  };
+}
+
+export const paragraphInEffect = defineEffect<ParagraphInParams>({
+  name: "paragraph-in",
+  title: "Paragraph in",
+  description: "Brings a text's paragraphs in one by one: one per animation, or all in turn.",
+  kind: "entrance",
+  targets: ["text"],
+  paramsSchema: ParagraphInParams,
+  defaultParams: { direction: "up" },
+  aiDocs:
+    'Builds ONE text layer paragraph by paragraph (bullets in a single text, as PowerPoint\'s "by paragraph"). `paragraph`: the one it brings in, 1 being the first; a sub-bullet (a deeper `level`) and a blank line come with the paragraph before them. One animation per click, `paragraph` 1, 2, 3…, builds the list a click at a time; without `paragraph`, every paragraph comes in one after another (`$motion.stagger` apart) in one animation. Until its animation plays a paragraph is hidden but keeps its place, so nothing below it moves; a paragraph no animation brings in is simply there. Each one fades in rising from a little below (`direction`, `distance`: 24 px at `subtle`, 12 at `calm`, 96 at `absurd`; `distance: 0` fades only). For a stack of separate text layers, animate the layers instead.',
+  resolve: (p, { target, tokens }) => {
+    const { channel, sign } = {
+      up: { channel: "y", sign: -1 },
+      down: { channel: "y", sign: 1 },
+      left: { channel: "x", sign: -1 },
+      right: { channel: "x", sign: 1 },
+    }[p.direction ?? "up"] as { channel: "x" | "y"; sign: 1 | -1 };
+    // Arriving while moving up starts below its place (+y).
+    const offset = -sign * (p.distance ?? PARAGRAPH_TRAVEL * tokens.distance);
+    if (p.paragraph !== undefined) {
+      return {
+        duration: "$motion.normal",
+        easing: "$motion.enter",
+        tracks: arrival(p.paragraph - 1, 0, 1, channel, offset),
+      };
+    }
+    // Every paragraph in turn: each takes `normal` to arrive, `stagger` after the one before.
+    const count = groupCount(target);
+    const total = tokens.normal + (count - 1) * tokens.stagger;
+    const tracks: Tracks = {};
+    for (let group = 0; group < count; group++) {
+      const start = group * tokens.stagger;
+      Object.assign(
+        tracks,
+        arrival(group, start / total, (start + tokens.normal) / total, channel, offset),
+      );
+    }
+    return { duration: Math.round(total), easing: "$motion.enter", tracks };
+  },
+  check: (target, params) => {
+    if (target.kind !== "element" || target.type !== "text") return undefined;
+    const { paragraph } = params;
+    const count = groupCount(target);
+    if (paragraph === undefined || paragraph <= count) return undefined;
+    return {
+      message: `paragraph-in brings in paragraph ${paragraph} of "${target.id}", which has ${count} (a sub-bullet or a blank line counts with the paragraph before it), so it shows nothing.`,
+      fix: `Use a paragraph from 1 to ${count}, or remove this animation.`,
+    };
   },
 });
 
@@ -199,7 +330,7 @@ export const textPlugin = definePlugin({
     license: "Apache-2.0",
   },
   elements: [textElement],
-  effects: [typewriterEffect, countUpEffect],
+  effects: [typewriterEffect, countUpEffect, paragraphInEffect],
 });
 
 // ── Rendering ─────────────────────────────────────────────────────────────────────────
@@ -235,6 +366,8 @@ export interface TextProgress {
   reveal?: number | undefined;
   /** How far numbers have counted up from 0 (count-up). */
   countUp?: number | undefined;
+  /** Build groups mid-arrival (paragraph-in), keyed `p1`, `p2`…; absent: all shown. */
+  build?: Readonly<Record<string, BuildState>> | undefined;
 }
 
 /** A number as written in text: `12,500`, `4.2`, `99`. */
@@ -277,8 +410,12 @@ export function renderParagraphs(
   const reveal = progress.reveal ?? 1;
   const total = texts.flat().reduce((n, t) => n + Array.from(t).length, 0);
   const budget = { left: reveal >= 1 ? Number.POSITIVE_INFINITY : Math.floor(reveal * total) };
-  const element = (tag: "p" | "li", i: number) =>
-    paragraphElement(tag, paragraphs[i] as Paragraph, texts[i] ?? [], budget);
+  const elements: HTMLElement[] = [];
+  const element = (tag: "p" | "li", i: number) => {
+    const el = paragraphElement(tag, paragraphs[i] as Paragraph, texts[i] ?? [], budget);
+    elements[i] = el;
+    return el;
+  };
 
   for (const [i, paragraph] of paragraphs.entries()) {
     if (!paragraph.list) {
@@ -305,7 +442,36 @@ export function renderParagraphs(
     }
     top.list.append(element("li", i));
   }
+  if (progress.build) applyBuild(content, elements, progress.build);
   return out;
+}
+
+/**
+ * Draws build groups mid-arrival (D130): each paragraph of a group takes the group's
+ * opacity and offset, except one inside another of its group (a sub-bullet in its parent's
+ * <li>), which rides with it rather than fading twice. A hidden group keeps its place.
+ */
+function applyBuild(
+  content: TextContent,
+  elements: readonly HTMLElement[],
+  build: Readonly<Record<string, BuildState>>,
+): void {
+  const groups = paragraphGroups(content);
+  /** The elements styled so far in the current group: a group's paragraphs are adjacent. */
+  let styled: HTMLElement[] = [];
+  for (const [i, el] of elements.entries()) {
+    const group = groups[i] ?? 0;
+    if (i > 0 && groups[i - 1] !== group) styled = [];
+    const state = build[buildKey(group)];
+    if (!state || styled.some((parent) => parent.contains(el))) continue;
+    styled.push(el);
+    const opacity = state.opacity ?? 1;
+    if (opacity < 1) el.style.opacity = String(opacity);
+    if (opacity <= 0) el.style.visibility = "hidden"; // links in it can't be clicked
+    const x = state.x ?? 0;
+    const y = state.y ?? 0;
+    if (x !== 0 || y !== 0) el.style.transform = `translate(${x}px, ${y}px)`;
+  }
 }
 
 function paragraphElement(

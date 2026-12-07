@@ -4279,3 +4279,191 @@ invariant over the fixture decks:
   loop a connector, or count up a step number or a year. An invariant (I14) proves
   choreography never writes what lint flags.
 - **Not yet retested by a real agent** (the next session's first job).
+
+## D129 — Choreography rules refined by the heat pump retest
+
+**Status:** Accepted (2026-12-07). Amends D128's rules D0 and D3–D8 (the rules header of
+`packages/core/src/choreography.ts` is the reference); nothing in D128 is superseded.
+
+A Sonnet agent built "How a Heat Pump Works" (`dk_jl7ot5b6c0`) and found six things the
+rules got wrong or didn't say. Each is fixed as a rule an agent can predict, not as a case:
+
+1. **Labels beside parts (D3).** A note under its box ("Releases heat indoors" 12 px below
+   the condenser) sat on nothing and no line joined it, so it kept its flow place and showed
+   before the box. A label now follows, in order: the part it sits on; the part a line joins
+   it to, only when the line's end is nearer the label than any part there (otherwise an
+   arrow passing by a note made it follow the arrow's far end); the nearest part beside it,
+   by the gap between their edges, within 80 px (the connector reach, D4), the ground
+   aside; the ground it sits on; else its flow place. **Why edge gap:** centre distance
+   favours small parts over the big one the note is actually under; 80 px is the reach
+   already used for "touches", so one number. **Callout groups:** a group whose only drawn
+   parts are lines, with their labels ("Heat in" over its arrow), is read like a line, by its
+   lines' ends: it enters after the part its arrow touches, and it's a connector for D4/D5.
+   Lines no longer wait for other lines' callout labels (that pushed every line in the
+   coffee diagram to the end).
+2. **Stat cards count up (D7).** A card whose strongest role is `number` entered as itself
+   and its figure never counted. Now it enters as itself and each figure in it (D8, a large
+   style) plays `count-up` at the same moment, at the levels where a lone figure counts up
+   (`lively` and up), within the effects cap (two layers, one effect each). A list of stat
+   cards plays card by card with each count. **Why not count-up only:** the card's look must
+   still arrive; one feel per card.
+3. **Where a box sits (D0, D6).** Growth was judged by size only, so a hugging h1 (1320 px at
+   x = 96) zoomed 1.3× "fit" the 1920 px stage while its grown box started 102 px off the
+   left. Choreography now estimates each box's place (free layers by position and anchor,
+   stacks by padding/justify/align with stretch, grids by columns) and lint and
+   choreography both ask `slideGeometry().grownPast(id, growth)`. **A zoom that would pass
+   an edge starts from the most that fits** (`params.scale`, rounded down, ≥ 1.1×) rather
+   than sliding: at `absurd` most titles keep a smaller zoom (most of the I6 snapshot's
+   changes are slide-in → zoom-in at `absurd`; the rest are stat cards now counting up). Atmosphere still fades. A list's items and alike
+   siblings (D9) are judged together, so copies grow alike. **No bleed allowance:** letting
+   a layer reach a few px past the edge made full-width scrims zoom, against D128's "scrims
+   fade".
+4. **What's never a figure (D8).** Lint now flags count-up, with the reason, on a year (a
+   bare 1000–2199, or before a word that isn't a unit: "2026 roadmap"; "2000 users" is a
+   figure), a decade ("1970s", "'90s"), a range ("300–400%": both ends count from 0 at once,
+   so no figure lands; choreography doesn't count one up either), a digit run and an h1–h3
+   led by a number with no other number ("5 tips…"; "1 in 3 bites" may count when asked).
+   An all-caps abbreviation may lead a figure with a decimal or unit ("COP 3.5"), not a
+   bare code ("ISO 9001", "TOP 10").
+5. **Count-up with no number.** The message said "…, so it shows nothing"; the text fades
+   in, and the message (`plugins/text/src/index.ts`, `check`) now says so.
+6. **Loops on nested parts (D5).** A `bounce forever` on a shape inside the group an arrow
+   points at passed lint. Lint now looks inside a connector's ends at any depth, and says
+   which group the arrow points at and to loop a frame holding both.
+
+**Proven:** fixtures from the real deck (`heat-pump.json`: slides 3, 5, 6, 8;
+`heat-pump-first.json`: slide 3's first build, flat) join the invariant run; new invariants
+I15 (a label beside its part never shows first), I16 (a callout group after what its arrow
+touches), I17 (a card's figures count up with it at lively+), I18 (no zoom or pop passes the
+stage, by an independent place estimate) over every fixture slide, level and pacing; unit
+tests for `isFigure`/`countUpMisfit`; lint tests on the real slides. **Not yet retested by a
+real agent.**
+
+**Review amendment (2026-12-07).** A review found the contract "choreography never writes
+what lint flags" (I14) broken where the test's stand-in effects differed from the real ones,
+and places estimated wrong. Fixed as rules (header D0, D3, D6, D8):
+
+- **Emphasis grows too (D6).** `pulse` swells to 1 + 0.06 × distance (1.15× at `intense`):
+  on a column-wide layer it passed the slide's edge, and lint (rightly) flagged
+  choreography's own punch. A pulse now swells only as far as fits (at least 1.03×), else
+  it flashes (`flash`: no growth). **Pops grow as they really spring:** the fixed 1.1× was
+  `lively`'s; `absurd`'s spring overshoots to about 1.4×. Lint reads a spring's real
+  overshoot (`springOvershoot`, the clock's own curve), and choreography lowers a pop's
+  `bounce` to what fits (at least 0.1) before sliding it. **Why fit instead of refuse:** the
+  zoom rule already did; one rule for every growing move, and the level's feel stays.
+- **Where boxes sit (D0).** A frame with no width in a column stretches to the column (CSS's
+  default), so a row of `fill` cards shares the column's width exactly (560 px each, not
+  sized by content and clustered left, which let a 1.73× zoom crop the edge cards). Along a
+  stack, `fill` children share what the others leave, by their estimates when a sibling
+  hugs (a "Two columns" row under its title no longer reaches past the slide's bottom). A
+  wrapping row's children get no place at all: where it breaks isn't known before drawing,
+  so they're judged by size, never by a guessed line (which flagged a second-row card 635
+  px past the right edge and refused every card's growth).
+- **Figures (D8).** Not figures: a zero-padded label ("01": "01 / 02 / 03" step cards were
+  counting up and dropping the zero), ordinals ("1st"), names of a number and capitals
+  ("5G", "3D", "2FA"; "4K", "10GB" are quantities), "10% to 20%" (a range). A decade needs
+  four digits or an apostrophe ("60s" is seconds). A four-digit number before a plural is a
+  quantity ("1500 customers"), before a singular word a year ("2026 roadmap"). **Why a
+  plural:** it's the one cue without a dictionary that separates the things counted from a
+  year's topic, and it's easy to predict.
+- **Callout groups fade (D3)**, like the lines they are: scaled from small, the arrow is a
+  hairline. **A label as near two parts** (within 8 px: "vs" between two boxes) follows the
+  later of them, not whichever sorted first.
+- **Docs told an untruth:** "give a title `width: hug` to let it zoom". A short hugging title
+  set left still grows from near the left edge; the docs now say to center it.
+
+**Proven:** a new integration test (`tests/integration/phase4-choreography-lint.test.ts`)
+runs lint with the **real** built-in effects over every reference and fixture deck, every
+level and pacing: no misfit (46 before the fix). I14's stand-in now models real pulse and
+pop growth; I10 and I18 use the real growth; tests for the stat-card row, a wrapping row, a
+"Two columns" punch, a band that flashes, step cards, the figure cases, callout fades, the
+"vs" tie and the pop's spring.
+
+## D130 — Building one text layer paragraph by paragraph
+
+**Status:** Accepted (2026-12-07). From a real agent's report: a slide whose bullets are ONE
+text layer (`content` paragraphs with `list`, the "Title and content" layout's text) got
+one `slide-in` on the whole layer under `build`: no click per bullet, no warning.
+PowerPoint and Keynote build a text box "by paragraph".
+
+1. **A build group is a paragraph with what belongs to it** (`paragraphGroups` in core's
+   rich text): a paragraph starts a group; a deeper list paragraph after a list paragraph
+   (a sub-bullet) joins its parent's, as PowerPoint's default "by 1st level paragraph"; a
+   blank line joins the group before it (spacing, not a point; blank lines before any text
+   join the first). The text plugin, its effect and choreography all count through this
+   one function, so "paragraph 3" means the same thing everywhere.
+2. **An animation-only text prop, `build`** (like `reveal` and `countUp`, D117 §5): a record
+   keyed `p1`, `p2`… (the group, from 1) of `{ opacity, x, y }`, how far that group has come
+   in. A group not listed is simply there. Tracks address it by path:
+   `props.build.p2.opacity`, `props.build.p2.y`. **Why one key per group, not one
+   "paragraphs shown" counter:** the evaluator already composes per layer _and per path_
+   (D114 §3), so each group's animation is independent. Before its click, a group's first
+   animation's start holds (hidden), exactly like an entrance on a later click; deleting
+   one animation leaves that paragraph simply there instead of shifting every later one; a
+   counter would make animations depend on each other's order. **Why `x`/`y` in the prop,
+   not a motion channel:** motion channels move whole layers; a paragraph is inside one.
+3. **The `paragraph-in` effect** (text plugin, entrance, `targets: ["text"]`): params
+   `paragraph` (1 the first; omitted: every group in turn), `direction` and `distance`
+   (24 px at `subtle`, × the level's distance: 12 calm, 96 absurd; 0 fades only). One
+   paragraph: that group fades in from `distance` away over `$motion.normal` with
+   `$motion.enter`. All of them: one animation, each group `$motion.stagger` after the one
+   before, each eased on its own stretch (D114 §4), the duration covering them all. It's
+   ordinary tracks (D117 §1), so the clock, seeking, the compositor plan (properties stay
+   on the frame loop, like the typewriter), export and the timeline panel need nothing new.
+4. **Waiting paragraphs keep their place** (opacity 0 and `visibility: hidden`, so a link in
+   one can't be clicked), as PowerPoint and Keynote do and as the typewriter already does.
+   **Why not collapse them:** the text box would grow on every click and push whatever is
+   below it (and a middle-aligned text would jump); the layout stays computed once (golden
+   rule 4) and nothing reflows while presenting. A sub-bullet inside its parent's `<li>`
+   rides with it (styled once, not faded twice).
+5. **Choreography** (`choreography.ts`, rule 4 of its header). **Which texts build:** a
+   body text (by role) with two or more groups whose paragraphs read as points: list
+   paragraphs in any style but a label one (caption, small, overline, label, eyebrow), or
+   plain paragraphs in `body`/`lead` that are each a sentence (4 words or more), when
+   `paragraph-in` is installed. **Why the sentence test:** "Jane Doe / jane@acme.com / +1
+   555 0100" took three clicks and a two-line caption two; a contact block, an address or a
+   caption is one thing to read. Predictable and stated, unlike guessing from punctuation.
+   **When:** `build`: one click per group (`paragraph-in` with `paragraph` 1, 2, 3…) at
+   every level, calm included (build is about clicks), the title still with the slide, any
+   emphasis or loop after the last; `auto` and `focus`: one cascading `paragraph-in`; at
+   `calm` outside `build` it enters whole, as lists do.
+   **Wherever the text is:** alone, or an item of a list (the "Two columns" layout's two
+   bullet texts in a grid): each item's points in turn, the first column's then the
+   second's, as PowerPoint builds one placeholder after another; under `auto` the second
+   column's cascade starts after the first's (`afterPrevious`). A list of one-line texts
+   still builds one text per click (each has one group). **Why:** the same bullets built
+   point by point beside an image but whole in a grid depended on the container, not on
+   what they are. **Inside a card** (D7) a text rides with its card and never builds:
+   a card is one thing; the docs say to write steps to build it.
+   **Subtitles:** a text of bullets, or of three or more paragraphs, is never read as the
+   title's subtitle (a subtitle is a line or two); before, a lead-styled list or a short
+   passage right under an h1 entered with the heading.
+6. **Effect checks see params** (`EffectDefinition.check(target, params)`, D126): so lint
+   warns when `paragraph` is past the text's groups ("which has 3"). Existing checks ignore
+   the new argument.
+7. **No format change.** Animations and documents keep their schema: `paragraph-in` is an
+   effect name like any other and `build` is never stored (animation only, written into the
+   frame by the evaluator). A file using `paragraph-in` opened by an older Veloce gets the
+   unknown-effect warning and shows the whole text (D117 §3), so nothing is lost or
+   hidden. `formatVersion` stays 3.
+8. **Where people and agents see it:** the Animate panel's steps read "Paragraph in ·
+   paragraph 2", its settings come from the params schema (golden rule 5); agents get the
+   effect's docs in the gallery, a "Bullets in ONE text layer" line in get_docs("animation")
+   and a pointer in get_docs("element/text"). **Proven:** unit tests on grouping, rendering
+   (hidden in place, sub-bullet with its parent), the effect (conformance kit, tracks, the
+   evaluator a click at a time), choreography (build, auto, calm, subtitle, not installed);
+   a reference deck `tests/visual/decks/paragraphs.json` captured mid-build in the real
+   renderer (render_preview's path).
+9. **Lint for a build the text outgrew** (`paragraph-build`, `lint-paragraphs.ts`): a text
+   with `paragraph-in` animations for some groups but not all (usually a bullet added after
+   animating) warns that the others show from the start, and the fix names the next
+   `paragraph` to add. The opposite (a paragraph removed, so a click shows nothing) is the
+   effect's own check (§6, effect-misfit). Choreography always covers every group, so it
+   never writes either (D6's promise).
+10. **The rise near the slide's bottom edge isn't capped or linted**, like a slide-in's
+    (D6 covers growing, not travel): a paragraph starts at opacity 0 and the slide clips
+    it, so a last bullet rising 96 px at `absurd` shows faded and cut for a moment, as any
+    slide-in from below does. Revisit both together if it reads badly in a hand test.
+11. **Not yet:** an Animate-panel "By paragraph" action that writes one animation per
+    paragraph in one go (today: add `paragraph-in` and set its paragraph, once per click);
+    a real-agent retest of the docs.

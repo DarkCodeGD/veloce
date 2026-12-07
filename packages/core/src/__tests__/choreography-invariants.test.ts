@@ -24,6 +24,15 @@
  * - I13: a section's look (a filled wrapper: half the stage, the title, two cards) never
  *   changes the choreography: its bullets still build one by one.
  * - I14: lint never flags choreography's own output as an effect misfit (one reading).
+ * - I15: a free label in a drawing that sits on no part and that no line touches never shows
+ *   before the nearest drawn part beside it (within 80 px, the ground aside; D3, D129).
+ * - I16: a callout group (lines and their labels) never shows before the parts its lines'
+ *   ends touch (D3, D129).
+ * - I17: at the levels where figures count up, a card entering whole counts up the figures
+ *   in it, as it enters (D7, D8, D129).
+ * - I18: no zoom or pop grows a layer, from its box's middle, past the stage's edges, where
+ *   its place is plain (a free layer of free frames, or a child of the slide's column; D6,
+ *   D129).
  * - I2 is judged by geometry too, not only by the engine's own ends: at each end of a free
  *   line, the nearest drawn layer there shows no later than the line.
  *
@@ -42,6 +51,7 @@ import {
   isFigure,
   slideGeometry,
 } from "../choreography.js";
+import { springOvershoot } from "../easing.js";
 import type { EffectResolver } from "../evaluate.js";
 import { staggerTargets } from "../layout-motion.js";
 import { lintDeck } from "../lint.js";
@@ -99,7 +109,7 @@ function playback(deck: Deck, slide: Slide, animations: Animation[]) {
   /** Each layer's entrance effect (a staggered item: its list's). */
   const effects = new Map<string, string>();
   /** The entrances that play, per layer they move (a staggered list: each item). */
-  const growing: { id: string; effect: string; scale?: number }[] = [];
+  const growing: { id: string; effect: string; scale?: number; bounce?: number }[] = [];
   const loops: string[] = [];
   steps.forEach((step, i) => {
     for (const { animation: a, start, end, forever } of step.animations) {
@@ -119,11 +129,12 @@ function playback(deck: Deck, slide: Slide, animations: Animation[]) {
           effects.set(id, a.effect?.name ?? "fade");
         }
         if (a.effect) {
-          const scale = (a.effect.params as { scale?: unknown } | undefined)?.scale;
+          const { scale, bounce } = (a.effect.params ?? {}) as Record<string, unknown>;
           growing.push({
             id,
             effect: a.effect.name,
             ...(typeof scale === "number" && { scale }),
+            ...(typeof bounce === "number" && { bounce }),
           });
         }
       };
@@ -157,20 +168,78 @@ function playback(deck: Deck, slide: Slide, animations: Animation[]) {
   return { shows, appears, loops, nodes, parents, enters, lands, effects, growing };
 }
 
+// The built-ins' shapes, as far as lint reads them (plugins/effects): zoom-in lands from
+// 1 + 0.25 × distance, pop-in springs up from 1 − 0.5 × distance with the level's bounce,
+// pulse swells to 1 + 0.06 × distance, loops move. tests/integration runs this with the
+// real effects too.
+const BUILTIN_SHAPES: EffectResolver = (effect, { tokens }): ReturnType<EffectResolver> => {
+  const params = (effect.params ?? {}) as { scale?: number; bounce?: number };
+  switch (effect.name) {
+    case "zoom-in":
+      return {
+        tracks: { scale: [{ at: 0, value: params.scale ?? 1 + 0.25 * tokens.distance }] },
+      };
+    case "pop-in":
+      return {
+        easing: {
+          spring: {
+            bounce: params.bounce ?? Math.min(1, 0.4 * MOTION_LEVEL_SCALES[tokens.level].bounce),
+          },
+        },
+        tracks: { scale: [{ at: 0, value: Math.max(0, 1 - 0.5 * tokens.distance) }] },
+      };
+    case "pulse":
+      return {
+        tracks: { scale: [{ at: 0.5, value: params.scale ?? 1 + 0.06 * tokens.distance }] },
+      };
+    case "float":
+    case "bounce":
+      return { tracks: { y: [{ at: 0.5, value: -8 }] } };
+    default:
+      return { tracks: { opacity: [{ at: 0, value: 0 }] } };
+  }
+};
+
 // ── Independent estimates for I8–I10 (not the engine's) ───────────────────────────────
+
+/**
+ * How big a built-in move makes its layer (plugins/effects, the clock's spring): zoom-in from
+ * 1 + 0.25 × distance, pop-in springing up from 1 − 0.5 × distance with a bounce of 0.4 ×
+ * the level's (past its size by the spring's overshoot), pulse peaking at 1 + 0.06 ×
+ * distance. Params override.
+ */
+function growthOf(
+  g: { effect: string; scale?: number; bounce?: number },
+  level: keyof typeof MOTION_LEVEL_SCALES,
+): number {
+  const { distance, bounce } = MOTION_LEVEL_SCALES[level];
+  if (g.effect === "zoom-in") return g.scale ?? 1 + 0.25 * distance;
+  if (g.effect === "pulse") return g.scale ?? 1 + 0.06 * distance;
+  if (g.effect !== "pop-in") return 1;
+  const start = Math.max(0, 1 - 0.5 * distance);
+  return 1 + (1 - start) * springOvershoot(g.bounce ?? Math.min(1, 0.4 * bounce));
+}
 
 const textOf = (node: Node) =>
   node.kind === "element" && node.type === "text"
     ? toPlainText(node.props.content as never).trim()
     : "";
 const isTextNode = (node: Node | undefined) => node?.kind === "element" && node.type === "text";
-/** A figure: a short text with a digit, of at most two words, that isn't a numbered label. */
+/**
+ * A figure: a short text with a digit, of at most two words, that isn't a numbered label, a
+ * heading led by a number (a word of four letters or more after it: "10 tips"; a short unit
+ * like "60 min" or "4 km" is a figure's), a year, a decade or a range.
+ */
 const looksLikeFigure = (text: string) =>
   /\d/.test(text) &&
   text.length <= 16 &&
   text.split(/\s+/).length <= 2 &&
-  !/^[#№]?\d+[.)]?(\s|$)\p{L}/u.test(text) &&
-  !/^[#№]?\d+[.)]\s/.test(text);
+  !/^[#№]?\d+[.)]?(\s|$)\p{L}{4,}/u.test(text) &&
+  !/^[#№]?\d+[.)]\s/.test(text) &&
+  !/^[#№]\d/.test(text) &&
+  !/^(1\d|2[01])\d\d$/.test(text) &&
+  !/^\d+0s$|^['’]\d0s$/.test(text) &&
+  !/\d\s?[-–—]\s?\D{0,3}\d/.test(text);
 
 /** A text's font size from its style, at the deck's theme. */
 const fontSize = (deck: Deck, node: Node) => {
@@ -280,6 +349,8 @@ describe("choreography invariants over real decks (D128)", () => {
       "black-holes",
       "coffee-roasted",
       "heart",
+      "heat-pump-first",
+      "heat-pump",
       "life-of-a-star",
       "lighthouse",
       "rocket-orbit",
@@ -458,15 +529,9 @@ describe("choreography invariants over real decks (D128)", () => {
           problems.push(`${where}: I8 "${id}" counts up "${node ? textOf(node) : "?"}"`);
         }
       }
-      // I10: no growing entrance past the stage.
-      const distance = MOTION_LEVEL_SCALES[level].distance;
+      // I10: no growing entrance (or pulse) past the stage.
       for (const g of growing) {
-        const growth =
-          g.effect === "zoom-in"
-            ? (g.scale ?? 1 + 0.25 * distance)
-            : g.effect === "pop-in"
-              ? 1.1
-              : 1;
+        const growth = growthOf(g, level);
         const node = nodes.get(g.id);
         const parent = parentOf(g.id);
         if (growth <= 1 || !node || fullBleed(node)) continue;
@@ -612,6 +677,18 @@ describe("choreography invariants over real decks (D128)", () => {
     // A section: a frame with a look covering half the stage or more both ways, or holding
     // the slide's title (an h1 or display text) or two frames with a look. Stripped of its
     // look, the slide plays the same: its bullets still build one by one.
+    // The slide's title: its first h1 or display text that isn't a figure.
+    const titleOf = (root: FrameNode) =>
+      [...walkNodes(root)].find(({ node }) => {
+        const style = node.kind === "element" ? String(node.props.style ?? "") : "";
+        return (
+          isTextNode(node) &&
+          !node.hidden &&
+          /\$text\.(display|h1)$/.test(style) &&
+          !looksLikeFigure(textOf(node))
+        );
+      })?.node;
+    let title: Node | undefined;
     const isSection = (deck: Deck, frame: FrameNode) => {
       if (!hasLook(frame)) return false;
       if (
@@ -625,9 +702,7 @@ describe("choreography invariants over real decks (D128)", () => {
       let cards = 0;
       for (const { node } of walkNodes(frame)) {
         if (node === frame || node.hidden) continue;
-        const style = node.kind === "element" ? String(node.props.style ?? "") : "";
-        const heading = /\$text\.(display|h1)$/.test(style);
-        if (isTextNode(node) && heading && !looksLikeFigure(textOf(node))) return true;
+        if (node === title) return true;
         if (node.kind === "frame" && hasLook(node) && ++cards >= 2) return true;
       }
       return false;
@@ -697,6 +772,7 @@ describe("choreography invariants over real decks (D128)", () => {
     let sections = 0;
     const problems: string[] = [];
     for (const { where, deck, slide } of all) {
+      title = titleOf(slide.root);
       const root = strip(deck, slide.root) as FrameNode;
       if (JSON.stringify(root) === JSON.stringify(slide.root)) continue;
       sections++;
@@ -711,32 +787,13 @@ describe("choreography invariants over real decks (D128)", () => {
   });
 
   it("I14: lint never flags choreography's own motion as a misfit (one reading, D128)", () => {
-    // The built-ins' shapes, as far as lint reads them: zoom-in lands from 1 + 0.25 ×
-    // distance, pop-in springs, loops move.
-    const effects: EffectResolver = (effect, { tokens }): ReturnType<EffectResolver> => {
-      const params = (effect.params ?? {}) as { scale?: number };
-      switch (effect.name) {
-        case "zoom-in":
-          return {
-            tracks: { scale: [{ at: 0, value: params.scale ?? 1 + 0.25 * tokens.distance }] },
-          };
-        case "pop-in":
-          return {
-            easing: { spring: { bounce: 0.4 } },
-            tracks: { scale: [{ at: 0, value: 0.5 }] },
-          };
-        case "float":
-        case "pulse":
-        case "bounce":
-          return { tracks: { y: [{ at: 0.5, value: -8 }] } };
-        default:
-          return { tracks: { opacity: [{ at: 0, value: 0 }] } };
-      }
-    };
     const problems: string[] = [];
     for (const { where, deck, slide, run } of cases()) {
       const animated = { ...slide, animations: run().animations };
-      const issues = lintDeck({ ...deck, slides: [animated] }, { motion: { effects } });
+      const issues = lintDeck(
+        { ...deck, slides: [animated] },
+        { motion: { effects: BUILTIN_SHAPES } },
+      );
       for (const i of issues) {
         if (i.rule === "effect-misfit") problems.push(`${where}: ${i.message}`);
       }
@@ -916,10 +973,12 @@ describe("the heart retest: cards, figures, icons, growing text (D128 amendment,
     expect(at("s2-callout")).toBeGreaterThan(at("s2-card") ?? Number.POSITIVE_INFINITY);
   });
 
-  it("D6: a slide-wide title doesn't zoom at absurd; a hugging one still may", () => {
+  it("D6: a slide-wide title doesn't zoom 2× at absurd: it zooms from the most that fits", () => {
     const { animations, notes } = play("s2", "absurd", "auto");
-    expect(effectOf(animations, "s2-title")).toBe("slide-in");
-    expect(notes.join(" ")).toMatch(/"s2-title".*without growing into place/);
+    const zoom = animations.find((a) => a.target === "s2-title")?.effect;
+    // 1728 px wide in the slide's middle: from its middle it fits up to 1920 / 1728 ≈ 1.11×.
+    expect(zoom).toEqual({ name: "zoom-in", params: { scale: 1.11 } });
+    expect(notes.join(" ")).toMatch(/"s2-title" \(1\.11×\).* in from less than "absurd"/);
   });
 
   it("D10: an imported icon enters whole, with its caption, and outlines fade", () => {
@@ -931,9 +990,11 @@ describe("the heart retest: cards, figures, icons, growing text (D128 amendment,
     // The title, each valve with its label, then the closing line.
     expect(targets).toEqual([["s5-title"], ["s5-open"], ["s5-closed", "s5-arrow"], ["s5-body"]]);
     // In a drawing, a stroke-only part fades like a line instead of growing from small.
-    const s2 = play("s2", "lively", "auto").animations;
+    // (At subtle: lively's 1.4× zoom of the heart's outline, from its middle, would pass the
+    // slide's bottom edge, so the whole drawing slides there, D6.)
+    const s2 = play("s2", "subtle", "auto").animations;
     expect(effectOf(s2, "ha-aorta")).toBe("fade-in");
-    expect(effectOf(s2, "ha-ra")).toBe("zoom-in");
+    expect(effectOf(s2, "ha-ra")).toBe("scale-in");
   });
 
   it("a full-width trace is a visual, not an accent", () => {
@@ -1550,3 +1611,649 @@ describe("the water retest and the second review (D128, second amendment)", () =
     expect(slideGeometry(slide, STAGE).reach("w")?.width).toBe(1920 - 200);
   });
 });
+
+describe("the heat pump retest (D129): labels beside parts, figures in cards, where layers grow", () => {
+  const heat = (name: string) => decks.find(([n]) => n === name)?.[1] as Deck;
+  const STAGE = { width: 1920, height: 1080 };
+  const sized = (n: Node) => typeof n.width === "number" && typeof n.height === "number";
+  const rectOf = (n: Node) => ({
+    x: n.position?.x ?? 0,
+    y: n.position?.y ?? 0,
+    w: typeof n.width === "number" ? n.width : 0,
+    h: typeof n.height === "number" ? n.height : 0,
+  });
+  const gap = (a: ReturnType<typeof rectOf>, b: ReturnType<typeof rectOf>) =>
+    Math.hypot(
+      Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)),
+      Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)),
+    );
+  const isLineNode = (n: Node) => n.kind === "element" && n.type === "line";
+  /** A callout group: a frame of lines and texts only, with a line. */
+  const isCalloutGroup = (n: Node) =>
+    n.kind === "frame" &&
+    !hasLook(n) &&
+    n.children.some(isLineNode) &&
+    n.children.every((c) => c.hidden || isLineNode(c) || isTextNode(c));
+  /** Where a line's ends are in its frame (`dx`, `dy`: its group's offset). */
+  const tips = (line: Node, dx = 0, dy = 0) => {
+    if (line.kind !== "element" || !sized(line)) return [];
+    const r = rectOf(line);
+    return (["from", "to"] as const).map((key) => {
+      const fallback = key === "from" ? { x: 0, y: 0.5 } : { x: 1, y: 0.5 };
+      const p = { ...fallback, ...(line.props[key] as object | undefined) } as {
+        x: number;
+        y: number;
+      };
+      return { x: dx + r.x + p.x * r.w, y: dy + r.y + p.y * r.h };
+    });
+  };
+  const endsOf = (n: Node) =>
+    isLineNode(n)
+      ? tips(n)
+      : n.kind === "frame"
+        ? n.children
+            .filter(isLineNode)
+            .flatMap((l) => tips(l, n.position?.x ?? 0, n.position?.y ?? 0))
+        : [];
+
+  it("I15–I17 hold on every slide, level and pacing", () => {
+    const problems: string[] = [];
+    const judged = { labels: 0, callouts: 0, cards: 0 };
+    for (const { where, deck, slide, units, run } of cases()) {
+      const level = deck.motionLevel ?? "subtle";
+      const { shows, enters, effects, nodes } = playback(deck, slide, run().animations);
+      // The frames the engine draws as drawings (their parts enter in an order, D3).
+      const drawings = new Set(units.filter((u) => u.drawing).map((u) => u.node.id));
+      for (const { node: frame } of walkNodes(slide.root)) {
+        if (frame.kind !== "frame" || !drawings.has(frame.id)) continue;
+        const free = frame.children.filter((c) => !c.hidden && isFreeLayer(c, frame.layout));
+        const paint = (n: Node) => frame.children.indexOf(n);
+        const drawn = free.filter(
+          (n) => sized(n) && !isTextNode(n) && !isLineNode(n) && !isCalloutGroup(n),
+        );
+        const holds = (n: Node, p: { x: number; y: number }) => {
+          const r = rectOf(n);
+          return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+        };
+        const grounds = new Set(
+          drawn.filter((g) => {
+            const r = rectOf(g);
+            return (
+              drawn.filter((n) => {
+                const m = rectOf(n);
+                return (
+                  n !== g &&
+                  paint(n) > paint(g) &&
+                  m.w * m.h < r.w * r.h &&
+                  holds(g, { x: m.x + m.w / 2, y: m.y + m.h / 2 })
+                );
+              }).length >= 2
+            );
+          }),
+        );
+        const lineEnds = free.filter((n) => isLineNode(n) || isCalloutGroup(n)).flatMap(endsOf);
+        // I15: a label beside its part.
+        for (const label of free) {
+          if (!isTextNode(label)) continue;
+          // A label's box: its width (a hugging one as wide as its words, 0.55 em a letter),
+          // its height or one line.
+          const width =
+            typeof label.width === "number"
+              ? label.width
+              : label.width === "hug"
+                ? textOf(label).length * fontSize(deck, label) * 0.55
+                : undefined;
+          if (width === undefined) continue;
+          // A centered label's words sit in its box's middle.
+          const words = Math.min(width, textOf(label).length * fontSize(deck, label) * 0.55);
+          const centered = label.kind === "element" && label.props.align === "center";
+          const r = {
+            ...rectOf(label),
+            ...(centered && { x: (label.position?.x ?? 0) + (width - words) / 2 }),
+            w: centered ? words : width,
+            h: typeof label.height === "number" ? label.height : fontSize(deck, label) * 1.3,
+          };
+          const anchor = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+          const on = drawn.some(
+            (n) => !grounds.has(n) && paint(n) < paint(label) && holds(n, anchor),
+          );
+          const touched = lineEnds.some((p) => gap(r, { x: p.x, y: p.y, w: 0, h: 0 }) <= 80);
+          if (on || touched) continue;
+          // The nearest part, clearly (the next one at least 24 px farther: else it's a toss-up).
+          const [near, next] = drawn
+            .filter((n) => !grounds.has(n))
+            .map((n) => ({ n, d: gap(r, rectOf(n)), area: rectOf(n).w * rectOf(n).h }))
+            .filter((c) => c.d <= 80 + 24)
+            .sort((a, b) => a.d - b.d || a.area - b.area);
+          if (!near || near.d > 80 || (next && next.d < near.d + 24)) continue;
+          if (!near) continue;
+          judged.labels++;
+          const labelShows = shows(label.id);
+          const partShows = shows(near.n.id);
+          if (!isStill(partShows) && (isStill(labelShows) || later(partShows, labelShows))) {
+            problems.push(`${where}: I15 "${label.id}" shows before "${near.n.id}" beside it`);
+          }
+        }
+        // I16: a callout group after what its lines touch.
+        for (const group of free.filter(isCalloutGroup)) {
+          const groupShows = shows(group.id);
+          for (const at of endsOf(group)) {
+            const near = drawn
+              .filter((n) => n !== group)
+              .map((n) => ({
+                n,
+                d: gap(rectOf(n), { ...at, w: 0, h: 0 }),
+                area: rectOf(n).w * rectOf(n).h,
+              }))
+              .filter((c) => c.d <= 80);
+            if (near.length === 0) continue;
+            const nearest = Math.min(...near.map((c) => c.d));
+            const end = near.filter((c) => c.d <= nearest + 24).sort((a, b) => a.area - b.area)[0];
+            if (!end) continue;
+            judged.callouts++;
+            const endShows = shows(end.n.id);
+            if (isStill(groupShows) ? !isStill(endShows) : later(endShows, groupShows)) {
+              problems.push(`${where}: I16 "${group.id}" shows before "${end.n.id}" it points at`);
+            }
+          }
+        }
+      }
+      // I17: a card entering whole counts its figures up with it.
+      if (level === "lively" || level === "intense" || level === "absurd") {
+        const figure = /^[^\p{L}\d]{0,3}\d{1,3}(?:,\d{3})*(?:\.\d+)?\s?(?:%|\p{L}{1,3})?$/u;
+        for (const { node: card } of walkNodes(slide.root)) {
+          if (card.kind !== "frame" || card.hidden || !hasLook(card) || !enters.has(card.id)) {
+            continue;
+          }
+          for (const { node: inner } of walkNodes(card)) {
+            if (inner === card || inner.kind !== "element" || !isTextNode(inner)) continue;
+            const style = String(inner.props.style ?? "");
+            const text = textOf(inner);
+            const large = /\$text\.(display|h1|h2|h3|lead)$/.test(style);
+            if (
+              !large ||
+              !figure.test(text) ||
+              /^\d+0s$/.test(text) ||
+              /^(1\d|2[01])\d\d$/.test(text) ||
+              /^\d[.)]?$/.test(text) || // a step's lone number
+              /^0\d/.test(text) // a zero-padded step label ("01")
+            ) {
+              continue;
+            }
+            judged.cards++;
+            if (effects.get(inner.id) !== "count-up") {
+              problems.push(
+                `${where}: I17 "${inner.id}" ("${text}") in card "${card.id}" doesn't count up`,
+              );
+            } else if (later(shows(inner.id), enters.get(card.id) ?? STILL)) {
+              problems.push(`${where}: I17 "${inner.id}" counts up after its card "${card.id}"`);
+            }
+          }
+        }
+      }
+      if (!nodes) problems.push(where);
+    }
+    expect(problems).toEqual([]);
+    // Not vacuous: real labels beside parts, callout groups and stat cards were judged.
+    expect(judged.labels).toBeGreaterThan(100);
+    expect(judged.callouts).toBeGreaterThan(20);
+    expect(judged.cards).toBeGreaterThan(20);
+  });
+
+  it("I18: no zoom or pop grows a layer past the stage's edges, judged where it sits", () => {
+    const problems: string[] = [];
+    let judged = 0;
+    for (const { where, deck, slide, run } of cases()) {
+      const level = deck.motionLevel ?? "subtle";
+      const { growing, nodes, parents } = playback(deck, slide, run().animations);
+      const root = slide.root;
+      // A plain place: free layers of free frames up to the slide (start anchors), or a
+      // child of the slide's own column (left-set, from its left padding).
+      const placeOf = (n: Node): { x: number; y?: number; w: number; h?: number } | undefined => {
+        const parent = nodes.get(parents.get(n.id) ?? "") as FrameNode | undefined;
+        if (!parent) return undefined;
+        if (isFreeLayer(n, parent.layout)) {
+          if (!sized(n) || n.anchor) return undefined;
+          const up = parent === root ? { x: 0, y: 0 } : placeOf(parent);
+          if (!up || up.y === undefined) return undefined;
+          const r = rectOf(n);
+          return { x: up.x + r.x, y: up.y + r.y, w: r.w, h: r.h };
+        }
+        if (parent !== root || root.layout.mode !== "stack") return undefined;
+        if ((root.layout.direction ?? "column") !== "column") return undefined;
+        if (!["start", "stretch", undefined].includes(root.layout.align)) return undefined;
+        const p = (root.layout as { padding?: unknown }).padding;
+        const px = (v: unknown) =>
+          typeof v === "number"
+            ? v
+            : typeof v === "string"
+              ? Number(resolveToken(deck.theme, v))
+              : 0;
+        const o = (typeof p === "object" && p !== null ? p : {}) as Record<string, unknown>;
+        const left = p === undefined ? 0 : typeof p === "object" ? px(o.left ?? o.x ?? 0) : px(p);
+        if (typeof n.width === "number") return { x: left, w: n.width };
+        if (!isTextNode(n) || n.kind !== "element" || n.props.align === "center") return undefined;
+        if (n.width === "hug") {
+          return { x: left, w: textOf(n).length * fontSize(deck, n) * 0.55 };
+        }
+        return undefined;
+      };
+      for (const g of growing) {
+        const growth = growthOf(g, level);
+        const node = nodes.get(g.id);
+        if (growth <= 1 || !node) continue;
+        const at = placeOf(node);
+        if (!at || !Number.isFinite(at.x) || at.w <= 0) continue;
+        if (at.w >= STAGE.width * 0.95 && (at.h ?? 0) >= STAGE.height * 0.95) continue;
+        judged++;
+        const cx = at.x + at.w / 2;
+        const half = (at.w * growth) / 2;
+        const past = Math.max(half - cx, cx + half - deck.stage.width);
+        // The engine estimates text a little differently: allow a few pixels.
+        if (past > 4) {
+          problems.push(
+            `${where}: I18 "${g.id}" ${g.effect} ${growth} passes the side by ${Math.round(past)} px`,
+          );
+        }
+        if (at.y !== undefined && at.h !== undefined) {
+          const cy = at.y + at.h / 2;
+          const halfH = (at.h * growth) / 2;
+          const pastY = Math.max(halfH - cy, cy + halfH - deck.stage.height);
+          if (pastY > 4) {
+            problems.push(
+              `${where}: I18 "${g.id}" ${g.effect} ${growth} passes the top or bottom by ${Math.round(pastY)} px`,
+            );
+          }
+        }
+      }
+    }
+    expect(judged).toBeGreaterThan(100);
+    expect(problems).toEqual([]);
+  });
+
+  it("1: the first build of slide 3: every note and label follows the part it names", () => {
+    const deck = heat("heat-pump-first");
+    const slide = deck.slides[0] as Slide;
+    const items =
+      choreographyUnits(slide, deck.stage, deck.theme)
+        .find((u) => u.drawing)
+        ?.items?.map((n) => n.id) ?? [];
+    const after = (part: string, label: string) =>
+      expect(items.indexOf(label), `${label} after ${part}`).toBeGreaterThan(items.indexOf(part));
+    // The panel first; nothing floats on it before its part.
+    expect(items[0]).toBe("s3-ground");
+    for (const part of ["valve", "evap", "comp", "cond"]) {
+      after(`s3-${part}`, `s3-${part}-label`); // on it
+      after(`s3-${part}`, `s3-note-${part}`); // beside it
+      expect(items.indexOf(`s3-note-${part}`) - items.indexOf(`s3-${part}`)).toBeLessThanOrEqual(2);
+    }
+    after("s3-house", "s3-house-label");
+    // The "Heat in" and "Heat out" label + arrow groups wait for what their arrows touch.
+    after("s3-evap", "s3-g-heat-in");
+    after("s3-cond", "s3-g-heat-out");
+    after("s3-house", "s3-g-heat-out");
+  });
+
+  it("1: the real slide 3: the callout groups wait for the groups they point at", () => {
+    const deck = heat("heat-pump");
+    const slide = deck.slides.find((s) => s.id === "s3") as Slide;
+    const drawing = choreographyUnits(slide, deck.stage, deck.theme).find((u) => u.drawing);
+    const items = drawing?.items?.map((n) => n.id) ?? [];
+    expect(items.indexOf("s3-g-heat-in")).toBeGreaterThan(items.indexOf("s3-g-evap"));
+    expect(items.indexOf("s3-g-heat-out")).toBeGreaterThan(items.indexOf("s3-g-house"));
+    expect(drawing?.links).toEqual(
+      expect.arrayContaining([
+        { line: "s3-g-heat-in", ends: expect.arrayContaining(["s3-g-evap"]) },
+        { line: "s3-g-heat-out", ends: expect.arrayContaining(["s3-g-cond", "s3-g-house"]) },
+      ]),
+    );
+  });
+
+  it("2: stat cards count their figures up as they enter; a range doesn't count", () => {
+    const deck = heat("heat-pump");
+    const slide = { ...(deck.slides.find((s) => s.id === "s5") as Slide), motionLevel: undefined };
+    for (const motionLevel of ["lively", "intense", "absurd"] as const) {
+      for (const pacing of CHOREOGRAPHY_PACINGS) {
+        const d = { ...deck, motionLevel };
+        const { animations } = choreograph(d, slide, { pacing });
+        const { enters, effects } = playback(d, slide, animations);
+        const where = `${motionLevel} ${pacing}`;
+        const stats: [string, string][] = [
+          ["s5-k2", "s5-n2"], // "COP 3.5"
+          ["s5-k3", "s5-n3"], // "50%"
+        ];
+        for (const [card, figure] of stats) {
+          expect(effects.get(figure), where).toBe("count-up");
+          expect(enters.get(figure), where).toEqual(enters.get(card));
+        }
+        expect(effects.get("s5-n1"), where).not.toBe("count-up"); // "300–400%"
+      }
+    }
+    // Below lively nothing counts up, in a card or alone.
+    for (const motionLevel of ["calm", "subtle"] as const) {
+      const { animations } = choreograph({ ...deck, motionLevel }, slide, { pacing: "build" });
+      expect(animations.some((a) => a.effect?.name === "count-up")).toBe(false);
+    }
+    expect(isFigure("COP 3.5")).toBe(true);
+    expect(isFigure("300–400%")).toBe(false);
+  });
+
+  it("3: a hugging, left-set title never grows past the slide's left edge", () => {
+    const deck = heat("heat-pump");
+    const slide = { ...(deck.slides.find((s) => s.id === "s8") as Slide), motionLevel: undefined };
+    const geometry = slideGeometry(slide, deck.stage, deck.theme);
+    // 1320 px of words at x = 96: grown 1.3× from its middle it starts 102 px off the slide.
+    expect(geometry.grownPast("s8-title", 1.3)).toMatchObject({ side: "left" });
+    expect(Math.round(geometry.grownPast("s8-title", 1.3)?.by ?? 0)).toBe(102);
+    expect(geometry.grownPast("s8-title", 1.1)).toBeUndefined();
+    for (const motionLevel of MOTION_LEVELS) {
+      const { animations } = choreograph({ ...deck, motionLevel }, slide);
+      const zoom = animations.find((a) => a.target === "s8-title" && a.effect?.name === "zoom-in");
+      const from = (zoom?.effect?.params as { scale?: number } | undefined)?.scale;
+      if (zoom) expect(geometry.grownPast("s8-title", from ?? 2), motionLevel).toBeUndefined();
+    }
+  });
+
+  it("4: what D8 says is never a figure", () => {
+    for (const t of ["COP 3.5", "USD 4.2M", "2000 users", "1500 kg", "60 min", "12,500"]) {
+      expect(isFigure(t), t).toBe(true);
+    }
+    for (const t of [
+      "1856",
+      "1000",
+      "2199",
+      "1970s",
+      "'90s",
+      "300–400%",
+      "3-4×",
+      "$10 to $20",
+      "TOP 10",
+      "ISO 9001",
+      "12,50",
+    ]) {
+      expect(isFigure(t), t).toBe(false);
+    }
+    expect(countUpMisfit("1856")).toMatch(/a year/);
+    expect(countUpMisfit("2026 roadmap")).toMatch(/a year/);
+    expect(countUpMisfit("1970s")).toMatch(/a decade/);
+    expect(countUpMisfit("'90s")).toMatch(/a decade/);
+    expect(countUpMisfit("300–400%")).toMatch(/a range/);
+    expect(countUpMisfit("1.000.000")).toMatch(/a run of digits/);
+    expect(countUpMisfit("5 tips for choosing a heat pump", "h1")).toMatch(
+      /a heading led by a number/,
+    );
+    // Not a heading, or a ratio with a second number: it may count when asked.
+    expect(countUpMisfit("5 tips for choosing a heat pump", "body")).toBeUndefined();
+    expect(countUpMisfit("1 in 3 bites", "h1")).toBeUndefined();
+    expect(countUpMisfit("70 cherries", "display")).toBeUndefined();
+  });
+});
+
+describe("the D129 review: what grows, where boxes sit, what's a figure, labels between parts", () => {
+  const deckOf = (slide: Slide, motionLevel: Deck["motionLevel"]) => ({
+    ...createDeck({ title: "t", slides: [slide] }),
+    motionLevel,
+  });
+  const misfits = (deck: Deck, slide: Slide, animations: Animation[]) =>
+    lintDeck(
+      { ...deck, slides: [{ ...slide, animations }] },
+      { motion: { effects: BUILTIN_SHAPES } },
+    ).filter((i) => i.rule === "effect-misfit");
+  const effectOn = (animations: Animation[], id: string) =>
+    animations.find((a) => a.target === id)?.effect;
+  const text = (id: string, content: string, style = "body", extra = {}) =>
+    element("text", { content, style: `$text.${style}` }, { id, ...extra });
+  const card = (id: string, figure: string) =>
+    frame({
+      id,
+      width: "fill",
+      style: { fill: "$color.surface" },
+      layout: { mode: "stack", padding: 32 },
+      children: [text(`${id}-n`, figure, "display"), text(`${id}-t`, "of homes", "body")],
+    });
+
+  it("1: an emphasis grows like an entrance: a pulse swells only as far as fits, else flashes", () => {
+    // "Two columns": a title, then a row taking the rest of the column's height.
+    const columns = createSlide({
+      layout: { mode: "stack", padding: 96, gap: 24 },
+      children: [
+        text("title", "Two sides", "h1"),
+        frame({
+          id: "columns",
+          height: "fill",
+          layout: { mode: "stack", direction: "row", gap: 48 },
+          children: [text("left", "One side of it."), text("right", "The other side.")],
+        }),
+      ],
+    });
+    for (const level of MOTION_LEVELS) {
+      const deck = deckOf(columns, level);
+      const { animations } = choreograph(deck, columns, {
+        pacing: "focus",
+        emphasize: ["columns"],
+      });
+      expect(misfits(deck, columns, animations), level).toEqual([]);
+    }
+    // The row's height is what the title leaves (1080 − 192 − title − gap), not the column's.
+    const geometry = slideGeometry(columns, STAGE_OF(columns));
+    expect(geometry.reach("columns")?.height).toBeLessThan(1080 - 192 - 24 - 50);
+    // A band nearly as wide as the slide can't pulse at all: it flashes.
+    const band = createSlide({
+      layout: { mode: "stack", padding: 96 },
+      children: [
+        text("title", "A band", "h1"),
+        element(
+          "shape",
+          { shape: "rect", fill: "$color.primary" },
+          {
+            id: "band",
+            positioning: "free",
+            position: { x: 10, y: 400 },
+            width: 1900,
+            height: 200,
+          },
+        ),
+      ],
+    });
+    const deck = deckOf(band, "intense");
+    const { animations, notes } = choreograph(deck, band, { pacing: "focus", emphasize: ["band"] });
+    const punch = animations.filter((a) => a.target === "band").at(-1);
+    expect(punch?.effect?.name).toBe("flash");
+    expect(misfits(deck, band, animations)).toEqual([]);
+    expect(notes.join(" ")).not.toMatch(/"band" \(/);
+  });
+
+  it("2: a row of fill cards in a column is as wide as the column, shared by its cards", () => {
+    const row = createSlide({
+      layout: { mode: "stack", padding: 96, gap: 32 },
+      children: [
+        text("title", "Heat pumps by the numbers", "h1"),
+        frame({
+          id: "row",
+          layout: { mode: "stack", direction: "row", gap: 24 },
+          children: [card("c0", "42%"), card("c1", "3.5×"), card("c2", "60%")],
+        }),
+      ],
+    });
+    const geometry = slideGeometry(row, STAGE_OF(row));
+    const each = (1728 - 2 * 24) / 3;
+    for (const id of ["c0", "c1", "c2"]) expect(geometry.reach(id)?.width).toBeCloseTo(each);
+    // A zoom on an edge card is cut off at the slide's edge: lint says so…
+    const zoom = (id: string): Animation => ({
+      id: `z-${id}`,
+      target: id,
+      trigger: "withPrevious",
+      effect: { name: "zoom-in", params: { scale: 2 } },
+    });
+    const deck = deckOf(row, "absurd");
+    const sides = misfits(deck, row, [zoom("c0"), zoom("c2")]).map((i) => i.message);
+    expect(sides[0]).toMatch(/"c0".* past the slide's left edge/);
+    expect(sides[1]).toMatch(/"c2".* past the slide's right edge/);
+    // …and choreography zooms them only as far as fits, at every level.
+    for (const level of MOTION_LEVELS) {
+      const d = deckOf(row, level);
+      for (const pacing of CHOREOGRAPHY_PACINGS) {
+        const { animations } = choreograph(d, row, { pacing });
+        expect(misfits(d, row, animations), `${level} ${pacing}`).toEqual([]);
+      }
+    }
+  });
+
+  it("3: a wrapping row's places aren't guessed: no false crop, growth judged by size", () => {
+    const cards = Array.from({ length: 8 }, (_, i) =>
+      frame({
+        id: `w${i}`,
+        width: 400,
+        height: 200,
+        style: { fill: "$color.surface" },
+        layout: { mode: "stack", padding: 24 },
+        children: [text(`w${i}-t`, `Card ${i + 1}`, "h3")],
+      }),
+    );
+    const wrapped = createSlide({
+      layout: { mode: "stack", padding: 96, gap: 32 },
+      children: [
+        text("title", "Eight cards", "h1"),
+        frame({
+          id: "wrap",
+          layout: { mode: "stack", direction: "row", gap: 24, wrap: true },
+          children: cards,
+        }),
+      ],
+    });
+    const geometry = slideGeometry(wrapped, STAGE_OF(wrapped));
+    // On one line, the eighth card would sit 1459 px past the right edge; it's on the second.
+    expect(geometry.grownPast("w7", 1.4)).toBeUndefined();
+    for (const level of MOTION_LEVELS) {
+      const deck = deckOf(wrapped, level);
+      const { animations, notes } = choreograph(deck, wrapped);
+      expect(misfits(deck, wrapped, animations), level).toEqual([]);
+      // Its cards aren't held back from growing by a guessed place.
+      expect(notes.join(" "), level).not.toMatch(/"w\d"|"wrap"/);
+    }
+  });
+
+  it("5, 9: what reads as a label, a name or a time span isn't a figure", () => {
+    for (const t of [
+      "01",
+      "007",
+      "02.",
+      "5G",
+      "3D",
+      "2FA",
+      "1st",
+      "22nd",
+      "10% to 20%",
+      "1970s",
+      "'90s",
+    ]) {
+      expect(isFigure(t), t).toBe(false);
+      expect(isFigure(t, true), t).toBe(false);
+    }
+    expect(countUpMisfit("01")).toMatch(/a zero-padded label \("01"\)/);
+    expect(countUpMisfit("1st")).toMatch(/an ordinal/);
+    expect(countUpMisfit("5G")).toMatch(/a name/);
+    expect(countUpMisfit("10% to 20%")).toMatch(/a range/);
+    // Seconds, magnitudes and units of measure count; so do quantities of four digits.
+    for (const t of ["10s", "60s", "90s", "4K", "10GB", "0.5", "1500 kg", "2000 users"]) {
+      expect(isFigure(t), t).toBe(true);
+    }
+    expect(isFigure("1200 calories", true)).toBe(true);
+    expect(isFigure("1500 customers", true)).toBe(true);
+    expect(countUpMisfit("1500 customers", "display")).toBeUndefined();
+    expect(countUpMisfit("2026 roadmap", "display")).toMatch(/a year/);
+    // "01 / 02 / 03" step cards enter as cards: their numbers don't count up.
+    const steps = createSlide({
+      layout: { mode: "stack", padding: 96, gap: 32 },
+      children: [
+        text("title", "Three steps", "h1"),
+        frame({
+          id: "steps",
+          layout: { mode: "stack", direction: "row", gap: 24 },
+          children: ["01", "02", "03"].map((n, i) => card(`s${i}`, n)),
+        }),
+      ],
+    });
+    for (const level of ["lively", "intense", "absurd"] as const) {
+      const { animations } = choreograph(deckOf(steps, level), steps);
+      expect(
+        animations.some((a) => a.effect?.name === "count-up"),
+        level,
+      ).toBe(false);
+    }
+    // A slide titled "5G" keeps it as its title (a name, not a figure).
+    const titled = createSlide({
+      layout: { mode: "stack", padding: 96 },
+      children: [text("five", "5G", "h1"), text("body", "What changes for phones.")],
+    });
+    const units = choreographyUnits(titled, STAGE_OF(titled));
+    expect(units.find((u) => u.node.id === "five")?.role).toBe("title");
+  });
+
+  it("11: a callout group fades in, like the line it's made of", () => {
+    const deck = decks.find(([n]) => n === "heat-pump-first")?.[1] as Deck;
+    const slide = { ...(deck.slides[0] as Slide), motionLevel: undefined };
+    for (const level of ["subtle", "lively", "intense", "absurd"] as const) {
+      const { animations } = choreograph({ ...deck, motionLevel: level }, slide);
+      expect(effectOn(animations, "s3-g-heat-in")?.name, level).toBe("fade-in");
+      expect(effectOn(animations, "s3-g-heat-out")?.name, level).toBe("fade-in");
+    }
+  });
+
+  it("a pop springs past its size as far as the level's bounce takes it, and less when that's too far", () => {
+    expect(springOvershoot(0)).toBe(0);
+    const pop = (level: keyof typeof MOTION_LEVEL_SCALES) => growthOf({ effect: "pop-in" }, level);
+    expect(pop("lively")).toBeCloseTo(1.11, 1);
+    expect(pop("absurd")).toBeGreaterThan(1.3);
+    expect(pop("absurd")).toBeLessThan(1.5);
+    // On the solar slide's three cards, absurd pops spring less, and say so.
+    const deck = decks.find(([n]) => n === "solar-panels")?.[1] as Deck;
+    const slide = { ...(deck.slides.find((x) => x.id === "s2") as Slide), motionLevel: undefined };
+    const { animations, notes } = choreograph({ ...deck, motionLevel: "absurd" }, slide, {
+      pacing: "build",
+    });
+    const bounce = (effectOn(animations, "c1")?.params as { bounce?: number } | undefined)?.bounce;
+    expect(bounce).toBeGreaterThanOrEqual(0.1);
+    expect(bounce).toBeLessThan(1);
+    expect(notes.join(" ")).toMatch(/"c1" \(1\.\d+×\).* pop in springing less than "absurd" does/);
+  });
+
+  it("a label midway between two parts waits for both", () => {
+    const box = (id: string, x: number) =>
+      element("shape", { shape: "rect" }, { id, position: { x, y: 100 }, width: 300, height: 200 });
+    const drawing = createSlide({
+      layout: { mode: "stack", padding: 96 },
+      children: [
+        text("title", "Old and new", "h1"),
+        frame({
+          id: "pair",
+          width: 1000,
+          height: 400,
+          layout: { mode: "absolute" },
+          children: [
+            box("a", 0),
+            element(
+              "text",
+              { content: "vs", style: "$text.h3", align: "center" },
+              { id: "vs", position: { x: 300, y: 170 }, width: 100, height: 60 },
+            ),
+            box("b", 400),
+            element(
+              "shape",
+              { shape: "ellipse" },
+              { id: "dot", position: { x: 800, y: 150 }, width: 100, height: 100 },
+            ),
+          ],
+        }),
+      ],
+    });
+    const items =
+      choreographyUnits(drawing, STAGE_OF(drawing))
+        .find((u) => u.drawing)
+        ?.items?.map((n) => n.id) ?? [];
+    expect(items.indexOf("vs")).toBeGreaterThan(items.indexOf("a"));
+    expect(items.indexOf("vs")).toBeGreaterThan(items.indexOf("b"));
+  });
+});
+
+const STAGE_OF = (_slide: Slide) => createDeck({ title: "t" }).stage;

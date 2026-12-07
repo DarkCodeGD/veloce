@@ -99,6 +99,35 @@ export function springEasing(bounce = 0): EasingFunction {
 }
 
 /**
+ * How far past its end a spring swings, as a share of the distance it travels (0 for bounce
+ * 0): its curve's highest point less 1, sampled finely (the same curve the clock plays).
+ * A pop-in from 0.2 with an overshoot of 0.14 peaks at 1 + 0.8 × 0.14 ≈ 1.11× (D6).
+ */
+export function springOvershoot(bounce: number): number {
+  const key = Math.round(Math.min(1, Math.max(0, bounce)) * 1000) / 1000;
+  const known = overshoots.get(key);
+  if (known !== undefined) return known;
+  const fn = springEasing(key);
+  let most = 1;
+  for (let i = 1; i < 1000; i++) most = Math.max(most, fn(i / 1000));
+  const overshoot = most - 1;
+  overshoots.set(key, overshoot);
+  return overshoot;
+}
+const overshoots = new Map<number, number>();
+
+/**
+ * The springiest bounce, in steps of 0.05, whose overshoot is at most `overshoot` (D6: a pop
+ * that would swing past the slide's edge springs less). 0 when even 0.05 swings too far.
+ */
+export function springBounceWithin(overshoot: number): number {
+  for (let step = 20; step > 0; step--) {
+    if (springOvershoot(step / 20) <= overshoot) return step / 20;
+  }
+  return 0;
+}
+
+/**
  * ω for the critically damped spring: where e^(−ω)(1 + ω) is `SPRING_SETTLED`, by Newton's
  * method on ln(1 + ω) − ω = ln(SPRING_SETTLED). About 9.23.
  */

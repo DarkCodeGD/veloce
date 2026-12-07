@@ -210,6 +210,21 @@ describe("the steps list (D118)", () => {
     ]);
   });
 
+  it("says which paragraph a by-paragraph build brings in (D130)", () => {
+    const deck = deckWith([
+      { id: "a1", target: "title", effect: { name: "paragraph-in", params: { paragraph: 1 } } },
+      { id: "a2", target: "title", effect: { name: "paragraph-in", params: { paragraph: 2 } } },
+      { id: "a3", target: "title", effect: { name: "paragraph-in" } },
+    ]);
+    const slide = slideOf(deck);
+    const rows = stepsList(slide, indexSlide(slide), describe_).flatMap((s) => s.rows);
+    expect(rows.map((r) => r.effect)).toEqual([
+      "Paragraph in · paragraph 1",
+      "Paragraph in · paragraph 2",
+      "Paragraph in",
+    ]);
+  });
+
   it("leaves out an empty first step", () => {
     const deck = deckWith([{ id: "a1", target: "box", effect: { name: "fade-in" } }]);
     const slide = slideOf(deck);

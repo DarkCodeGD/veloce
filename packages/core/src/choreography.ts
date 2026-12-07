@@ -24,6 +24,15 @@
  * 4. **The intent decides when:** `auto` plays everything as the slide appears, cascading;
  *    `build` brings the title in with the slide, then one point per click (lists one item
  *    per click); `focus` brings everything in, then punches the main point on a click.
+ *    **A text that builds by paragraph** (D130) is a body text with two or more points
+ *    (a paragraph with its sub-bullets): list paragraphs in any style but a label one
+ *    (caption, small, overline, label, eyebrow), or plain paragraphs in `body`/`lead` that
+ *    each read as a sentence (4 words or more: not a name, an email and a phone). Under
+ *    `build` it plays one point per click at every level, whether it stands alone or is an
+ *    item of a list (two columns of bullets: the first's points, then the second's); under
+ *    `auto` and `focus` its points cascade in one `paragraph-in` (a list's items one after
+ *    another), and at `calm` it enters whole, as lists do. Inside a card it rides with the
+ *    card (D7). A text of three or more paragraphs, or of bullets, is never a subtitle.
  *    `emphasize` names the layers to punch (else the main point: a number, a visual, or
  *    the first body text).
  *
@@ -32,13 +41,22 @@
  *
  * ── Drawings and connectors (D128) ──────────────────────────────────────────────────────
  * These rules replace the per-retest patches of D127 §11–§14. They are few on purpose, so an
- * agent can predict what a slide will do:
+ * agent can predict what a slide will do. D129 (the heat pump retest) refined D0 and D3–D8:
+ * where a box sits, labels beside parts, callout groups, figures in cards, what's a figure.
  *
  * D0. **Sizes:** where the slide gives a size (a number, `fill`) it's used, padding and gaps
  *     taken off; where it doesn't (`hug`), the engine estimates it: a text from its
  *     characters (each about 0.55 of its font size wide) wrapped at its width, a stack from
  *     its children, a grid from its columns. Core has no fonts, so it's an estimate, the
  *     same on every machine, used for nearness (D3, D4) and growth (D6), never for roles.
+ *     Where each box sits is estimated the same way: a free layer at its position, a
+ *     stack's flow from its padding by `justify` and `align`, a grid's cells by its
+ *     columns. Across a stack, a frame with no size there stretches to the room (CSS's
+ *     default): a row of cards in a column is as wide as the column. Along it, `fill`
+ *     children share what the others leave: exactly when every other is a number or a
+ *     fill, else by the others' estimates (a fill row under a hugging title takes the
+ *     rest). A wrapping row's children have no known place (where it breaks depends on
+ *     sizes only estimated): they're judged by size alone.
  *
  * D1. **A part** is a graphic (shape, line, vector), a short label (a caption/small/label
  *     style, or a non-heading text of 24 characters or less), or a group of parts (a
@@ -55,18 +73,27 @@
  *     order (left to right by 40 px columns, then top to bottom). A nested group enters
  *     whole. **The ground goes first:** a graphic or image painted behind two or more drawn
  *     parts whose middles it holds, bigger than each (a tank behind its layers of water
- *     and sand), whatever its column. **A label follows the part it sits on:** the
- *     smallest drawn part painted below it that holds its middle; only a label sitting on
- *     nothing follows the part a line joins it to (a callout). A line waits for the labels
- *     on the parts it joins. A line whose end touches a
- *     part (within 80 px) enters right after the later of the parts it touches; a line
- *     touching nothing, or spanning 60 % of the frame (an axis), goes first when it's
- *     painted behind the rest and last otherwise, as does any graphic that wide.
- *     Lines and outlines (a shape or vector drawn by its stroke alone) fade: grown from
- *     small, a stroke is a hairline. A figure counts up; the rest play the drawing's
- *     entrance, all one feel (D6 judges the drawing as a whole). At `calm` a drawing fades
- *     in whole instead.
- * D4. **A connector** is a line between two units: a free line on a canvas whose end
+ *     and sand), whatever its column. **A label follows the part it names**, the first of:
+ *     (1) the part it sits on, the smallest drawn part painted below it that holds its
+ *     middle, the ground aside; (2) the part a line joins it to, when the line's end is
+ *     nearer the label than any part there (a callout); (3) the nearest part beside it, by
+ *     the gap between their edges, within 80 px, the ground aside (a note under its box);
+ *     (4) the ground it sits on. Else it keeps its flow place. A label about as near two
+ *     parts (within 8 px of each other: "vs" between two boxes) follows the later of
+ *     them. A line waits for the labels
+ *     on and beside the parts it joins (not other lines' callouts). A line whose end
+ *     touches a part (within 80 px) enters right after the later of the parts it touches;
+ *     a line touching nothing, or spanning 60 % of the frame (an axis), goes first when
+ *     it's painted behind the rest and last otherwise, as does any graphic that wide. **A
+ *     callout group** (a group whose only drawn parts are lines, with their labels: "Heat
+ *     in" over its arrow) is read like a line, by its lines' ends: it enters right after
+ *     the later of the parts they touch (touching nothing, it keeps its flow place).
+ *     Lines, outlines (a shape or vector drawn by its stroke alone) and callout groups
+ *     fade: grown from small, a stroke is a hairline. A figure counts up; the rest play
+ *     the drawing's entrance, all one feel (D6 judges the drawing as a whole). At `calm` a
+ *     drawing fades in whole instead.
+ * D4. **A connector** is a line (or a callout group, D3) between two units: a free one on a
+ *     canvas whose end
  *     touches a unit that isn't in the picture (a callout to a paragraph), or a line in a
  *     stack between two siblings of the same kind (an arrow in a row of steps). It enters
  *     right after the later of its ends, by when they actually enter (their click, then
@@ -75,18 +102,28 @@
  *     estimated size (D0: a paragraph card's height counts). At each end both the nearest
  *     label and the nearest other layer count (an arrow with "yes" by its head waits for
  *     the box it points at too).
- * D5. **Loops:** a connector, anything a connector touches, and a picture never loop. Below
+ * D5. **Loops:** a connector, anything a connector touches (and every layer inside it: a
+ *     shape in the group an arrow points at), and a picture never loop. Below
  *     `intense` only the hero loops: the biggest visual that is one thing (a layer or a
  *     drawing), not a diagram (a drawing with lines in it) and not on a canvas with lines.
  *     A drawing loops only as a whole, never a part of it.
- * D6. **Growing entrances:** a layer zooms or pops only if its grown size fits the stage.
- *     Otherwise atmosphere (a faint layer, or one running the stage's full width or
- *     height: a scrim, a band, a glow) fades in and anything else slides in. A layer grows
- *     from its box's middle, so a text set left or right is judged by its box (its words
- *     reach the box's edge, and fly past the slide's when a slide-wide title zooms); a
- *     centered text by its estimated ink (D0), at most its box. Each part of a drawing is
- *     judged on its own; when one would overflow, none grows (one feel). Only a layer
- *     covering the stage may grow past it (the slide clips it): a backdrop smaller than
+ * D6. **Growing moves:** a layer grows from its box's middle, where its box sits (D0),
+ *     and its grown box must stay inside the stage: a hugging title 1320 px wide at x = 96
+ *     fits the stage's width grown 1.3×, but its middle is at 756, so grown it starts 102
+ *     px off the left edge. Each move grows as the built-in effect plays it: `zoom-in`
+ *     from 1 + 0.25 × the level's distance, `pop-in` past its size by its spring's
+ *     overshoot (about 1.11× at `lively`, 1.4× at `absurd`), an emphasis's `pulse` to
+ *     1 + 0.06 × distance. A move that would pass an edge grows only as far as fits,
+ *     rounded down: a zoom starts from less (`params.scale`, at least 1.1×), a pop springs
+ *     less (`params.bounce`, at least 0.1), a pulse swells less (`params.scale`, at least
+ *     1.03×; else it flashes), and a note names them. Otherwise an entrance's atmosphere
+ *     (a faint layer, or one running the stage's full width or height: a scrim, a band, a
+ *     glow) fades in and anything else slides in. A text set left or
+ *     right is judged by its box (its words reach the box's edge); a centered text by its
+ *     estimated ink (D0), at most its box. Each part of a drawing is judged on its own, a
+ *     list's items and alike siblings (D9) together: when one would overflow, none grows
+ *     more than all can (one feel). Only a layer covering the stage may grow past it (the
+ *     slide clips it): a backdrop smaller than
  *     the stage (a tank behind a diagram) is judged like any layer, and never loops
  *     (drifting, it slides out from under what's on it). Lint asks the same (effect-
  *     misfit, through `slideGeometry`), so choreography never writes what lint flags.
@@ -96,17 +133,31 @@
  *     alpha 0, a stroke wider than 0, a shadow) enters as itself, its contents riding with
  *     it: one unit, one point under `build`. Never a list (its texts one by one in an empty
  *     box), never a drawing whose frame stands empty (a framed picture is a card that is a
- *     visual at least). A list of cards still plays card by card. **A section isn't a
+ *     visual at least). A list of cards still plays card by card. **A card's figures count
+ *     up with it:** a card (or a badge, a list's card) whose strongest role is `number`
+ *     enters as itself while each figure in it (D8, in a large style) counts up, at the
+ *     same moment, at the levels where a figure alone counts up (`lively` and up; each
+ *     layer plays one effect, within every cap). A list of such cards plays card by card,
+ *     each with its count, not staggered as one. **A section isn't a
  *     card:** a frame with a look covering half the stage or more both ways, holding the
  *     slide's title, or holding two or more cards is a region of the slide, see-through
  *     (its bullets build one by one on its panel).
  * D8. **Only a figure counts up:** one well-formed number ("42", "4.2", "1,200") with at
  *     most three symbols before it and a short unit after: a symbol ("%", "×", "°C"), up
  *     to three letters ("k", "M", "kg") or a counting word ("million", "billion", "days");
- *     in the display style, any one word ("70 cherries"). Never a numbered label ("1.
- *     Fill", "#2"), a heading led by a number ("10 tips", "5 Ways"), a year ("2026",
- *     "2026 roadmap") or a digit run ("1,2,3", "1.000.000"). A list counts up only when
- *     every item is a figure. Lint warns on count-up over a step's number or a year.
+ *     in the display style, any one word ("70 cherries"). An all-caps abbreviation may
+ *     lead it when the number has a decimal part or a unit ("COP 3.5", "USD 4.2M"; not
+ *     "ISO 9001", "TOP 10"). Never a numbered label ("1. Fill", "#2"), a zero-padded one
+ *     ("01": counting drops its zero), a year (a bare whole number from 1000 to 2199,
+ *     "1856", "2026", or one before a word that is neither a unit nor a plural, "2026
+ *     roadmap"; "2000 users", "1500 kg" are figures), a decade (four digits or an
+ *     apostrophe: "1970s", "'90s"; "60s" is seconds), a range ("300–400%", "10% to 20%",
+ *     "$10 to $20": both ends would count from 0 at once, so no figure lands), an ordinal
+ *     ("1st"), a name of a number and capitals that aren't a magnitude or unit ("5G",
+ *     "3D"; "4K", "10GB" count), a digit run ("1,2,3", "1.000.000"), or a heading (h1–h3)
+ *     led by a number with no other number in it ("5 tips for choosing a heat pump"; a
+ *     ratio, "1 in 3 bites", may count when asked). A list counts up only when every item is a figure.
+ *     Lint warns on count-up over any of these (effect-misfit), with the reason.
  * D9. **Alike siblings play alike:** frames in one frame built the same way (copies of one
  *     component: kinds, types, text styles, sizes, inner positions; words aside) are read
  *     as one: they play the first kind (icon, drawing, badge, card, captioned, list) any
@@ -125,7 +176,9 @@
  *     itself, not the card or the whole grid; the unit it's in is what enters on its own
  *     click (a note says so).
  */
+import { startPosition } from "./anchor.js";
 import { DEFAULT_THEME } from "./default-theme.js";
+import { springBounceWithin, springOvershoot } from "./easing.js";
 import { createId } from "./ids.js";
 import { MOTION_LEVEL_SCALES, slideMotionLevel } from "./motion-tokens.js";
 import type { Op } from "./ops/schema.js";
@@ -133,7 +186,13 @@ import type { Animation } from "./schema/animation.js";
 import type { Deck, Slide } from "./schema/deck.js";
 import type { MotionLevel, Time } from "./schema/motion.js";
 import { type ElementNode, type FrameNode, isFreeLayer, type Node } from "./schema/node.js";
-import { toPlainText } from "./schema/rich-text.js";
+import {
+  type Paragraph,
+  paragraphGroupCount,
+  type TextContent,
+  toParagraphs,
+  toPlainText,
+} from "./schema/rich-text.js";
 import type { Theme } from "./schema/theme.js";
 import { resolveToken } from "./tokens.js";
 import { morphPartners } from "./transition.js";
@@ -225,10 +284,9 @@ const LARGE = new Set(["display", "h1", "h2", "h3", "lead"]);
  * A figure (D8): one well-formed number ("42", "4.2", "1,200", "1,200.5") with at most three
  * symbols before it ("$", "~", "−") and a short unit after it: a symbol ("%", "×", "°C"), a
  * word of up to three letters ("k", "M", "kg", "mph") or a counting word ("million",
- * "billion", "days"…). Not a numbered label ("1. Fill", "#2": counting a step's number up
- * from 0 says nothing), not a heading that starts with a number ("10 tips", "5 Ways"), not a
- * year alone or with a word ("2026", "2026 roadmap": a year counting up from 0 looks broken),
- * and not a run of digits the count-up would misread ("1,2,3", "1.000.000").
+ * "billion", "days"…). An all-caps abbreviation may lead it when the number has a decimal
+ * part or a unit ("COP 3.5", "USD 4.2M"); before a bare whole number it names a thing
+ * ("ISO 9001", "TOP 10"). What's never a figure is `notFigure`'s list.
  */
 const COUNTING_WORDS =
   "thousand|million|billion|trillion|percent|hours|days|weeks|months|years|minutes|seconds|times|people|users";
@@ -240,30 +298,104 @@ const FIGURE = new RegExp(
 );
 /** In the display style (the big-number style), any one word: "70 cherries". */
 const DISPLAY_FIGURE = new RegExp(`${NUMBER}(?:[%×x+]|°\\s?[CF]?|\\p{L}{1,12})?$`, "iu");
-const YEAR = /^(?:19|20)\d\d(?:\s+\p{L}.*)?$/u;
+/** An all-caps abbreviation leading a figure: "COP 3.5", "USD 4.2M". */
+const ABBREVIATION = /^\p{Lu}{2,4}\s(?=[^\s\p{L}]{0,3}\d)/u;
+/** A number with a decimal part or anything after it (a unit). */
+const MEASURED = /\d\.\d|\d\s?[^\d\s.,]/u;
+/**
+ * A year: a bare whole number from 1000 to 2199, alone or before a word that isn't what it
+ * counts ("2026 roadmap"). Before a unit ("1500 kg") or a plural, the things counted ("1500
+ * customers", "2000 users"), it's a quantity.
+ */
+const YEAR = /^(?:1\d|2[01])\d\d(?=$|\s+\p{L})/u;
+const COUNTED = /^\d{4}\s+\p{L}+s\b/iu;
+/** A decade: four digits or an apostrophe before the s ("1970s", "1970's", "'90s"; "60s" is seconds). */
+const DECADE = /^(?:(?:1\d|2[01])\d0['’]?s|['’]\d0s)\b/u;
+/** A range: two numbers joined by a dash or "to" ("300–400%", "3-4×", "$10 to $20", "10% to 20%"). */
+const RANGE =
+  /^[^\p{L}\d]{0,3}\d[\d.,]*\s?(?:[%×°]|\p{L}{1,3})?\s?(?:[-–—]|to)\s?[^\p{L}\d\s]{0,3}\d/u;
+/** A zero-padded number: a label ("01", "007"), and counting up would drop its zeros. */
+const ZERO_PADDED = /^[^\p{L}\d]{0,3}0\d/u;
+/** An ordinal: "1st", "22nd", "3rd", "4th". */
+const ORDINAL = /^\d+(?:st|nd|rd|th)\b/iu;
+/**
+ * A name made of a number and capitals ("5G", "3D", "2FA", "A4" aside): capitals glued to a
+ * number that aren't a magnitude or a unit of measure ("4K" is 4 thousand, "10GB" ten
+ * gigabytes).
+ */
+const GLUED_CAPITALS = /^[^\p{L}\d]{0,3}[\d.,]*\d(\p{Lu}[\p{L}]*)$/u;
+const CAPITAL_UNITS = new Set(
+  "K M B T BN KB MB GB TB PB W KW MW GW V KV A MA HZ KHZ MHZ GHZ".split(" "),
+);
+/** A lead number count-up misreads: digits split by commas or dots that aren't a number's. */
+const DIGIT_RUN = /^[^\p{L}\d]{0,3}(\d[\d.,]*\d)/u;
+const WELL_FORMED = /^(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)$/;
 const STEP_NUMBER = /^\s*\d[.)]?\s*$/;
 /** A numbered label: a step's number before its words ("1. Fill", "2) Settle", "#3 Pick"). */
 const NUMBERED_LABEL = /^\s*(?:[#№]\s?\d+[.):]?\s*|\d+[.):]\s*)\p{L}/u;
+/**
+ * A heading led by a number: a number, then a word that isn't its unit, and no other number
+ * ("10 tips", "5 Ways"; "1 in 3 bites" is a ratio, which counts up fine).
+ */
+const LED_BY_NUMBER = /^[^\p{L}\d]{0,3}\d[\d.,]*\s+\p{L}\D*$/u;
+/** Styles a heading led by a number is set in (display is the big-number style: any word). */
+const HEADING_STYLES = new Set(["h1", "h2", "h3"]);
+
+/**
+ * Why a text is never a figure (D8), or nothing: what counting up from 0 would get wrong. A
+ * step's number with its words, a year, a decade, a range and a run of digits; a heading led
+ * by a number needs its style (`countUpMisfit`).
+ */
+function notFigure(t: string): string | undefined {
+  if (NUMBERED_LABEL.test(t)) return "a step's number with its words, not a figure";
+  if (ZERO_PADDED.test(t)) return `a zero-padded label ("${t}"): counting it up drops its zeros`;
+  if (DECADE.test(t)) return "a decade: counting it up from 0 looks broken";
+  if (YEAR.test(t) && !COUNTED.test(t) && !(FIGURE.test(t) && !/^\d+$/.test(t))) {
+    return "a year: counting it up from 0 looks broken";
+  }
+  if (ORDINAL.test(t)) return 'an ordinal: it would count "0th, 1st…"';
+  const glued = GLUED_CAPITALS.exec(t)?.[1];
+  if (glued && !CAPITAL_UNITS.has(glued.toUpperCase())) {
+    return `a name ("${t}"), not a quantity: counting it up reads as nonsense`;
+  }
+  if (RANGE.test(t)) return "a range: both ends count up from 0 at once, so no figure lands";
+  const run = DIGIT_RUN.exec(t)?.[1];
+  if (run && !WELL_FORMED.test(run)) {
+    return `a run of digits ("${run}") that count-up reads as several numbers`;
+  }
+  return undefined;
+}
 
 /**
  * A figure (D8), not a year or a step's lone digit. `display` reads it as the display style
- * does, where any one word may follow ("70 cherries"); lint asks that, the loosest, before
- * calling a count-up a misfit.
+ * does, where any one word may follow ("70 cherries").
  */
 export const isFigure = (text: string, display = false): boolean => {
   const t = text.trim();
-  return (display ? DISPLAY_FIGURE : FIGURE).test(t) && !YEAR.test(t) && !STEP_NUMBER.test(t);
+  if (notFigure(t) || STEP_NUMBER.test(t)) return false;
+  const lead = ABBREVIATION.exec(t);
+  if (lead) {
+    const rest = t.slice(lead[0].length);
+    return MEASURED.test(rest) && isFigure(rest, display);
+  }
+  return (display ? DISPLAY_FIGURE : FIGURE).test(t);
 };
 
 /**
- * Why counting this text up from 0 says nothing (D8), or nothing when it may count: a step's
- * number with its words ("1. Fill") or a year ("2026", "2026 roadmap"). Other text with a
- * number may count up when asked ("1 in 3 bites"); lint warns on these two (effect-misfit).
+ * Why counting this text up from 0 says nothing (D8), or nothing when it may count: what
+ * `notFigure` lists, and a heading (h1–h3) led by a number with no other number in it ("5
+ * tips for choosing a heat pump"). Other text with a number may count up when asked ("1 in
+ * 3 bites"); lint warns on these (effect-misfit). A figure in its style never has a reason,
+ * so lint never flags what choreography counts up.
  */
-export function countUpMisfit(text: string): string | undefined {
+export function countUpMisfit(text: string, style?: string): string | undefined {
   const t = text.trim();
-  if (NUMBERED_LABEL.test(t)) return "a step's number with its words, not a figure";
-  if (YEAR.test(t)) return "a year: counting it up from 0 looks broken";
+  if (isFigure(t, style === "display")) return undefined;
+  const why = notFigure(t);
+  if (why) return why;
+  if (style !== undefined && HEADING_STYLES.has(style) && LED_BY_NUMBER.test(t)) {
+    return 'a heading led by a number: it would read "0 …" while it counts';
+  }
   return undefined;
 }
 
@@ -340,15 +472,29 @@ function pixels(theme: Theme, value: unknown): number {
   return typeof token === "number" ? token : 0;
 }
 
-/** A frame's padding in pixels, each axis both sides together; tokens read from the theme. */
-function paddingOf(frame: FrameNode, theme: Theme): { x: number; y: number } {
+/** A frame's padding in pixels on each side; tokens read from the theme. */
+function paddingEdges(
+  frame: FrameNode,
+  theme: Theme,
+): { top: number; right: number; bottom: number; left: number } {
   const px = (v: unknown) => pixels(theme, v);
   const p = (frame.layout as { padding?: unknown }).padding;
-  if (p === undefined) return { x: 0, y: 0 };
-  if (typeof p !== "object" || p === null) return { x: 2 * px(p), y: 2 * px(p) };
+  if (p === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
+  if (typeof p !== "object" || p === null) {
+    const all = px(p);
+    return { top: all, right: all, bottom: all, left: all };
+  }
   const o = p as Record<string, unknown>;
-  if ("x" in o || "y" in o) return { x: 2 * px(o.x), y: 2 * px(o.y) };
-  return { x: px(o.left) + px(o.right), y: px(o.top) + px(o.bottom) };
+  if ("x" in o || "y" in o) {
+    return { top: px(o.y), right: px(o.x), bottom: px(o.y), left: px(o.x) };
+  }
+  return { top: px(o.top), right: px(o.right), bottom: px(o.bottom), left: px(o.left) };
+}
+
+/** A frame's padding in pixels, each axis both sides together. */
+function paddingOf(frame: FrameNode, theme: Theme): { x: number; y: number } {
+  const p = paddingEdges(frame, theme);
+  return { x: p.left + p.right, y: p.top + p.bottom };
 }
 
 /** A grid's column width: its width less padding and gaps, over its columns. */
@@ -443,13 +589,26 @@ function layerBoxes(slide: Slide, stage: Deck["stage"], theme: Theme): Map<strin
         }
         return shares.get(frame.id);
       };
-      if (w === "fill") {
+      // Along the stack, a fill's share is exact when every flow sibling's size there is a
+      // number or a fill too (no hugging sibling to take an unknown part) and nothing wraps.
+      const sharesExactly = () =>
+        !layout.wrap &&
+        frame.children
+          .filter((c) => !c.hidden && !isFreeLayer(c, layout))
+          .every((c) => typeof c[main] === "number" || sizing(c, main) === "fill");
+      // Across it, a frame with no size there stretches to the room (CSS's default `align:
+      // stretch`): a row of cards in a column is as wide as the column.
+      const stretches = (axis: "width" | "height") =>
+        (layout.align ?? "stretch") === "stretch" &&
+        node.kind === "frame" &&
+        node[axis] === undefined;
+      if (w === "fill" || (!row && stretches("width"))) {
         width = row ? share() : inner(parent.width, pad.x);
-        exactWidth = !row && parent.exactWidth && width !== undefined;
+        exactWidth = width !== undefined && parent.exactWidth && (!row || sharesExactly());
       }
-      if (h === "fill") {
+      if (h === "fill" || (row && stretches("height"))) {
         height = row ? inner(parent.height, pad.y) : share();
-        exactHeight = row && parent.exactHeight && height !== undefined;
+        exactHeight = height !== undefined && parent.exactHeight && (row || sharesExactly());
       }
     } else if (layout.mode === "grid" && w === "fill") {
       // Equal columns: a cell is the frame's width less padding and gaps, shared.
@@ -551,6 +710,158 @@ function layerExtents(
   return extents;
 }
 
+/**
+ * Where every layer's box sits on the stage (D0, D6): an estimate, from the sizes above, of
+ * what the renderer's layout does. A free layer sits at its position from the edges its
+ * anchor names; a stack lines its flow up along its direction from its padding, spread by
+ * `justify` and placed across by `align` (a stretched or hugging child at the start); a grid
+ * fills its equal columns row by row. Used to judge where a growing layer reaches (D6),
+ * never for roles. One walk, parents first.
+ */
+function layerPlaces(
+  slide: Slide,
+  stage: Deck["stage"],
+  theme: Theme,
+  boxes: Map<string, Box>,
+  extents: Map<string, Extent>,
+): Map<string, Rect> {
+  const places = new Map<string, Rect>();
+  const sizeOf = (node: Node) => {
+    const box = boxes.get(node.id);
+    const extent = extents.get(node.id) ?? NO_EXTENT;
+    return { width: box?.width ?? extent.width, height: box?.height ?? extent.height };
+  };
+  const visit = (frame: FrameNode, at: Rect) => {
+    places.set(frame.id, at);
+    const layout = frame.layout;
+    const shown = shownOf(frame);
+    const pad = paddingEdges(frame, theme);
+    const inner = {
+      x: at.x + pad.left,
+      y: at.y + pad.top,
+      width: Math.max(0, at.width - pad.left - pad.right),
+      height: Math.max(0, at.height - pad.top - pad.bottom),
+    };
+    const put = (node: Node, rect: Rect) => {
+      if (node.kind === "frame") visit(node, rect);
+      else places.set(node.id, rect);
+    };
+    const flow: Node[] = [];
+    for (const child of shown) {
+      if (!isFreeLayer(child, layout)) {
+        flow.push(child);
+        continue;
+      }
+      const size = sizeOf(child);
+      const start = startPosition(
+        { x: child.position?.x ?? 0, y: child.position?.y ?? 0 },
+        child.anchor,
+        { w: size.width, h: size.height },
+        { w: at.width, h: at.height },
+      );
+      put(child, { x: at.x + start.x, y: at.y + start.y, ...size });
+    }
+    // A flow child's size across its room: a number as given; `fill` the room; a frame with
+    // no size there the room when the frame stretches (CSS's default); anything else no
+    // wider than the room (its words wrap, flex items shrink).
+    const across = (
+      child: Node,
+      axis: "width" | "height",
+      size: number,
+      room: number,
+      stretch: boolean,
+    ) => {
+      const given = child[axis] ?? (axis === "width" && isText(child) ? "fill" : undefined);
+      if (typeof given === "number") return given;
+      if (given === "fill" || (stretch && given === undefined && child.kind === "frame")) {
+        return room;
+      }
+      return Math.min(size, room);
+    };
+    // A flow child's sizing along a stack (a text with no width fills a column's width).
+    const mainSizing = (child: Node, axis: "width" | "height") =>
+      child[axis] ?? (axis === "width" && isText(child) ? "fill" : undefined);
+    // Where a child of `size` sits in `room` (from `from`) by an alignment.
+    const align = (how: string | undefined, from: number, room: number, size: number) =>
+      how === "center" ? from + (room - size) / 2 : how === "end" ? from + room - size : from;
+    if (layout.mode === "stack" && layout.wrap) {
+      // Where a wrapping row breaks depends on sizes only estimated here: its children's
+      // places stay unknown (judged as if centered: by size alone, D6), never guessed.
+    } else if (layout.mode === "stack") {
+      const row = (layout.direction ?? "column") === "row";
+      const [main, cross] = row ? (["width", "height"] as const) : (["height", "width"] as const);
+      const [mx, cx] = row ? (["x", "y"] as const) : (["y", "x"] as const);
+      const sizes = flow.map(sizeOf);
+      const gap = gapOf(frame, theme);
+      // Along the stack, `fill` children share what the others (as estimated) and the gaps
+      // leave, as flex does: a fill row under a hugging title takes the rest, not the room.
+      const fills = flow.filter((c) => mainSizing(c, main) === "fill");
+      if (fills.length > 0) {
+        const others = flow.reduce(
+          (sum, c, i) => sum + (mainSizing(c, main) === "fill" ? 0 : (sizes[i]?.[main] ?? 0)),
+          0,
+        );
+        const left = Math.max(0, inner[main] - others - gap * Math.max(0, flow.length - 1));
+        flow.forEach((c, i) => {
+          const size = sizes[i];
+          if (size && mainSizing(c, main) === "fill") size[main] = left / fills.length;
+        });
+      }
+      const total = sizes.reduce((s, z) => s + z[main], 0) + gap * Math.max(0, flow.length - 1);
+      const free = Math.max(0, inner[main] - total);
+      const n = flow.length;
+      const justify = layout.justify ?? "start";
+      const spread =
+        justify === "space-between"
+          ? [0, n > 1 ? free / (n - 1) : 0]
+          : justify === "space-around"
+            ? [free / n / 2, free / n]
+            : justify === "space-evenly"
+              ? [free / (n + 1), free / (n + 1)]
+              : [justify === "center" ? free / 2 : justify === "end" ? free : 0, 0];
+      let cursor = inner[mx] + (spread[0] ?? 0);
+      const how = layout.align ?? "stretch";
+      flow.forEach((child, i) => {
+        const size = { ...(sizes[i] ?? { width: 0, height: 0 }) };
+        size[cross] = across(child, cross, size[cross], inner[cross], how === "stretch");
+        const rect = { x: 0, y: 0, ...size };
+        rect[mx] = cursor;
+        rect[cx] = align(how, inner[cx], inner[cross], size[cross]);
+        put(child, rect);
+        cursor += size[main] + gap + (spread[1] ?? 0);
+      });
+    } else if (layout.mode === "grid") {
+      const columns = Math.max(1, layout.columns);
+      const column = gridColumn(frame, at.width, theme) ?? 0;
+      const gap = gapOf(frame, theme);
+      const rowGap = pixels(theme, layout.rowGap ?? layout.gap);
+      let y = inner.y;
+      for (let first = 0; first < flow.length; first += columns) {
+        const cells = flow.slice(first, first + columns);
+        const sizes = cells.map(sizeOf);
+        const height = Math.max(0, ...sizes.map((z) => z.height));
+        cells.forEach((child, i) => {
+          const own = sizes[i] ?? { width: 0, height: 0 };
+          const justify = layout.justify ?? "stretch";
+          const how = layout.align ?? "stretch";
+          const size = {
+            width: across(child, "width", own.width, column, justify === "stretch"),
+            height: across(child, "height", own.height, height, how === "stretch"),
+          };
+          put(child, {
+            x: align(justify, inner.x + i * (column + gap), column, size.width),
+            y: align(how, y, height, size.height),
+            ...size,
+          });
+        });
+        y += height + rowGap;
+      }
+    }
+  };
+  visit(slide.root, { x: 0, y: 0, width: stage.width, height: stage.height });
+  return places;
+}
+
 /** Each layer's frame, by ID: one walk, so lookups up the tree stay cheap on big slides. */
 function parentMap(root: FrameNode): Map<string, FrameNode> {
   const parents = new Map<string, FrameNode>();
@@ -627,6 +938,25 @@ function isLabel(node: ElementNode, inGroup: boolean): boolean {
 const isDrawn = (node: Node): boolean => node.kind === "frame" || !isText(node);
 
 /**
+ * A callout group (D3, D4): a free-form frame with no look whose only drawn parts are lines,
+ * with their labels ("Heat in" over its arrow). It points at something, like a line does,
+ * so it waits for what its lines touch.
+ */
+function isCallout(frame: FrameNode): boolean {
+  const shown = shownOf(frame);
+  return (
+    !hasLook(frame) &&
+    shown.length > 0 &&
+    freeForm(frame, shown) &&
+    shown.some(isLine) &&
+    shown.every((c) => isLine(c) || (isText(c) && isLabel(c, true)))
+  );
+}
+
+/** What joins parts: a line, or a callout group (D3, D4). */
+const joins = (node: Node): boolean => isLine(node) || (node.kind === "frame" && isCallout(node));
+
+/**
  * Reads a slide's parts and drawings (D1, D2), memoized per frame: whether a frame is a
  * group of parts is asked at every level of a deep drawing.
  */
@@ -696,8 +1026,9 @@ function outline(node: Node): boolean {
   return clear && Number(stroke?.width ?? 0) > 0;
 }
 
-/** Lines and outlines fade in (D3). */
-const fades = (node: Node): boolean => isLine(node) || outline(node);
+/** Lines, outlines and callout groups (an arrow with its label) fade in (D3). */
+const fades = (node: Node): boolean =>
+  isLine(node) || outline(node) || (node.kind === "frame" && isCallout(node));
 
 /**
  * A badge: a label on its shape (a star with "22%" and a caption, a numbered circle, a
@@ -725,6 +1056,8 @@ const SPANNING = 0.6;
 const CONNECTOR_REACH = 80;
 /** Layers this much farther than the nearest from a line's end still count as at it. */
 const END_SLACK = 24;
+/** Parts this much farther than the nearest from a label beside them tie with it (D3). */
+const LABEL_TIE = 8;
 
 /**
  * A free-form canvas's layers in the order a diagram reads: left to right by their middles,
@@ -857,6 +1190,18 @@ function spatialIndex<T>(cell: number, margin: number) {
     at(point: { x: number; y: number }): readonly T[] {
       return cells.get(key(point.x, point.y)) ?? [];
     },
+    /** Every entry in the cells `rect` overlaps (an entry may come more than once). */
+    *around(rect: Rect): Iterable<T> {
+      const [x0, y0] = [Math.floor(rect.x / cell), Math.floor(rect.y / cell)];
+      const [x1, y1] = [
+        Math.floor((rect.x + rect.width) / cell),
+        Math.floor((rect.y + rect.height) / cell),
+      ];
+      if (![x0, y0, x1, y1].every(Number.isFinite) || (x1 - x0 + 1) * (y1 - y0 + 1) > 64) return;
+      for (let cx = x0; cx <= x1; cx++) {
+        for (let cy = y0; cy <= y1; cy++) yield* cells.get(`${cx},${cy}`) ?? [];
+      }
+    },
   };
 }
 
@@ -878,6 +1223,10 @@ const distanceTo = (p: { x: number; y: number }, r: Rect) =>
 interface LineEnd {
   text?: Node;
   solid?: Node;
+  /** How far the end stops from the label (stage pixels). */
+  textGap?: number;
+  /** How far the end stops from the part. */
+  solidGap?: number;
 }
 
 /** Every layer a line's ends touch, labels first, each once. */
@@ -889,25 +1238,38 @@ const endLayers = (ends: readonly LineEnd[]): Node[] => {
   return found;
 };
 
+/** A line's two ends (`from`, `to`) in its frame: its box, offset by `dx`, `dy`. */
+function lineTips(line: ElementNode, box: Rect, dx = 0, dy = 0): { x: number; y: number }[] {
+  const point = (value: unknown, fallback: { x: number; y: number }) => {
+    const p = (value ?? {}) as { x?: unknown; y?: unknown };
+    return {
+      x: dx + box.x + (typeof p.x === "number" ? p.x : fallback.x) * box.width,
+      y: dy + box.y + (typeof p.y === "number" ? p.y : fallback.y) * box.height,
+    };
+  };
+  return [point(line.props.from, { x: 0, y: 0.5 }), point(line.props.to, { x: 1, y: 0.5 })];
+}
+
 /**
  * Where each free line's ends touch (D3, D4), by estimated size (D0): at each end, the
  * nearest label within `CONNECTOR_REACH` and the nearest other layer (the smallest of those
  * about as near: a cog on a wheel, not the wheel's box around it), the topmost on a tie.
  * Both count: an arrow ending at a box with its "yes" beside the head waits for the box
- * too. Only free layers have real positions, so stack and grid children are never
- * candidates (a stack child's `position` is ignored by layout and read as 0,0, which made a
- * free line pair with a headline it nowhere near). Linear: candidates come from a spatial
- * index, scanned without allocating.
+ * too. A callout group ("Heat in" over its arrow) is read like a line: by its lines' ends,
+ * never touching itself. Only free layers have real positions, so stack and grid children
+ * are never candidates (a stack child's `position` is ignored by layout and read as 0,0,
+ * which made a free line pair with a headline it nowhere near). Linear: candidates come from
+ * a spatial index, scanned without allocating.
  */
 function lineEnds(
   frame: FrameNode,
   shown: readonly Node[],
   extentOf: (node: Node) => Extent,
-): Map<ElementNode, LineEnd[]> {
-  const ends = new Map<ElementNode, LineEnd[]>();
+): Map<Node, LineEnd[]> {
+  const ends = new Map<Node, LineEnd[]>();
   const free = shown.filter((c) => isFreeLayer(c, frame.layout));
-  const lines = free.filter(isLine);
-  if (lines.length === 0) return ends;
+  const joiners = free.filter(joins);
+  if (joiners.length === 0) return ends;
   const rectOf = (node: Node): Rect => inkRect(node, extentOf(node));
   interface Entry {
     node: Node;
@@ -929,26 +1291,27 @@ function lineEnds(
       text: isText(node),
     });
   }
-  for (const line of lines) {
-    const box = rectOf(line);
-    if (box.width === 0 && box.height === 0) continue;
-    const point = (value: unknown, fallback: { x: number; y: number }) => {
-      const p = (value ?? {}) as { x?: unknown; y?: unknown };
-      return {
-        x: box.x + (typeof p.x === "number" ? p.x : fallback.x) * box.width,
-        y: box.y + (typeof p.y === "number" ? p.y : fallback.y) * box.height,
-      };
-    };
+  for (const joiner of joiners) {
+    let tips: { x: number; y: number }[];
+    if (isLine(joiner)) {
+      const box = rectOf(joiner);
+      if (box.width === 0 && box.height === 0) continue;
+      tips = lineTips(joiner, box);
+    } else {
+      // A callout group's lines, placed in this frame: the group's position, then theirs.
+      const lines = shownOf(joiner as FrameNode).filter(isLine);
+      const dx = joiner.position?.x ?? 0;
+      const dy = joiner.position?.y ?? 0;
+      tips = lines.flatMap((l) => lineTips(l, rectOf(l), dx, dy));
+    }
     const found: LineEnd[] = [];
-    for (const at of [
-      point(line.props.from, { x: 0, y: 0.5 }),
-      point(line.props.to, { x: 1, y: 0.5 }),
-    ]) {
+    for (const at of tips) {
       const near = index.at(at);
       let text: Entry | undefined;
       let textDistance = Number.POSITIVE_INFINITY;
       let nearest = Number.POSITIVE_INFINITY;
       for (const c of near) {
+        if (c.node === joiner) continue;
         const d = distanceTo(at, c.rect);
         if (d > CONNECTOR_REACH) continue;
         if (!c.text) nearest = Math.min(nearest, d);
@@ -958,25 +1321,37 @@ function lineEnds(
       }
       let solid: Entry | undefined;
       for (const c of near) {
-        if (c.text) continue;
+        if (c.text || c.node === joiner) continue;
         const d = distanceTo(at, c.rect);
         if (d > CONNECTOR_REACH || d > nearest + END_SLACK) continue;
         if (!solid || c.area < solid.area || (c.area === solid.area && c.paint > solid.paint)) {
           solid = c;
         }
       }
-      found.push({ text: text?.node, solid: solid?.node });
+      found.push({
+        text: text?.node,
+        solid: solid?.node,
+        textGap: textDistance,
+        solidGap: solid ? distanceTo(at, solid.rect) : undefined,
+      });
     }
-    if (found.some((e) => e.text || e.solid)) ends.set(line, found);
+    if (found.some((e) => e.text || e.solid)) ends.set(joiner, found);
   }
   return ends;
 }
 
+/** The gap between two rects' edges (0 when they touch or overlap). */
+const gapBetween = (a: Rect, b: Rect) =>
+  Math.hypot(
+    Math.max(0, b.x - (a.x + a.width), a.x - (b.x + b.width)),
+    Math.max(0, b.y - (a.y + a.height), a.y - (b.y + b.height)),
+  );
+
 /**
- * The order a drawing's parts enter in (D3), and its lines with the parts they join. Flow
- * order; a label sitting on a part right after it; a line right after the later of the
- * parts it touches; a line touching nothing, and anything spanning the frame, first when
- * painted behind the rest and last otherwise.
+ * The order a drawing's parts enter in (D3), and its lines (and callout groups) with the
+ * parts they join. Flow order; a label right after the part it names; a line or a callout
+ * group right after the later of the parts it touches; a line touching nothing, and anything
+ * spanning the frame, first when painted behind the rest and last otherwise.
  */
 function drawingOrder(
   frame: FrameNode,
@@ -989,6 +1364,8 @@ function drawingOrder(
   // The ground (D3): a part painted behind two or more others, holding them (a tank behind
   // its layers of sand and water). It enters first, whatever its column.
   const grounds = groundsOf(frame, parts, extentOf);
+  // A line touching nothing goes with the axes; a callout group touching nothing (a label
+  // and its arrow, pointing at no part) keeps its place in the flow.
   const isWide = (n: Node) => !grounds.has(n) && (wide(n) || (isLine(n) && !ends.has(n)));
   const flow = flowOrder(frame, parts, (n) => isWide(n) || grounds.has(n));
   const paint = paintIndex(frame);
@@ -996,75 +1373,160 @@ function drawingOrder(
     .filter((n) => !isWide(n) && !grounds.has(n))
     .reduce((m, n) => Math.min(m, paint(n)), Number.POSITIVE_INFINITY);
 
-  // A label follows the part it sits on: the smallest drawn part painted under it that holds
-  // its middle. A label on nothing follows the part a line joins it to (a callout). **Why
-  // sitting first:** a flow arrow passing near "Clean water" made the label follow the water
-  // at the arrow's other end, so it showed long before the layer it names.
+  // A label follows the part it names (D3), the first of:
+  // 1. the part it sits on: the smallest drawn part painted under it holding its middle, the
+  //    ground aside (a panel under a whole diagram names nothing);
+  // 2. the part a line joins it to (a callout);
+  // 3. the nearest part beside it, by the gap between their edges, within
+  //    `CONNECTOR_REACH` (a note under its box);
+  // 4. the ground it sits on.
+  // Else it keeps its place in the flow. **Why sitting first:** a flow arrow passing near
+  // "Clean water" made the label follow the water at the arrow's other end, so it showed
+  // long before the layer it names. **Why nearest before the ground:** notes beside their
+  // boxes on a panel all followed the panel, so they floated on it before their boxes came.
   const rect = (n: Node): Rect => inkRect(n, extentOf(n));
-  const hosts = parts.filter((n) => isDrawn(n) && !isLine(n) && !isWide(n));
+  const hosts = parts.filter((n) => isDrawn(n) && !joins(n) && !isWide(n));
   const isHost = new Set(hosts);
   const hostOf = new Map<Node, Node>();
-  const hostIndex = spatialIndex<{ node: Node; rect: Rect; area: number; paint: number }>(
-    NEAR_CELL,
-    0,
-  );
+  interface Host {
+    node: Node;
+    rect: Rect;
+    area: number;
+    paint: number;
+    ground: boolean;
+  }
+  const under = spatialIndex<Host>(NEAR_CELL, 0);
+  const beside = spatialIndex<Host>(NEAR_CELL, CONNECTOR_REACH);
   for (const host of hosts) {
     if (!isFreeLayer(host, frame.layout)) continue;
     const r = rect(host);
-    hostIndex.add(r, { node: host, rect: r, area: r.width * r.height, paint: paint(host) });
+    const entry = {
+      node: host,
+      rect: r,
+      area: r.width * r.height,
+      paint: paint(host),
+      ground: grounds.has(host),
+    };
+    under.add(r, entry);
+    if (!entry.ground) beside.add(r, entry);
   }
-  for (const label of flow) {
-    if (!isText(label) || !isFreeLayer(label, frame.layout)) continue;
+  const labels = flow.filter((n) => isText(n) && isFreeLayer(n, frame.layout));
+  const onGround = new Map<Node, Node>();
+  /** Labels following a part by their line (rule 2): only that line waits for them. */
+  const callouts = new Set<Node>();
+  for (const label of labels) {
     const r = rect(label);
     const anchor = { x: r.x + Math.max(1, r.width / 2), y: r.y + Math.max(1, r.height / 2) };
     const below = paint(label);
-    let best: { node: Node; area: number } | undefined;
-    for (const h of hostIndex.at(anchor)) {
+    let best: Host | undefined;
+    let ground: Host | undefined;
+    for (const h of under.at(anchor)) {
       if (h.node === label || h.paint > below || distanceTo(anchor, h.rect) > 0) continue;
-      if (!best || h.area < best.area) best = h;
+      if (h.ground) {
+        if (!ground || h.area < ground.area) ground = h;
+      } else if (!best || h.area < best.area) best = h;
     }
     if (best) hostOf.set(label, best.node);
+    else if (ground) onGround.set(label, ground.node);
   }
-  const sitting = new Map(hostOf);
   for (const [, [a, b]] of ends) {
     for (const [here, there] of [
       [a, b],
       [b, a],
     ] as const) {
+      // A callout starts at its label: the end is nearer the label than any part there (an
+      // arrow ending at a box with a note above the box isn't a callout from the note).
       const label = here?.text;
       const host = there?.solid;
-      if (label && host && !hostOf.has(label) && isHost.has(host)) hostOf.set(label, host);
+      const atLabel = (here?.textGap ?? Infinity) <= (here?.solidGap ?? Infinity);
+      if (
+        label &&
+        host &&
+        atLabel &&
+        !hostOf.has(label) &&
+        isHost.has(host) &&
+        !grounds.has(host)
+      ) {
+        hostOf.set(label, host);
+        callouts.add(label);
+      }
     }
   }
+  /** Labels as near two or more parts (rule 3): they wait for every one of them. */
+  const between = new Map<Node, Node[]>();
+  for (const label of labels) {
+    if (hostOf.has(label)) continue;
+    const r = rect(label);
+    const near: { host: Host; gap: number }[] = [];
+    const seen = new Set<Host>();
+    for (const h of beside.around(r)) {
+      if (seen.has(h)) continue;
+      seen.add(h);
+      const gap = gapBetween(r, h.rect);
+      if (gap <= CONNECTOR_REACH) near.push({ host: h, gap });
+    }
+    // Nearest first; at the same gap, the smaller part, then the one painted later.
+    near.sort((x, y) => x.gap - y.gap || x.host.area - y.host.area || y.host.paint - x.host.paint);
+    const best = near[0];
+    const host = best?.host.node ?? onGround.get(label);
+    if (host) hostOf.set(label, host);
+    // A label midway between parts ("vs" between two boxes) names them both.
+    const tied = best ? near.filter((c) => c.gap - best.gap <= LABEL_TIE) : [];
+    if (tied.length > 1)
+      between.set(
+        label,
+        tied.map((c) => c.host.node),
+      );
+  }
 
-  const solid = flow.filter((n) => !isWide(n) && !grounds.has(n) && !(isLine(n) && ends.has(n)));
+  const solid = flow.filter((n) => !isWide(n) && !grounds.has(n) && !(joins(n) && ends.has(n)));
   const order: Node[] = [];
   const after = new Map<Node, Node[]>();
+  /** Every part a label waits for: its host, or each part it sits between. */
+  const namedBy = (label: Node, host: Node): Node[] => between.get(label) ?? [host];
   for (const [label, host] of hostOf) {
-    const list = after.get(host);
-    if (list) list.push(label);
-    else after.set(host, [label]);
+    for (const part of namedBy(label, host)) {
+      const list = after.get(part);
+      if (list) list.push(label);
+      else after.set(part, [label]);
+    }
   }
+  // A host's labels in flow order (the map was filled rule by rule).
+  const rank = new Map(flow.map((n, i) => [n, i]));
+  for (const list of after.values()) list.sort((x, y) => (rank.get(x) ?? 0) - (rank.get(y) ?? 0));
+  const placed = new Set<Node>();
   const place = (n: Node) => {
+    if (placed.has(n)) return;
+    placed.add(n);
     order.push(n);
-    for (const label of after.get(n) ?? []) place(label);
+    for (const label of after.get(n) ?? []) {
+      // A label between parts comes after the last of them.
+      const waitsFor = namedBy(label, hostOf.get(label) ?? n);
+      if (waitsFor.every((part) => placed.has(part))) place(label);
+    }
   };
-  // The ground first (in paint order), with what sits on nothing smaller.
+  // The ground first (in paint order), with the labels on it that name nothing else.
   for (const n of [...grounds].sort((x, y) => paint(x) - paint(y))) place(n);
   const groundEnd = order.length;
   for (const n of solid) if (!hostOf.has(n)) place(n);
+  // A label whose part never came (it isn't placed in the flow) keeps its own place last.
+  for (const n of solid) place(n);
   // Behind-the-rest and over-the-rest layers around the flow, after the ground.
   const behind = flow.filter((n) => isWide(n) && paint(n) < firstSolid);
   const over = flow.filter((n) => isWide(n) && !(paint(n) < firstSolid));
   const seq = [...order.slice(0, groundEnd), ...behind, ...order.slice(groundEnd), ...over];
-  // Lines after the later of their ends (the labels sitting on a part count as it: an arrow
-  // to a shape waits for the name on it), in flow order among themselves.
+  // Lines and callout groups after the later of their ends (the labels on a part or beside
+  // it count as it: an arrow to a shape waits for the name on it and the note beside it; a
+  // callout's label only for its own line), in flow order among themselves.
   const position = new Map(seq.map((n, i) => [n, i]));
-  for (const [label, host] of sitting) {
+  for (const [label, host] of hostOf) {
+    if (callouts.has(label)) continue;
     const at = position.get(label);
-    if (at !== undefined && at > (position.get(host) ?? -1)) position.set(host, at);
+    for (const part of namedBy(label, host)) {
+      if (at !== undefined && at > (position.get(part) ?? -1)) position.set(part, at);
+    }
   }
-  const joined = flow.filter((n): n is ElementNode => isLine(n) && ends.has(n));
+  const joined = flow.filter((n) => joins(n) && ends.has(n));
   const slots = new Map<number, Node[]>();
   for (const line of joined) {
     const at = endLayers(ends.get(line) ?? []).reduce(
@@ -1104,6 +1566,8 @@ interface SlideReading {
   alike: Map<ChoreographyUnit, ChoreographyUnit[]>;
   boxes: Map<string, Box>;
   extents: Map<string, Extent>;
+  /** Where each layer's box sits on the stage (D0, D6). */
+  places: Map<string, Rect>;
   parents: Map<string, FrameNode>;
 }
 
@@ -1115,6 +1579,7 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
   const titleId = slideTitle(slide);
   const boxes = layerBoxes(slide, stage, theme);
   const extents = layerExtents(slide, stage, theme, boxes);
+  const places = layerPlaces(slide, stage, theme, boxes, extents);
   const parents = parentMap(slide.root);
   const parts = partReader();
   const structure = structureReader();
@@ -1189,9 +1654,10 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
     units.push(unit);
   };
 
-  /** A line between two units (D4): it waits for them. */
-  const connector = (line: ElementNode, parent: FrameNode, ends: Node[]) => {
-    const unit: ChoreographyUnit = { node: line, role: elementRole(line, parent) };
+  /** A line, or a callout group (D3), between two units (D4): it waits for them. */
+  const connector = (line: Node, parent: FrameNode, ends: Node[]) => {
+    const role = line.kind === "element" ? elementRole(line, parent) : "accent";
+    const unit: ChoreographyUnit = { node: line, role };
     units.push(unit);
     connectorEnds.set(unit, ends);
   };
@@ -1224,7 +1690,7 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
       if (pictured.has(child)) {
         if (!placed) drawing(frame, picture, true);
         placed = true;
-      } else if (isLine(child) && ends.has(child)) {
+      } else if (joins(child) && ends.has(child)) {
         connector(child, frame, endLayers(ends.get(child) ?? []));
       } else {
         visit(child, frame);
@@ -1478,32 +1944,113 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
       unit.touches = layers.map((l) => l.id);
     }
   }
-  return { units, boxes, extents, parents, alike };
+  return { units, boxes, extents, places, parents, alike };
 }
 
 const LEADING_NUMBER = /^[^\p{L}\d]{0,3}\d/u;
 
 /**
- * How far a layer reaches when it grows from its box middle (D6): its ink, but a text's
- * whole box unless it's centered (a left-aligned title grows from its box's middle, so its
- * words swing out as far as the box is wide).
+ * How far a layer reaches when it grows from its box middle (D6): its box where it sits
+ * (`layerPlaces`), but a centered text only its ink, at most its box (a left-aligned title
+ * grows from its box's middle, so its words swing out as far as the box is wide).
  */
-function reachIn(node: Node, boxes: Map<string, Box>, extents: Map<string, Extent>): Extent {
-  const extent = extents.get(node.id) ?? NO_EXTENT;
-  const box = boxes.get(node.id)?.width;
-  if (!isText(node) || node.props.align === "center" || box === undefined) return extent;
-  return { width: box, height: extent.height };
+function reachIn(node: Node, reading: Geometry): Extent {
+  const extent = reading.extents.get(node.id) ?? NO_EXTENT;
+  const place = reading.places.get(node.id);
+  if (!place) return extent;
+  if (isText(node) && node.props.align === "center") {
+    return { width: Math.min(extent.width, place.width), height: place.height };
+  }
+  return { width: place.width, height: place.height };
+}
+
+/** Where a grown box passes the stage (D6): its grown size, and the side it passes most. */
+export interface GrownPast {
+  width: number;
+  height: number;
+  side: "left" | "right" | "top" | "bottom";
+  /** Stage pixels past that edge. */
+  by: number;
+}
+
+/** Stage pixels a grown box may pass an edge by: estimates aren't finer. */
+const EDGE = 0.5;
+
+/** What judging growth reads (D0, D6). */
+interface Geometry {
+  boxes: Map<string, Box>;
+  extents: Map<string, Extent>;
+  places: Map<string, Rect>;
+}
+
+/** A layer's reach and the middle it grows from (a layer whose place isn't known: centered). */
+function growthFrame(node: Node, stage: Deck["stage"], reading: Geometry) {
+  const reach = reachIn(node, reading);
+  const box = reading.places.get(node.id) ?? {
+    x: (stage.width - reach.width) / 2,
+    y: (stage.height - reach.height) / 2,
+    width: reach.width,
+    height: reach.height,
+  };
+  return { reach, cx: box.x + box.width / 2, cy: box.y + box.height / 2 };
+}
+
+/**
+ * The most a layer can grow from its middle and stay inside the stage (D6), at least 1 (a
+ * layer already past an edge can't grow at all). Infinite for a layer with no size.
+ */
+function fitGrowth(node: Node, stage: Deck["stage"], reading: Geometry): number {
+  const { reach, cx, cy } = growthFrame(node, stage, reading);
+  let most = Number.POSITIVE_INFINITY;
+  if (reach.width > 0) most = Math.min(most, (2 * Math.min(cx, stage.width - cx)) / reach.width);
+  if (reach.height > 0) {
+    most = Math.min(most, (2 * Math.min(cy, stage.height - cy)) / reach.height);
+  }
+  return Math.max(1, most);
+}
+
+/**
+ * Whether a layer grown by `growth` passes the stage (D6): its reach (`reachIn`) scaled
+ * around its box's middle, where its box sits (`layerPlaces`), must stay inside the stage.
+ * **Why the box's place, not only its size:** a hugging title 1320 px wide at x = 96 fits
+ * the stage grown 1.3×, but grown from its middle it starts 102 px past the left edge, so
+ * its first letter is cut off as it lands.
+ */
+function growsPast(
+  node: Node,
+  growth: number,
+  stage: Deck["stage"],
+  reading: Geometry,
+): GrownPast | undefined {
+  if (growth <= 1) return undefined;
+  const { reach, cx, cy } = growthFrame(node, stage, reading);
+  const width = reach.width * growth;
+  const height = reach.height * growth;
+  const sides: [GrownPast["side"], number][] = [
+    ["left", width / 2 - cx],
+    ["right", cx + width / 2 - stage.width],
+    ["top", height / 2 - cy],
+    ["bottom", cy + height / 2 - stage.height],
+  ];
+  let worst: GrownPast | undefined;
+  for (const [side, by] of sides) {
+    if (by <= EDGE || (worst && worst.by >= by)) continue;
+    worst = { width, height, side, by };
+  }
+  return worst;
 }
 
 /**
  * Lint's view of a slide, read the way choreography reads it (D128), so the two never
  * disagree: how far each layer reaches when it grows (`reach`, estimated from styles and
- * sizes, D0), and the connectors (free lines with a layer at each end) with the layers they
- * join.
+ * sizes, D0), whether its grown box passes the stage (`grownPast`, D6), and the connectors
+ * (free lines and callout groups with a layer at each end) with the layers they join.
  */
 export interface SlideGeometry {
   reach(id: string): { width: number; height: number } | undefined;
-  /** Connector line ID → the IDs of the layers at its ends (labels and parts). */
+  /** Where the layer grown by `growth` from its box's middle passes the stage, if it does. */
+  grownPast(id: string, growth: number): GrownPast | undefined;
+  /** Connector ID (a line or callout group) → the IDs of the layers at its ends. */
   connectors: Map<string, string[]>;
 }
 
@@ -1514,13 +2061,16 @@ export function slideGeometry(
 ): SlideGeometry {
   const boxes = layerBoxes(slide, stage, theme);
   const extents = layerExtents(slide, stage, theme, boxes);
+  const places = layerPlaces(slide, stage, theme, boxes, extents);
   const extentOf = (node: Node): Extent => extents.get(node.id) ?? NO_EXTENT;
   const nodes = new Map<string, Node>();
   const connectors = new Map<string, string[]>();
   for (const { node } of walkNodes(slide.root)) {
     nodes.set(node.id, node);
-    if (node.kind !== "frame" || node.hidden || !node.children.some(isLine)) continue;
-    for (const [line, [a, b]] of lineEnds(node, shownOf(node), extentOf)) {
+    if (node.kind !== "frame" || node.hidden) continue;
+    const shown = shownOf(node);
+    if (!shown.some(joins)) continue;
+    for (const [line, [a, b]] of lineEnds(node, shown, extentOf)) {
       const at = endLayers([a ?? {}]);
       const to = endLayers([b ?? {}]);
       if (at.length > 0 && to.length > 0) {
@@ -1534,7 +2084,13 @@ export function slideGeometry(
   return {
     reach: (id) => {
       const node = nodes.get(id);
-      return node && extents.has(id) ? reachIn(node, boxes, extents) : undefined;
+      return node && extents.has(id) ? reachIn(node, { boxes, extents, places }) : undefined;
+    },
+    grownPast: (id, growth) => {
+      const node = nodes.get(id);
+      return node && extents.has(id)
+        ? growsPast(node, growth, stage, { boxes, extents, places })
+        : undefined;
     },
     connectors,
   };
@@ -1708,7 +2264,9 @@ function markCompanions(units: ChoreographyUnit[], parents: Map<string, FrameNod
       prev?.role === "title" &&
       !prev.companion &&
       SUBTITLES.has(s) &&
-      parent(prev) === parent(unit);
+      parent(prev) === parent(unit) &&
+      !isBulletText(unit.node) && // bullets under the title are the content (D130)
+      paragraphCount(unit.node) <= 2; // a subtitle is a line or two, not a passage
     if (kicker || subtitle) {
       unit.role = "title";
       unit.companion = true;
@@ -1786,14 +2344,69 @@ const EMPHASIS: Record<MotionLevel, Move> = {
 };
 
 const FADE: Move = { effect: "fade-in" };
+/** An emphasis that doesn't grow: for a layer a pulse would swell past the stage (D6). */
+const FLASH: Move = { effect: "flash" };
 
 /**
- * How much bigger than its size a growing entrance starts or swings: `zoom-in` from
- * `1 + ZOOM_GROWTH × distance` (the level's travel; plugins/effects `bigger()`), `pop-in`
- * overshooting by about a tenth as it springs.
+ * How much bigger than its size a move makes its layer (D6), as the built-in effects play
+ * it (plugins/effects): `zoom-in` starts from `1 + ZOOM_GROWTH × distance` (the level's
+ * travel), `pop-in` springs up from `1 − POP_START × distance` (at least 0) with a bounce of
+ * `POP_BOUNCE × the level's bounce` and swings past its size by the spring's overshoot
+ * (about 1.11× at `lively`, 1.4× at `absurd`), `pulse` peaks at `1 + PULSE_GROWTH ×
+ * distance`. A `scale` or `bounce` param overrides the level's.
  */
 export const ZOOM_GROWTH = 0.25;
-export const POP_GROWTH = 1.1;
+const POP_START = 0.5;
+const POP_BOUNCE = 0.4;
+const PULSE_GROWTH = 0.06;
+/** The least a zoom may start from and still read as one (D6); below it, the layer slides. */
+const MIN_ZOOM = 1.1;
+/** The least a pop may spring with and still read as one (D6); below it, the layer slides. */
+const MIN_POP_BOUNCE = 0.1;
+/** The least a pulse may swell to and still be seen (D6); below it, the layer flashes. */
+const MIN_PULSE = 1.03;
+
+/** How much bigger than its size `move` makes its layer at `level` (D6). */
+function growthOfMove(move: Move, level: MotionLevel): number {
+  const scale = MOTION_LEVEL_SCALES[level];
+  const params = (move.params ?? {}) as { scale?: number; bounce?: number };
+  switch (move.effect) {
+    case "zoom-in":
+      return params.scale ?? 1 + ZOOM_GROWTH * scale.distance;
+    case "pop-in": {
+      const bounce = params.bounce ?? Math.min(1, POP_BOUNCE * scale.bounce);
+      return 1 + (1 - Math.max(0, 1 - POP_START * scale.distance)) * springOvershoot(bounce);
+    }
+    case "pulse":
+      return params.scale ?? 1 + PULSE_GROWTH * scale.distance;
+    default:
+      return 1;
+  }
+}
+
+/**
+ * The same move, grown no more than `fit` (D6): a zoom starts from less, a pop springs
+ * less, a pulse swells less, each rounded down so it stays inside; undefined when what fits
+ * no longer reads as that move (a zoom under 1.1×, a pop with less bounce than 0.1, a pulse
+ * under 1.03×).
+ */
+function fitMove(move: Move, fit: number, level: MotionLevel): Move | undefined {
+  const params = move.params ?? {};
+  if (move.effect === "zoom-in") {
+    const from = Math.floor(fit * 100) / 100;
+    return from >= MIN_ZOOM ? { ...move, params: { ...params, scale: from } } : undefined;
+  }
+  if (move.effect === "pop-in") {
+    const start = Math.max(0, 1 - POP_START * MOTION_LEVEL_SCALES[level].distance);
+    const bounce = springBounceWithin((fit - 1) / (1 - start));
+    return bounce >= MIN_POP_BOUNCE ? { ...move, params: { ...params, bounce } } : undefined;
+  }
+  if (move.effect === "pulse") {
+    const peak = Math.floor(fit * 100) / 100;
+    return peak >= MIN_PULSE ? { ...move, params: { ...params, scale: peak } } : undefined;
+  }
+  return undefined;
+}
 /** Share of the stage's width or height from which a layer runs edge to edge (D6). */
 export const FULL_BLEED = 0.95;
 /** What a layer too big to grow into place enters with (D6): no scale, the level's feel. */
@@ -1834,10 +2447,66 @@ interface Planned {
   ambient: boolean;
 }
 
-/** One entrance in a moment: a unit, or one item of a list built item by item. */
+/**
+ * One entrance in a moment: a unit, one item of a list built item by item, or one paragraph
+ * (1 the first) of a text built paragraph by paragraph (D130).
+ */
 interface Slot {
   p: Planned;
   item?: Node;
+  paragraph?: number;
+}
+
+/** The text effect that brings a text's paragraphs in one by one (D130). */
+const PARAGRAPH_IN = "paragraph-in";
+
+/** Text styles plain paragraphs build in: reading prose (D130). */
+const PROSE = new Set(["body", "lead"]);
+/** A plain paragraph reads as a sentence at this many words ("Jane Doe" or an email don't). */
+const SENTENCE_WORDS = 4;
+
+/** A text's paragraphs, or none when its content isn't text content. */
+function paragraphsIn(node: ElementNode): Paragraph[] {
+  const content = node.props.content;
+  if (typeof content !== "string" && !Array.isArray(content)) return [];
+  return toParagraphs(content as TextContent);
+}
+
+const wordsIn = (p: Paragraph) =>
+  p.runs
+    .map((r) => r.text)
+    .join("")
+    .split(/\s+/)
+    .filter(Boolean).length;
+
+/** Paragraphs that show something (blank lines aside). */
+function paragraphCount(node: Node): number {
+  return isText(node) ? paragraphsIn(node).filter((p) => wordsIn(p) > 0).length : 0;
+}
+
+/**
+ * How many points a text builds one per click (D130): its build groups (a paragraph with
+ * its sub-bullets), when it has two or more and reads as points: list paragraphs in any
+ * style but a label one, or plain `body`/`lead` paragraphs that are each a sentence. 0 for
+ * anything else (a contact block, a two-line caption), which enters whole.
+ */
+function buildGroups(node: Node): number {
+  if (!isText(node)) return 0;
+  const paragraphs = paragraphsIn(node);
+  const count = paragraphGroupCount(paragraphs);
+  const style = textStyle(node) ?? "body";
+  if (count < 2 || LABELS.has(style)) return 0;
+  if (paragraphs.some((p) => p.list)) return count;
+  const prose =
+    PROSE.has(style) && paragraphs.every((p) => wordsIn(p) === 0 || wordsIn(p) >= SENTENCE_WORDS);
+  return prose ? count : 0;
+}
+
+/** A text of two or more points with bullets or numbers: a list, never a subtitle (D130). */
+function isBulletText(node: Node): boolean {
+  if (buildGroups(node) === 0 || node.kind !== "element") return false;
+  const content = node.props.content;
+  return Array.isArray(content) && content.some((p) => (p as { list?: unknown }).list);
 }
 
 /** What plays together: as the slide appears (the first), or on one click. */
@@ -1867,10 +2536,22 @@ export function choreograph(
   const notes: string[] = [];
 
   const theme = deck.theme ?? DEFAULT_THEME;
-  const { units, boxes, extents, parents, alike } = readSlide(slide, deck.stage, theme);
+  const { units, boxes, extents, places, parents, alike } = readSlide(slide, deck.stage, theme);
   /** The layers a unit plays: a picture's parts (it has no frame), else its node. */
   const layersOf = (u: ChoreographyUnit): readonly Node[] =>
     u.picture ? (u.items ?? []) : [u.node];
+  /**
+   * How many paragraphs a body text builds in one by one (D130): its build groups (a
+   * paragraph with its sub-bullets) when it has two or more and `paragraph-in` is
+   * installed; 0 for anything else, which enters as a whole.
+   */
+  const paragraphsOf = (u: ChoreographyUnit): number =>
+    u.role !== "body" || u.items || u.companion || !installed(PARAGRAPH_IN)
+      ? 0
+      : buildGroups(u.node);
+  /** The same for one item of a list (two columns of bullets): its points, or 0. */
+  const itemParagraphs = (u: ChoreographyUnit, item: Node): number =>
+    u.role !== "body" || u.drawing || !installed(PARAGRAPH_IN) ? 0 : buildGroups(item);
   const contains = (node: Node, id: string): boolean =>
     node.kind === "frame" && node.children.some((c) => c.id === id || contains(c, id));
   // The unit playing a layer: its own, a list or picture holding it, or a card around it.
@@ -1956,27 +2637,16 @@ export function choreograph(
   // Big layers don't grow into place (D6).
   const grown = new Set<string>();
   const flattened = new Set<string>();
-  const growsTooBig = (node: Node, effect: string): boolean => {
-    const growth =
-      effect === "zoom-in"
-        ? 1 + ZOOM_GROWTH * scale.distance
-        : effect === "pop-in"
-          ? POP_GROWTH
-          : 1;
-    if (growth <= 1) return false;
-    const { width, height } = reachOf(node);
-    return width * growth > deck.stage.width || height * growth > deck.stage.height;
-  };
-  /**
-   * How far a layer reaches from its box's middle, where growing scales it from (D6), both
-   * ways: its estimated size (D0). A text set left or right reaches its box's edge, however
-   * short; a centered one only its ink, at most its box.
-   */
+  /** Zooms, pops and pulses that grow less than the level's, to stay inside the stage (D6). */
+  const shrunk = new Map<string, { effect: string; growth: number }>();
+  const geometry: Geometry = { boxes, extents, places };
+  const growsTooBig = (node: Node, move: Move): boolean =>
+    growsPast(node, growthOfMove(move, level), deck.stage, geometry) !== undefined;
   const coversStage = (node: Node): boolean => {
     const { width, height } = reachOf(node);
     return width >= deck.stage.width * FULL_BLEED && height >= deck.stage.height * FULL_BLEED;
   };
-  const reachOf = (node: Node): Extent => reachIn(node, boxes, extents);
+  const reachOf = (node: Node): Extent => reachIn(node, { boxes, extents, places });
   const atmosphere = (node: Node): boolean => {
     if (node.kind === "frame" || (!isGraphic(node) && node.type !== "image")) return false;
     const box = boxes.get(node.id);
@@ -2003,9 +2673,20 @@ export function choreograph(
     const wanted: Move = flat ? { ...move, effect: "zoom-in" } : move;
     // A backdrop covering the stage may grow (the slide clips it); a smaller one, like any
     // layer, mustn't grow past the stage (a tank behind a diagram zoomed over the title).
-    const big = sized.filter(
-      (n) => !fades(n) && !(backdrop && coversStage(n)) && growsTooBig(n, wanted.effect),
-    );
+    const judged = sized.filter((n) => !fades(n) && !(backdrop && coversStage(n)));
+    const big = judged.filter((n) => growsTooBig(n, wanted));
+    // A zoom or pop too big grows less: a zoom from the most that fits them all, a pop
+    // springing only that far, while that still reads as the move. Atmosphere (a glow, a
+    // scrim) fades instead.
+    if (big.length > 0 && !sized.every(atmosphere)) {
+      const fit = Math.min(...judged.map((n) => fitGrowth(n, deck.stage, geometry)));
+      const fitted = fitMove(wanted, fit, level);
+      if (fitted) {
+        shrunk.set(target, { effect: wanted.effect, growth: growthOfMove(fitted, level) });
+        if (flat) flattened.add(target);
+        return { move: fitted, steady: false };
+      }
+    }
     if (big.length > 0) {
       // A drawing names its parts too big to grow: its frame isn't what grows.
       for (const id of nameParts ? big.map((n) => n.id) : [target]) {
@@ -2016,6 +2697,19 @@ export function choreograph(
     if (flat) flattened.add(target);
     return { move: wanted, steady: false };
   };
+
+  // What grows together (D6, D9): a list's items and layers built alike are judged as one,
+  // so when one would pass the stage none grows (alike things enter alike, wherever they sit).
+  const together = new Map<string, readonly Node[]>();
+  for (const unit of units) {
+    if (unit.items && !unit.drawing)
+      for (const item of unit.items) together.set(item.id, unit.items);
+  }
+  for (const [unit, group] of alike)
+    together.set(
+      unit.node.id,
+      group.map((u) => u.node),
+    );
 
   const cap = scale.effectsPerLayer ?? Number.POSITIVE_INFINITY;
   // Loops (D5). Tied: a connector, what one touches (all of it: every unit in a step it
@@ -2133,7 +2827,42 @@ export function choreograph(
     move: Move,
     timing: Pick<Animation, "trigger" | "delay">,
     backdrop = false,
-  ) => play(node.id, settle(move, node.id, [node], parents.get(node.id), backdrop).move, timing);
+  ) =>
+    play(
+      node.id,
+      settle(move, node.id, together.get(node.id) ?? [node], parents.get(node.id), backdrop).move,
+      timing,
+    );
+
+  /**
+   * A frame entering whole (a card, a badge, a list's card) whose role is `number` counts its
+   * figures up as it enters (D7, D8): at the levels where a figure counts up on its own, and
+   * within the cap (the frame's entrance and the count-up are two effects).
+   */
+  const countsUp = ENTRANCES[level].number.effect === "count-up" && cap >= 2;
+  const figuresIn = (node: Node): Node[] => {
+    const found: Node[] = [];
+    const walk = (n: Node) => {
+      if (n.hidden) return;
+      if (n.kind === "frame") n.children.forEach(walk);
+      else if (isLargeFigure(n)) found.push(n);
+    };
+    if (node.kind === "frame") node.children.forEach(walk);
+    return found;
+  };
+  const enterWhole = (
+    node: Node,
+    move: Move,
+    timing: Pick<Animation, "trigger" | "delay">,
+    role: LayerRole,
+    backdrop = false,
+  ) => {
+    enterLayer(node, move, timing, backdrop);
+    if (!countsUp || role !== "number") return;
+    for (const figure of figuresIn(node)) {
+      play(figure.id, ENTRANCES[level].number, { trigger: "withPrevious" });
+    }
+  };
 
   /** A drawing's part (D3): lines fade, figures count up, the rest play the drawing's move. */
   const partMove = (part: Node, unit: ChoreographyUnit): Move => {
@@ -2186,16 +2915,39 @@ export function choreograph(
       });
       return;
     }
+    // A text of bullets cascades in, paragraph by paragraph (D130); calm, whole.
+    if (paragraphsOf(unit) > 0 && level !== "calm") {
+      return play(unit.node.id, { effect: PARAGRAPH_IN }, { trigger: first, delay });
+    }
     // Calm brings a list in whole: one thing moving, not one per item.
     if (!unit.items || level === "calm") {
-      return enterLayer(unit.node, p.entrance, { trigger: first, delay }, backdrop);
+      return enterWhole(unit.node, p.entrance, { trigger: first, delay }, unit.role, backdrop);
     }
-    if (p.entrance.effect === "count-up") {
+    // Items that are texts of points (two columns of bullets): one item after another, each
+    // text's points cascading in (D130), so a column finishes before the next starts.
+    if (unit.items.some((item) => itemParagraphs(unit, item) > 0)) {
       unit.items.forEach((item, i) => {
-        enterLayer(item, p.entrance, {
-          trigger: i === 0 ? first : "withPrevious",
-          delay: i === 0 ? delay : "$motion.stagger",
-        });
+        const timing = i === 0 ? { trigger: first, delay } : { trigger: "afterPrevious" as const };
+        if (itemParagraphs(unit, item) > 0) play(item.id, { effect: PARAGRAPH_IN }, timing);
+        else enterWhole(item, p.entrance, timing, unit.role);
+      });
+      return;
+    }
+    // Items that count up (figures, or cards holding one): one animation each, in turn.
+    const counting =
+      p.entrance.effect === "count-up" ||
+      (countsUp && unit.role === "number" && unit.items.some((i) => figuresIn(i).length > 0));
+    if (counting) {
+      unit.items.forEach((item, i) => {
+        enterWhole(
+          item,
+          p.entrance,
+          {
+            trigger: i === 0 ? first : "withPrevious",
+            delay: i === 0 ? delay : "$motion.stagger",
+          },
+          unit.role,
+        );
       });
       return;
     }
@@ -2209,12 +2961,30 @@ export function choreograph(
     });
   };
   const enterSlot = (slot: Slot, first: Animation["trigger"], delay?: Time) =>
-    slot.item
-      ? enterLayer(slot.item, slot.p.entrance, { trigger: first })
-      : enter(slot.p, first, delay);
+    slot.paragraph !== undefined
+      ? play(
+          (slot.item ?? slot.p.unit.node).id,
+          { effect: PARAGRAPH_IN, params: { paragraph: slot.paragraph } },
+          { trigger: first },
+        )
+      : slot.item
+        ? enterWhole(slot.item, slot.p.entrance, { trigger: first }, slot.p.unit.role)
+        : enter(slot.p, first, delay);
+  // An emphasis grows like an entrance (D6): a pulse that would swell past the stage swells
+  // only as far as fits, and flashes when that's too little to see.
+  const punchOf = (id: string): Move => {
+    const move = EMPHASIS[level];
+    const node = nodes.get(id);
+    if (!node || growsPast(node, growthOfMove(move, level), deck.stage, geometry) === undefined) {
+      return move;
+    }
+    const fitted = fitMove(move, fitGrowth(node, deck.stage, geometry), level);
+    if (fitted) shrunk.set(id, { effect: move.effect, growth: growthOfMove(fitted, level) });
+    return fitted ?? FLASH;
+  };
   const emphasize = (p: Planned, trigger: Animation["trigger"]) =>
     (punchTargets.get(p.unit) ?? [p.unit.node.id]).forEach((id, i) => {
-      play(id, EMPHASIS[level], { trigger: i === 0 ? trigger : "withPrevious" });
+      play(id, punchOf(id), { trigger: i === 0 ? trigger : "withPrevious" });
     });
   const loop = (p: Planned, trigger: Animation["trigger"]) =>
     play(p.unit.node.id, AMBIENT, { trigger, repeat: "forever" });
@@ -2260,14 +3030,31 @@ export function choreograph(
     for (const p of inTurn.filter((q) => !scenery(q))) {
       const tail = { punch: p.emphasis ? [p] : [], loop: p.ambient ? [p] : [] };
       if (p.unit.items && !p.unit.drawing) {
-        p.unit.items.forEach((item, i, items) => {
-          const last = i === items.length - 1;
+        // One item per click; an item that's a text of points, one point per click (D130).
+        const slots = p.unit.items.flatMap((item): Slot[] => {
+          const count = itemParagraphs(p.unit, item);
+          if (count === 0) return [{ p, item }];
+          return Array.from({ length: count }, (_, n) => ({ p, item, paragraph: n + 1 }));
+        });
+        slots.forEach((slot, i) => {
+          const last = i === slots.length - 1;
           moments.push({
-            enter: [{ p, item }],
+            enter: [slot],
             punch: last ? tail.punch : [],
             loop: last ? tail.loop : [],
           });
         });
+      } else if (paragraphsOf(p.unit) > 0) {
+        // A text of bullets: one paragraph per click, its sub-bullets with it (D130).
+        const count = paragraphsOf(p.unit);
+        for (let paragraph = 1; paragraph <= count; paragraph++) {
+          const last = paragraph === count;
+          moments.push({
+            enter: [{ p, paragraph }],
+            punch: last ? tail.punch : [],
+            loop: last ? tail.loop : [],
+          });
+        }
       } else {
         moments.push({ enter: [{ p }], ...tail });
       }
@@ -2343,13 +3130,38 @@ export function choreograph(
   });
 
   const oneByOne = pacing === "build" || level !== "calm";
-  const moving = planned.reduce((n, p) => n + (oneByOne ? (p.unit.items?.length ?? 1) : 1), 0);
+  const moving = planned.reduce(
+    (n, p) =>
+      n +
+      (!oneByOne
+        ? 1
+        : p.unit.items && !p.unit.drawing
+          ? p.unit.items.reduce((m, item) => m + (itemParagraphs(p.unit, item) || 1), 0)
+          : (p.unit.items?.length ?? (paragraphsOf(p.unit) || 1))),
+    0,
+  );
   if (planned.length === 0) notes.push("Nothing on this slide animates at this level.");
   if (grown.size > 0) {
     const ids = [...grown].map((id) => `"${id}"`).join(", ");
     const one = grown.size === 1;
     notes.push(
-      `${ids} ${one ? "enters" : "enter"} without growing into place: grown, ${one ? "it" : "they"} would be bigger than the slide. A layer running its full width or height (a scrim, a band, a glow) fades in; anything else slides in.`,
+      `${ids} ${one ? "enters" : "enter"} without growing into place: grown from ${one ? "its" : "their"} middle, ${one ? "it" : "they"} (or a layer built alike) would pass the slide's edge. A layer running its full width or height (a scrim, a band, a glow) fades in; anything else slides in.`,
+    );
+  }
+  // Moves that grow less than the level's, to stay inside the stage (D6): one note a kind.
+  const lessening: [string, string, string][] = [
+    ["zoom-in", "zooms in from", "zoom in from"],
+    ["pop-in", "pops in springing", "pop in springing"],
+    ["pulse", "pulses", "pulse"],
+  ];
+  for (const [effect, verb, verbs] of lessening) {
+    const these = [...shrunk].filter(([, s]) => s.effect === effect);
+    if (these.length === 0) continue;
+    const ids = these.map(([id, s]) => `"${id}" (${Math.round(s.growth * 100) / 100}×)`);
+    const one = these.length === 1;
+    const full = growthOfMove({ effect }, level).toFixed(2);
+    notes.push(
+      `${ids.join(", ")} ${one ? verb : verbs} less than "${level}" does (${full}×): grown more from ${one ? "its" : "their"} middle, ${one ? "it" : "they"} would pass the slide's edge.`,
     );
   }
   if (flattened.size > 0) {

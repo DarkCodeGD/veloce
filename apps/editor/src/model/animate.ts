@@ -191,6 +191,7 @@ export function stepsList(
             layer: node ? nodeLabel(node) : "Missing layer",
             effect: [
               effect?.title ?? animation.effect?.name ?? "Custom",
+              paragraphOf(animation),
               animation.stagger && "one by one",
               animation.space === "makeRoom" && "makes room",
               animation.space === "collapse" && "closes the gap",
@@ -204,6 +205,15 @@ export function stepsList(
       }),
     )
     .filter((group) => group.step > 0 || group.rows.length > 0);
+}
+
+/**
+ * Which paragraph a by-paragraph build brings in ("paragraph 2", D130), so a list built a
+ * click at a time reads as such in the steps list; nothing for other effects.
+ */
+function paragraphOf(animation: Animation): string | undefined {
+  const paragraph = animation.effect?.params?.paragraph;
+  return typeof paragraph === "number" ? `paragraph ${paragraph}` : undefined;
 }
 
 /** The slide's animations of one layer, in play order. */

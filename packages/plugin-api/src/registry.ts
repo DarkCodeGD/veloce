@@ -307,8 +307,11 @@ export class PluginRegistry {
     target: Node,
   ): { message: string; fix: string } | undefined => {
     const definition = this.#effects.get(effect.name)?.definition;
+    if (!definition?.check) return undefined;
+    const params = definition.paramsSchema.safeParse(effect.params ?? {});
+    if (!params.success) return undefined; // bad params are an error elsewhere
     try {
-      return definition?.check?.(target);
+      return definition.check(target, { ...definition.defaultParams, ...(params.data as object) });
     } catch {
       return undefined; // a broken plugin never breaks lint
     }

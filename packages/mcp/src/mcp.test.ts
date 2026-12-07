@@ -1623,8 +1623,14 @@ describe("animation (D126)", () => {
     expect((await deckNow()).motionLevel).toBeUndefined();
     expect((await slideNow("s1"))?.animations).toBeUndefined();
 
+    const first = await call("animate_deck", {});
+    expect(first.text).not.toMatch(/Replaced the animations/);
     const redo = await call("animate_deck", { keepAnimated: false });
     expect(redo.text).toMatch(/3 slides animated, pacing "auto"/);
+    // Throwing work away is named, slide by slide, with the way back.
+    expect(redo.text).toMatch(
+      /Replaced the animations already on s1 \(\d+\)[\s\S]*undo_agent_changes/,
+    );
     expect((await call("animate_deck", {})).text).toMatch(/Nothing changed: every slide already/);
   });
 
@@ -1647,6 +1653,13 @@ describe("animation (D126)", () => {
     const refused = await call("set_animations", { slideId: "s1", choreograph: {} });
     expect(refused.isError).toBe(true);
     expect(refused.text).toMatch(/last edited by the user[\s\S]*overwrite: true/);
+    // animate_deck has no overwrite, so keepAnimated: false says whose work it replaced.
+    const whole = await call("animate_deck", { keepAnimated: false });
+    expect(whole.text).toMatch(
+      /Replaced the animations already on s1 \(1; it was last edited by the user\)/,
+    );
+    await call("undo_agent_changes");
+    expect((await slideNow("s1"))?.animations?.some((a) => a.id === "mine")).toBe(true);
     // A level alone never touches them.
     expect((await call("set_animations", { slideId: "s1", level: "lively" })).isError).toBe(false);
     const asked = await call("set_animations", { slideId: "s1", choreograph: {}, overwrite: true });

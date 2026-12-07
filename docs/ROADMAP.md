@@ -31,14 +31,15 @@
 ## Current status
 
 - **Active phase:** Phase 4: Motion core
-- **Last updated:** 2026-12-06
-- **Next:** a third real-agent retest of drawing choreography (D128's second amendment
-  hasn't been retested), then constraints (D127 §10), then icons, fonts and visual rhythm
-  (D124). Parked: core has no default sizes for unsized shapes/images (D128 amendment).
+- **Last updated:** 2026-12-07
+- **Next:** a fourth real-agent retest (D129's rules and D130's paragraph build aren't
+  retested yet), then constraints (D127 §10), then icons, fonts and visual rhythm (D124).
+  Parked: core has no default sizes for unsized shapes/images (D128 amendment); a "By
+  paragraph" action in the Animate panel (D130 §11).
 - **Done in Phase 4:** visual regression tests (D102), the motion slot (D103), the animation
   direction (D104), our own timeline with proven libraries drawing (D105), three UI depths
-  (D106); the performance test settled playback (D107); toasts work over dialogs (D108); morph match keys (D109); the timeline schema (D110); motion levels and `$motion` tokens (D111); 2.5D (D112); format v3's fixtures and the animated reference deck (D113); the timeline evaluator (D114); the clock (D115); Present, pulled forward (D116); effect presets (D117); the Animate workspace's first slice (D118); saved presets (D119); layout animations and stagger (D120); choreography, Animate this slide and whole deck (D121); sliders, the level previewed while dragging (D122); slide transitions and morph (D123); the head-to-head with Claude's slides (D124); a consistency pass (D125); agents animate over MCP (D126); vector so far: path data, shape kinds, `line`, `vector`, SVG import (D127); drawing choreography as rules with invariant tests on real agent decks (D128).
-- **State:** `pnpm check` is green (1447 tests, including real-Chromium lint, preview, editor
+  (D106); the performance test settled playback (D107); toasts work over dialogs (D108); morph match keys (D109); the timeline schema (D110); motion levels and `$motion` tokens (D111); 2.5D (D112); format v3's fixtures and the animated reference deck (D113); the timeline evaluator (D114); the clock (D115); Present, pulled forward (D116); effect presets (D117); the Animate workspace's first slice (D118); saved presets (D119); layout animations and stagger (D120); choreography, Animate this slide and whole deck (D121); sliders, the level previewed while dragging (D122); slide transitions and morph (D123); the head-to-head with Claude's slides (D124); a consistency pass (D125); agents animate over MCP (D126); vector so far: path data, shape kinds, `line`, `vector`, SVG import (D127); drawing choreography as rules with invariant tests on real agent decks (D128); the third agent retest's fixes: labels follow the part they name, stat cards count up, grown boxes stay on the stage, choreography never writes what lint flags (D129); bullets in one text layer build one per click (D130).
+- **State:** `pnpm check` is green (1482 tests, including real-Chromium lint, preview, editor
   and visual regression tests). `pnpm start` runs it on `http://127.0.0.1:4321` (decks in `./decks`). MCP has 18 tools.
 - **Docs:** [ARCHITECTURE.md](ARCHITECTURE.md) is the map of how it fits together; keep it
   true when the architecture changes. User guide and references come in Phase 10 (D96).

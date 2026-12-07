@@ -18,6 +18,8 @@
  * - `effects.json` (D117) plays every built-in effect preset at once on each slide
  *   (entrances, exits, emphasis, typewriter and count-up), captured mid-motion: a preset
  *   whose look changes changes users' decks, so it shows here first.
+ * - `paragraphs.json` (D130) builds one text layer paragraph by paragraph (`paragraph-in`),
+ *   a click at a time and as a cascade, captured with paragraphs still waiting in place.
  *
  * Needs the built editor (`pnpm build:editor`) and headless Chromium, like the other
  * browser tests: skipped locally without them, required in CI (VELOCE_REQUIRE_BROWSER=1).
@@ -87,6 +89,12 @@ const MOMENTS: Readonly<Record<string, readonly [slide: string, step: number, ti
     ["exits", 0, 160],
     ["emphasis", 0, 260],
     ["text", 0, 150], // a few characters typed; numbers counting
+  ],
+  // D130: one text layer built a paragraph at a time, its sub-bullet with it.
+  paragraphs: [
+    ["build", 1, 120], // the first paragraph rising in; the others hidden, in place
+    ["build", 2, 2000], // two in, the third still waiting
+    ["cascade", 0, 260], // numbered items cascading in one animation
   ],
 };
 

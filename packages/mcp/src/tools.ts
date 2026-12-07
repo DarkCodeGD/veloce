@@ -1248,11 +1248,19 @@ const animateDeck = defineTool({
       level === undefined ? deck : level === null ? rest : { ...rest, motionLevel: level };
     const taken = collectIds(deck);
     const kept: string[] = [];
+    // Slides whose animations this call throws away (keepAnimated: false): named in the
+    // result, with whose they were, so hand-tuned steps never vanish silently.
+    const replaced: string[] = [];
     const results: Array<{ slideId: string; moving: number; notes: string[] }> = [];
     for (const slide of deck.slides) {
-      if (keepAnimated && (slide.animations?.length ?? 0) > 0) {
+      const count = slide.animations?.length ?? 0;
+      if (keepAnimated && count > 0) {
         kept.push(slide.id);
         continue;
+      }
+      if (count > 0) {
+        const whose = othersAnimations(open, slide, ctx);
+        replaced.push(`${slide.id} (${count}${whose ? `; it ${whose}` : ""})`);
       }
       const old = (slide.animations ?? []).map((a) => a.id);
       const newId = animationIdMaker(deck, slide.id, old, taken);
@@ -1296,6 +1304,9 @@ const animateDeck = defineTool({
     return text(
       `${label}: done. ${results.length} slide${results.length === 1 ? "" : "s"} animated, pacing "${pace}", ${moving} layer${moving === 1 ? "" : "s"} move${kept.length ? `; kept as they were: ${kept.join(", ")}` : ""}.`,
       levelNote(after),
+      replaced.length
+        ? `Replaced the animations already on ${replaced.join(", ")}. If any were hand-tuned and should stay, undo_agent_changes brings them all back; then run animate_deck again with the default keepAnimated: true.`
+        : "",
       ...lines,
       results.length
         ? "get_slide shows a slide's steps with their timing. Check a moment with render_preview { slideId, step, time }; tune with set_animations or apply_ops animation.update."

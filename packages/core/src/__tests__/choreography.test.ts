@@ -113,7 +113,14 @@ describe("how much moves, by level (D111 §7)", () => {
     const { animations } = run("lively");
     expect(targets(animations)).toContain("rule");
     expect(targets(animations)).not.toContain("bg");
-    expect(animations.find((a) => a.target === "stats")?.effect?.name).toBe("pop-in");
+    // Each card pops in as its figure counts up (D7, D8), card by card.
+    for (const card of ["c1", "c2", "c3"]) {
+      expect(animations.find((a) => a.target === card)?.effect?.name).toBe("pop-in");
+      const figure = animations.find((a) => a.target === `${card}-n`);
+      expect(figure?.effect?.name).toBe("count-up");
+      expect(figure?.trigger).toBe("withPrevious");
+      expect(figure?.delay).toBeUndefined();
+    }
     const loops = animations.filter((a) => a.repeat === "forever");
     // The visual drifts, not the figures: reading text never loops below absurd (D126).
     expect(loops.map((a) => [a.target, a.effect?.name])).toEqual([["hero", "float"]]);
@@ -126,7 +133,13 @@ describe("how much moves, by level (D111 §7)", () => {
       "stats",
       "hero",
     ]);
-    expect(intense.find((a) => a.target === "stats")?.stagger).toEqual({ from: "center" });
+    // A list of cards counting up plays card by card (one animation each), not staggered.
+    expect(intense.find((a) => a.target === "points")?.stagger).toEqual({ from: "center" });
+    expect(intense.filter((a) => a.effect?.name === "count-up").map((a) => a.target)).toEqual([
+      "c1-n",
+      "c2-n",
+      "c3-n",
+    ]);
     const absurd = run("absurd").animations;
     expect(absurd.filter((a) => a.repeat === "forever")).toHaveLength(7);
   });
@@ -285,13 +298,16 @@ describe("agents' retest findings (D126)", () => {
   });
 
   it("zooms instead of flipping where there's no perspective, and says how to flip", () => {
-    // A title hugging its words: grown 2× it still fits the slide (D6), so it may zoom.
+    // A centered title: grown 2× from the slide's middle, its words still fit the slide
+    // (D6), so it may zoom.
     const hugged = (s: ReturnType<typeof slide>) => ({
       ...s,
       root: {
         ...s.root,
         children: s.root.children.map((c) =>
-          c.id === "title" ? { ...c, width: "hug" as const } : c,
+          c.id === "title" && c.kind === "element"
+            ? { ...c, props: { ...c.props, align: "center" } }
+            : c,
         ),
       },
     });
@@ -305,9 +321,9 @@ describe("agents' retest findings (D126)", () => {
     const turned = run("absurd", {}, deep);
     expect(effectOf(turned.animations, "title")).toBe("flip-in");
     // Only the slide's own children are in its perspective: the cards in the stats row
-    // still have none, and the note names that frame.
+    // (each entering with its figure counting up) still have none, and the note names them.
     expect(turned.notes.join(" ")).not.toMatch(/"title"/);
-    expect(turned.notes.join(" ")).toMatch(/"stats" zoom in instead of flipping/);
+    expect(turned.notes.join(" ")).toMatch(/"c1", "c2", "c3" zoom in instead of flipping/);
   });
 });
 
@@ -512,7 +528,9 @@ describe("agents' second animation test (D126)", () => {
     // flow order, and the arrow once both boxes it joins are in, never before the box it
     // points at.
     expect(units.map((u) => u.node.id)).toEqual(["title", "canvas"]);
-    expect(units[1]?.items?.map((n) => n.id)).toEqual(["wind", "Wind", "blades", "a1", "Blades"]);
+    // The arrow waits for the labels beside the boxes it joins too (D3: each label follows
+    // the part it names).
+    expect(units[1]?.items?.map((n) => n.id)).toEqual(["wind", "Wind", "blades", "Blades", "a1"]);
     expect(units[1]?.links).toEqual([{ line: "a1", ends: ["wind", "blades"] }]);
   });
 
@@ -872,21 +890,30 @@ describe("a drawing on a free-form canvas (D127, retest 6)", () => {
 
   it("sizes fill layers by their frame: exact when free, a share in a stack (review, round 6)", () => {
     const stage = createDeck({ title: "t" }).stage;
-    // Two fill shapes in a row: their size isn't known exactly, so they stay accents.
-    const row = slide([
-      frame({
-        id: "row",
-        width: "fill",
-        height: "fill",
-        layout: { mode: "stack", direction: "row" },
-        children: [
-          element("shape", { shape: "rect" }, { id: "left", width: "fill", height: "fill" }),
-          element("shape", { shape: "rect" }, { id: "right", width: "fill", height: "fill" }),
-        ],
-      }),
-    ]);
-    expect(choreographyUnits(row, stage).map((u) => [u.node.id, u.role])).toEqual([
-      ["row", "accent"],
+    // Two fill shapes in a row beside a hugging caption: their share isn't known exactly
+    // (the caption takes an unknown part), so they stay accents.
+    const shapes = [
+      element("shape", { shape: "rect" }, { id: "left", width: "fill", height: "fill" }),
+      element("shape", { shape: "rect" }, { id: "right", width: "fill", height: "fill" }),
+    ];
+    const rowOf = (children: Node[]) =>
+      slide([
+        frame({
+          id: "row",
+          width: "fill",
+          height: "fill",
+          layout: { mode: "stack", direction: "row" },
+          children,
+        }),
+      ]);
+    const row = rowOf([...shapes, { ...text("cap", "A caption"), width: "hug" } as Node]);
+    const parts = choreographyUnits(row, stage).map((u) => [u.node.id, u.role]);
+    expect(parts).toContainEqual(["left", "accent"]);
+    expect(parts).toContainEqual(["right", "accent"]);
+    // With only fills (and numbers) beside them, the share is exact (D129): two halves of
+    // the slide are a visual.
+    expect(choreographyUnits(rowOf(shapes), stage).map((u) => [u.node.id, u.role])).toEqual([
+      ["row", "visual"],
     ]);
     const split = slide([
       text("t", "Two halves", "h1"),
@@ -897,7 +924,7 @@ describe("a drawing on a free-form canvas (D127, retest 6)", () => {
         layout: { mode: "stack", direction: "row" },
         children: [
           element("shape", { shape: "rect" }, { id: "left", width: "fill", height: "fill" }),
-          text("mid", "and"),
+          { ...text("mid", "and"), width: "hug" } as Node,
           element("shape", { shape: "rect" }, { id: "right", width: "fill", height: "fill" }),
         ],
       }),
@@ -1236,14 +1263,19 @@ describe("diagrams (D127 §14, the rocket retest)", () => {
   });
 
   it("doesn't grow a layer past the slide: atmosphere fades, the rest slides (D128)", () => {
-    // The curve grown 1.4× at lively is wider than the slide: the whole drawing slides in,
-    // one feel for all its parts, and the note names the part.
+    // The curve grown 1.4× at lively is wider than the slide: the whole drawing zooms from
+    // the most that fits (D6), one feel for all its parts, and the note says so.
     const lively = run("lively", {}, timeline());
-    expect(lively.animations.find((a) => a.target === "curve")?.effect?.name).toBe("slide-in");
-    expect(lively.animations.find((a) => a.target === "m0")?.effect?.name).toBe("slide-in");
-    expect(lively.notes.join(" ")).toMatch(
-      /"curve" enters without growing into place: grown, it would be bigger than the slide/,
-    );
+    const zoomOf = (id: string) => lively.animations.find((a) => a.target === id)?.effect;
+    expect(zoomOf("curve")?.name).toBe("zoom-in");
+    const from = (zoomOf("curve")?.params as { scale?: number } | undefined)?.scale ?? 0;
+    expect(from).toBeGreaterThanOrEqual(1.1);
+    expect(from).toBeLessThan(1.4);
+    expect(zoomOf("m0")).toEqual(zoomOf("curve"));
+    expect(lively.notes.join(" ")).toMatch(/zooms in from less than "lively" does \(1\.40×\)/);
+    // At absurd, a box as wide as the curve can't zoom from even 1.1× in place: it slides.
+    const absurd = run("absurd", {}, timeline());
+    expect(absurd.animations.find((a) => a.target === "m0")?.effect?.name).not.toBe("pop-in");
     // A visual of a modest size still zooms, at absurd too while its grown size fits.
     const planet = (size: number) =>
       slide([
@@ -1254,7 +1286,10 @@ describe("diagrams (D127 §14, the rocket retest)", () => {
       run(level, {}, s).animations.find((a) => a.target === "planet")?.effect?.name;
     expect(effect("lively", planet(500))).toBe("zoom-in");
     expect(effect("absurd", planet(500))).toBe("zoom-in"); // 1000 px grown, the slide is 1080
-    expect(effect("absurd", planet(600))).toBe("slide-in");
+    // 1200 px grown passes the slide: it zooms from the most that fits instead.
+    const big = run("absurd", {}, planet(600)).animations.find((a) => a.target === "planet");
+    expect(big?.effect?.name).toBe("zoom-in");
+    expect((big?.effect?.params as { scale?: number } | undefined)?.scale ?? 2).toBeLessThan(2);
     // A full-bleed band or a glow fades instead.
     const band = slide([
       text("t", "Hello", "h1"),
@@ -1366,5 +1401,141 @@ describe("diagrams (D127 §14, the rocket retest)", () => {
     // And it reads right: every paragraph's callout waits for it.
     const units = choreographyUnits(canvasOf(50), stage);
     expect(units.filter((u) => u.ends).length).toBe(50);
+  });
+});
+
+describe("a text of bullets builds paragraph by paragraph (D130)", () => {
+  const bullet = (t: string, level?: number) => ({
+    runs: [{ text: t }],
+    list: "bullet" as const,
+    ...(level !== undefined && { level }),
+  });
+  /** "Title and content": the title, then the text in the content frame. */
+  const bullets = (content: unknown, inFrame = true) => {
+    const body = element("text", { content, style: "$text.lead" }, { id: "body" });
+    return slide([
+      text("title", "Why it works", "h1"),
+      inFrame
+        ? frame({ id: "content", layout: { mode: "stack", direction: "column" }, children: [body] })
+        : body,
+    ]);
+  };
+  const listSlide = bullets([
+    bullet("Alpha one"),
+    bullet("Alpha detail", 1),
+    bullet("Beta"),
+    bullet("Gamma"),
+  ]);
+  const paragraphs = (animations: Animation[]) =>
+    animations
+      .filter((a) => a.effect?.name === "paragraph-in")
+      .map((a) => a.effect?.params?.paragraph ?? "all");
+
+  it("build: the title with the slide, then one paragraph per click, a sub-bullet with its parent", () => {
+    const { animations, moving } = run("subtle", { pacing: "build" }, listSlide);
+    expect(stepsOf(animations, listSlide)).toEqual([["title"], ["body"], ["body"], ["body"]]);
+    expect(paragraphs(animations)).toEqual([1, 2, 3]);
+    expect(moving).toBe(4); // the title and three points
+    // Right under the title, a lead text of bullets is the content, not a subtitle.
+    const under = bullets([bullet("One"), bullet("Two")], false);
+    expect(paragraphs(run("subtle", { pacing: "build" }, under).animations)).toEqual([1, 2]);
+    // At calm too: build is about clicks, not how much moves.
+    expect(paragraphs(run("calm", { pacing: "build" }, listSlide).animations)).toEqual([1, 2, 3]);
+  });
+
+  it("auto: the paragraphs cascade in one animation; calm brings the text in whole", () => {
+    const lively = run("lively", {}, listSlide).animations;
+    expect(stepsOf(lively, listSlide)).toEqual([["title", "body"]]);
+    expect(paragraphs(lively)).toEqual(["all"]);
+    expect(paragraphs(run("calm", {}, listSlide).animations)).toEqual([]);
+  });
+
+  it("plain paragraphs build too; one paragraph, a title, or no paragraph-in enters whole", () => {
+    const plain = bullets("Costs fell for the third quarter\nWe opened two new markets");
+    expect(paragraphs(run("subtle", { pacing: "build" }, plain).animations)).toEqual([1, 2]);
+    const one = bullets([bullet("Only one"), bullet("its detail", 1)]);
+    expect(paragraphs(run("subtle", { pacing: "build" }, one).animations)).toEqual([]);
+    let n = 0;
+    const deck = createDeck({ title: "t", slides: [listSlide] });
+    const without = choreograph(
+      { ...deck, motionLevel: "subtle" },
+      listSlide,
+      { pacing: "build" },
+      {
+        newId: () => `a${++n}`,
+        hasEffect: (name) => name !== "paragraph-in",
+      },
+    );
+    expect(paragraphs(without.animations)).toEqual([]);
+    expect(stepsOf(without.animations, listSlide)).toEqual([["title"], ["body"]]);
+  });
+
+  it("builds the bullets of each column in turn, the first column's points first", () => {
+    const columns = (left: unknown, right: unknown) =>
+      slide([
+        text("title", "Two sides", "h1"),
+        frame({
+          id: "columns",
+          layout: { mode: "grid", columns: 2 },
+          children: [
+            element("text", { content: left, style: "$text.lead" }, { id: "l" }),
+            element("text", { content: right, style: "$text.lead" }, { id: "r" }),
+          ],
+        }),
+      ]);
+    const s = columns(
+      [bullet("Cheap"), bullet("Fast"), bullet("Quiet")],
+      [bullet("Loud"), bullet("Slow")],
+    );
+    const build = run("subtle", { pacing: "build" }, s);
+    expect(stepsOf(build.animations, s)).toEqual([["title"], ["l"], ["l"], ["l"], ["r"], ["r"]]);
+    expect(paragraphs(build.animations)).toEqual([1, 2, 3, 1, 2]);
+    expect(build.moving).toBe(6);
+    // Auto: one column's cascade, then the other's.
+    const auto = run("lively", {}, s).animations.filter((a) => a.target !== "title");
+    expect(auto.map((a) => [a.target, a.effect?.name, a.trigger ?? "onClick"])).toEqual([
+      ["l", "paragraph-in", "withPrevious"],
+      ["r", "paragraph-in", "afterPrevious"],
+    ]);
+    // A real list of one-liners still builds an item per click.
+    const short = columns("Cheap", "Loud");
+    expect(stepsOf(run("subtle", { pacing: "build" }, short).animations, short)).toEqual([
+      ["title"],
+      ["l"],
+      ["r"],
+    ]);
+  });
+
+  it("builds only points: never a contact block, a caption or short plain lines", () => {
+    const none = (content: string, style = "lead") => {
+      const s = slide([
+        text("title", "About", "h1"),
+        frame({
+          id: "content",
+          layout: { mode: "stack", direction: "column" },
+          children: [element("text", { content, style: `$text.${style}` }, { id: "body" })],
+        }),
+      ]);
+      return paragraphs(run("subtle", { pacing: "build" }, s).animations);
+    };
+    expect(none("Jane Doe\njane@acme.com\n+1 555 0100", "body")).toEqual([]);
+    expect(
+      none("Golden hour over the quiet bay\nPhoto taken from the north pier", "caption"),
+    ).toEqual([]);
+    expect(none("Golden hour over the quiet bay\nPhoto taken from the north pier", "h3")).toEqual(
+      [],
+    );
+    expect(none("Golden hour over the quiet bay\nPhoto taken from the north pier")).toEqual([1, 2]);
+  });
+
+  it("reads a subtitle as a line or two: three paragraphs under the title are the content", () => {
+    const under = (content: string) => {
+      const s = slide([text("title", "Why", "h1"), text("body", content, "lead")]);
+      return stepsOf(run("subtle", { pacing: "build" }, s).animations, s);
+    };
+    expect(under("A short subtitle line\nand its second line here")).toEqual([["title", "body"]]);
+    expect(
+      under("Costs fell for the third quarter\nWe opened two new markets\nHiring is on plan now"),
+    ).toEqual([["title"], ["body"], ["body"], ["body"]]);
   });
 });
