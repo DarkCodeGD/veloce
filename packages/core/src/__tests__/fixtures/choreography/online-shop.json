@@ -1,0 +1,1148 @@
+{
+  "id": "dk_e33fvea1f9",
+  "formatVersion": 3,
+  "meta": { "title": "Launching a Small Online Shop: A 90-Day Plan" },
+  "stage": { "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "s3",
+      "root": {
+        "id": "nd_5eilka4fj6",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s3-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Three 30-day phases, idea to launch", "style": "$text.h1" }
+          },
+          {
+            "id": "s3-chevrons",
+            "kind": "frame",
+            "layout": { "mode": "stack", "direction": "row", "gap": 8 },
+            "children": [
+              {
+                "id": "s3-c1",
+                "width": "fill",
+                "height": 110,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "s3-c1-shape",
+                    "width": "fill",
+                    "height": "fill",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "chevron", "depth": 0.12, "fill": "$color.primary" }
+                  },
+                  {
+                    "id": "s3-c1-label",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Days 1-30",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s3-c2",
+                "width": "fill",
+                "height": 110,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "s3-c2-shape",
+                    "width": "fill",
+                    "height": "fill",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "chevron", "depth": 0.12, "fill": "$color.secondary" }
+                  },
+                  {
+                    "id": "s3-c2-label",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Days 31-60",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s3-c3",
+                "width": "fill",
+                "height": 110,
+                "kind": "frame",
+                "layout": { "mode": "absolute" },
+                "children": [
+                  {
+                    "id": "s3-c3-shape",
+                    "width": "fill",
+                    "height": "fill",
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "chevron", "depth": 0.12, "fill": "$color.accent" }
+                  },
+                  {
+                    "id": "s3-c3-label",
+                    "position": { "x": 0, "y": 0 },
+                    "anchor": { "x": "center", "y": "center" },
+                    "positioning": "free",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Days 61-90",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "s3-cards",
+            "kind": "frame",
+            "layout": { "mode": "grid", "columns": 3, "gap": "$space.md" },
+            "children": [
+              {
+                "id": "s3-k1",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "padding": "$space.lg" },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "s3-k1-h",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Foundation", "style": "$text.h2" }
+                  },
+                  {
+                    "id": "s3-k1-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Pick the product and a supplier\nValidate demand with 20 interviews\nRegister the business and brand",
+                      "style": "$text.body"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s3-k2",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "padding": "$space.lg" },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "s3-k2-h",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Build", "style": "$text.h2" }
+                  },
+                  {
+                    "id": "s3-k2-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Set up the store and payments\nPhotograph and write 12 products\nTest the order flow end to end",
+                      "style": "$text.body"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s3-k3",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "padding": "$space.lg" },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "s3-k3-h",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Launch", "style": "$text.h2" }
+                  },
+                  {
+                    "id": "s3-k3-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Soft launch to 50 friends\nFix what they find\nGo public with an email and a promo",
+                      "style": "$text.body"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "root": {
+        "id": "nd_xhfqs8f78g",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s5-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "One founder, three hats: who owns what", "style": "$text.h1" }
+          },
+          {
+            "id": "s5-org",
+            "width": "fill",
+            "height": 600,
+            "kind": "frame",
+            "layout": { "mode": "absolute" },
+            "children": [
+              {
+                "id": "s5-root",
+                "width": 500,
+                "height": 120,
+                "position": { "x": 600, "y": 0 },
+                "positioning": "free",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": 4,
+                  "padding": "$space.md",
+                  "align": "center",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.primary", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "s5-root-h",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Founder",
+                      "style": "$text.h3",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  },
+                  {
+                    "id": "s5-root-s",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Strategy, product, money",
+                      "style": "$text.small",
+                      "color": "$color.on-primary",
+                      "align": "center"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s5-l-root",
+                "width": 8,
+                "height": 100,
+                "position": { "x": 846, "y": 120 },
+                "positioning": "free",
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "color": "$color.muted",
+                  "width": 3
+                }
+              },
+              {
+                "id": "s5-l-bus",
+                "width": 1100,
+                "height": 24,
+                "position": { "x": 300, "y": 208 },
+                "positioning": "free",
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0, "y": 0.5 },
+                  "to": { "x": 1, "y": 0.5 },
+                  "color": "$color.muted",
+                  "width": 3
+                }
+              },
+              {
+                "id": "s5-l-1",
+                "width": 8,
+                "height": 100,
+                "position": { "x": 296, "y": 220 },
+                "positioning": "free",
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "color": "$color.muted",
+                  "width": 3
+                }
+              },
+              {
+                "id": "s5-l-2",
+                "width": 8,
+                "height": 100,
+                "position": { "x": 846, "y": 220 },
+                "positioning": "free",
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "color": "$color.muted",
+                  "width": 3
+                }
+              },
+              {
+                "id": "s5-l-3",
+                "width": 8,
+                "height": 100,
+                "position": { "x": 1396, "y": 220 },
+                "positioning": "free",
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "color": "$color.muted",
+                  "width": 3
+                }
+              },
+              {
+                "id": "s5-b1",
+                "width": 440,
+                "height": 270,
+                "position": { "x": 80, "y": 320 },
+                "positioning": "free",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "padding": "$space.md" },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.secondary", "width": 3 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "s5-b1-h",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Operations",
+                      "style": "$text.h3",
+                      "color": "$color.secondary"
+                    }
+                  },
+                  {
+                    "id": "s5-b1-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Suppliers and stock\nPacking and shipping\nReturns",
+                      "style": "$text.body"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s5-b2",
+                "width": 440,
+                "height": 270,
+                "position": { "x": 630, "y": 320 },
+                "positioning": "free",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "padding": "$space.md" },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.secondary", "width": 3 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "s5-b2-h",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Marketing",
+                      "style": "$text.h3",
+                      "color": "$color.secondary"
+                    }
+                  },
+                  {
+                    "id": "s5-b2-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Email list and social\nPaid ads, small tests\nProduct photography",
+                      "style": "$text.body"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s5-b3",
+                "width": 440,
+                "height": 270,
+                "position": { "x": 1180, "y": 320 },
+                "positioning": "free",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "padding": "$space.md" },
+                "style": {
+                  "fill": "$color.surface",
+                  "stroke": { "color": "$color.secondary", "width": 3 },
+                  "radius": "$radius.md"
+                },
+                "children": [
+                  {
+                    "id": "s5-b3-h",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Customer care",
+                      "style": "$text.h3",
+                      "color": "$color.secondary"
+                    }
+                  },
+                  {
+                    "id": "s5-b3-b",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Replies within 24 hours\nReviews and feedback\nFAQ and policies",
+                      "style": "$text.body"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "root": {
+        "id": "nd_6qsdno0xqd",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s6-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Where the first $6,000 goes", "style": "$text.h1" }
+          },
+          {
+            "id": "s6-chart",
+            "kind": "frame",
+            "layout": { "mode": "stack", "gap": 10 },
+            "children": [
+              {
+                "id": "s6-axis",
+                "width": 8,
+                "height": 500,
+                "position": { "x": 488, "y": 0 },
+                "positioning": "free",
+                "kind": "element",
+                "type": "line",
+                "props": {
+                  "from": { "x": 0.5, "y": 0 },
+                  "to": { "x": 0.5, "y": 1 },
+                  "color": "$color.muted",
+                  "width": 3
+                }
+              },
+              {
+                "id": "s6-r1",
+                "height": 74,
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "row", "gap": 28, "align": "center" },
+                "children": [
+                  {
+                    "id": "s6-r1-l",
+                    "width": 460,
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Inventory", "style": "$text.lead", "align": "right" }
+                  },
+                  {
+                    "id": "s6-r1-bar",
+                    "width": 960,
+                    "height": 46,
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "fill": "$color.primary", "radius": 4 }
+                  },
+                  {
+                    "id": "s6-r1-v",
+                    "width": "hug",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "$2,400", "style": "$text.h3" }
+                  }
+                ]
+              },
+              {
+                "id": "s6-r2",
+                "height": 74,
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "row", "gap": 28, "align": "center" },
+                "children": [
+                  {
+                    "id": "s6-r2-l",
+                    "width": 460,
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Marketing", "style": "$text.lead", "align": "right" }
+                  },
+                  {
+                    "id": "s6-r2-bar",
+                    "width": 600,
+                    "height": 46,
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "fill": "$color.primary", "radius": 4 }
+                  },
+                  {
+                    "id": "s6-r2-v",
+                    "width": "hug",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "$1,500", "style": "$text.h3" }
+                  }
+                ]
+              },
+              {
+                "id": "s6-r3",
+                "height": 74,
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "row", "gap": 28, "align": "center" },
+                "children": [
+                  {
+                    "id": "s6-r3-l",
+                    "width": 460,
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Photos and brand",
+                      "style": "$text.lead",
+                      "align": "right"
+                    }
+                  },
+                  {
+                    "id": "s6-r3-bar",
+                    "width": 300,
+                    "height": 46,
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "fill": "$color.secondary", "radius": 4 }
+                  },
+                  {
+                    "id": "s6-r3-v",
+                    "width": "hug",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "$750", "style": "$text.h3" }
+                  }
+                ]
+              },
+              {
+                "id": "s6-r4",
+                "height": 74,
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "row", "gap": 28, "align": "center" },
+                "children": [
+                  {
+                    "id": "s6-r4-l",
+                    "width": 460,
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Platform and apps",
+                      "style": "$text.lead",
+                      "align": "right"
+                    }
+                  },
+                  {
+                    "id": "s6-r4-bar",
+                    "width": 240,
+                    "height": 46,
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "fill": "$color.secondary", "radius": 4 }
+                  },
+                  {
+                    "id": "s6-r4-v",
+                    "width": "hug",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "$600", "style": "$text.h3" }
+                  }
+                ]
+              },
+              {
+                "id": "s6-r5",
+                "height": 74,
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "row", "gap": 28, "align": "center" },
+                "children": [
+                  {
+                    "id": "s6-r5-l",
+                    "width": 460,
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Packaging", "style": "$text.lead", "align": "right" }
+                  },
+                  {
+                    "id": "s6-r5-bar",
+                    "width": 180,
+                    "height": 46,
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "fill": "$color.secondary", "radius": 4 }
+                  },
+                  {
+                    "id": "s6-r5-v",
+                    "width": "hug",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "$450", "style": "$text.h3" }
+                  }
+                ]
+              },
+              {
+                "id": "s6-r6",
+                "height": 74,
+                "kind": "frame",
+                "layout": { "mode": "stack", "direction": "row", "gap": 28, "align": "center" },
+                "children": [
+                  {
+                    "id": "s6-r6-l",
+                    "width": 460,
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Buffer", "style": "$text.lead", "align": "right" }
+                  },
+                  {
+                    "id": "s6-r6-bar",
+                    "width": 120,
+                    "height": 46,
+                    "kind": "element",
+                    "type": "shape",
+                    "props": { "shape": "rect", "fill": "$color.muted", "radius": 4 }
+                  },
+                  {
+                    "id": "s6-r6-v",
+                    "width": "hug",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "$300", "style": "$text.h3" }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "s6-total",
+            "kind": "element",
+            "type": "text",
+            "props": {
+              "content": "Total: $6,000 over 90 days. Inventory and marketing are two thirds of it.",
+              "style": "$text.body",
+              "color": "$color.muted"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "root": {
+        "id": "nd_qik4p1yszd",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s7-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "10,000 visitors become 250 customers", "style": "$text.h1" }
+          },
+          {
+            "id": "s7-body",
+            "kind": "frame",
+            "layout": {
+              "mode": "stack",
+              "direction": "row",
+              "gap": "$space.xl",
+              "align": "center"
+            },
+            "children": [
+              {
+                "id": "s7-funnel",
+                "width": 1100,
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": 12, "align": "center" },
+                "children": [
+                  {
+                    "id": "s7-f1",
+                    "width": 1100,
+                    "height": 90,
+                    "kind": "frame",
+                    "layout": {
+                      "mode": "stack",
+                      "padding": "$space.sm",
+                      "align": "center",
+                      "justify": "center"
+                    },
+                    "style": { "fill": "$color.primary", "radius": 6 },
+                    "children": [
+                      {
+                        "id": "s7-f1-t",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "10,000 visitors",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "s7-f2",
+                    "width": 860,
+                    "height": 90,
+                    "kind": "frame",
+                    "layout": {
+                      "mode": "stack",
+                      "padding": "$space.sm",
+                      "align": "center",
+                      "justify": "center"
+                    },
+                    "style": { "fill": "$color.primary", "radius": 6 },
+                    "children": [
+                      {
+                        "id": "s7-f2-t",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "4,000 view a product",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "s7-f3",
+                    "width": 620,
+                    "height": 90,
+                    "kind": "frame",
+                    "layout": {
+                      "mode": "stack",
+                      "padding": "$space.sm",
+                      "align": "center",
+                      "justify": "center"
+                    },
+                    "style": { "fill": "$color.secondary", "radius": 6 },
+                    "children": [
+                      {
+                        "id": "s7-f3-t",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "800 add to cart",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "s7-f4",
+                    "width": 440,
+                    "height": 90,
+                    "kind": "frame",
+                    "layout": {
+                      "mode": "stack",
+                      "padding": "$space.sm",
+                      "align": "center",
+                      "justify": "center"
+                    },
+                    "style": { "fill": "$color.secondary", "radius": 6 },
+                    "children": [
+                      {
+                        "id": "s7-f4-t",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "400 start checkout",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "s7-f5",
+                    "width": 300,
+                    "height": 90,
+                    "kind": "frame",
+                    "layout": {
+                      "mode": "stack",
+                      "padding": "$space.sm",
+                      "align": "center",
+                      "justify": "center"
+                    },
+                    "style": { "fill": "$color.accent", "radius": 6 },
+                    "children": [
+                      {
+                        "id": "s7-f5-t",
+                        "kind": "element",
+                        "type": "text",
+                        "props": {
+                          "content": "250 orders",
+                          "style": "$text.h3",
+                          "color": "$color.on-primary",
+                          "align": "center"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "s7-kpi",
+                "width": "fill",
+                "kind": "frame",
+                "layout": { "mode": "stack", "gap": "$space.sm", "align": "start" },
+                "children": [
+                  {
+                    "id": "s7-kpi-n",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "2.5%",
+                      "style": "$text.display",
+                      "color": "$color.accent"
+                    }
+                  },
+                  {
+                    "id": "s7-kpi-c",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "overall conversion, a healthy first target",
+                      "style": "$text.h3"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "root": {
+        "id": "nd_42xgfopumd",
+        "kind": "frame",
+        "layout": {
+          "mode": "stack",
+          "gap": "$space.lg",
+          "padding": "$space.xl",
+          "justify": "start"
+        },
+        "children": [
+          {
+            "id": "s8-title",
+            "kind": "element",
+            "type": "text",
+            "props": { "content": "Four numbers to check every Monday", "style": "$text.h1" }
+          },
+          {
+            "id": "s8-cards",
+            "height": "fill",
+            "kind": "frame",
+            "layout": { "mode": "grid", "columns": 4, "gap": "$space.md" },
+            "children": [
+              {
+                "id": "s8-k1",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": "$space.xs",
+                  "padding": "$space.lg",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "s8-k1-n",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "2.5%",
+                      "style": "$text.display",
+                      "color": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "s8-k1-c",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Conversion rate", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "s8-k1-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Target: at least 2%",
+                      "style": "$text.small",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s8-k2",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": "$space.xs",
+                  "padding": "$space.lg",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "s8-k2-n",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "$48",
+                      "style": "$text.display",
+                      "color": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "s8-k2-c",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Average order", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "s8-k2-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Target: $45 or more",
+                      "style": "$text.small",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s8-k3",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": "$space.xs",
+                  "padding": "$space.lg",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "s8-k3-n",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "$12",
+                      "style": "$text.display",
+                      "color": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "s8-k3-c",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Cost per customer", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "s8-k3-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Target: under $15",
+                      "style": "$text.small",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "s8-k4",
+                "kind": "frame",
+                "layout": {
+                  "mode": "stack",
+                  "gap": "$space.xs",
+                  "padding": "$space.lg",
+                  "justify": "center"
+                },
+                "style": { "fill": "$color.surface", "radius": "$radius.md" },
+                "children": [
+                  {
+                    "id": "s8-k4-n",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "55%",
+                      "style": "$text.display",
+                      "color": "$color.primary"
+                    }
+                  },
+                  {
+                    "id": "s8-k4-c",
+                    "kind": "element",
+                    "type": "text",
+                    "props": { "content": "Gross margin", "style": "$text.h3" }
+                  },
+                  {
+                    "id": "s8-k4-t",
+                    "kind": "element",
+                    "type": "text",
+                    "props": {
+                      "content": "Target: above 50%",
+                      "style": "$text.small",
+                      "color": "$color.muted"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {},
+  "motionLevel": "lively",
+  "theme": {
+    "name": "Paper",
+    "colors": {
+      "background": "#fbf8f3",
+      "surface": "#f1ebe1",
+      "text": "#1d1a16",
+      "muted": "#5f574d",
+      "border": "#e2d8c8",
+      "primary": "#8a3b12",
+      "on-primary": "#ffffff",
+      "secondary": "#1f5f7a",
+      "accent": "#b4235a",
+      "success": "#2f7a3b",
+      "danger": "#b42318"
+    },
+    "fonts": {
+      "heading": "Fraunces, Georgia, serif",
+      "body": "Lora, Georgia, serif",
+      "mono": "'JetBrains Mono', ui-monospace, monospace"
+    },
+    "text": {
+      "display": {
+        "font": "heading",
+        "size": 120,
+        "weight": 700,
+        "lineHeight": 1.05,
+        "letterSpacing": -0.02
+      },
+      "h1": {
+        "font": "heading",
+        "size": 80,
+        "weight": 650,
+        "lineHeight": 1.1,
+        "letterSpacing": -0.01
+      },
+      "h2": { "font": "heading", "size": 56, "weight": 600, "lineHeight": 1.15 },
+      "h3": { "font": "heading", "size": 40, "weight": 600, "lineHeight": 1.2 },
+      "lead": { "font": "body", "size": 48, "weight": 400, "lineHeight": 1.5 },
+      "body": { "font": "body", "size": 32, "weight": 400, "lineHeight": 1.5 },
+      "small": { "font": "body", "size": 24, "weight": 400, "lineHeight": 1.4 },
+      "caption": {
+        "font": "body",
+        "size": 20,
+        "weight": 500,
+        "lineHeight": 1.3,
+        "letterSpacing": 0.02
+      },
+      "code": { "font": "mono", "size": 26, "weight": 400, "lineHeight": 1.5 }
+    },
+    "space": { "xs": 8, "sm": 16, "md": 32, "lg": 64, "xl": 96, "xxl": 160 },
+    "radius": { "sm": 4, "md": 8, "lg": 16, "full": 9999 },
+    "shadow": {
+      "sm": { "x": 0, "y": 2, "blur": 6, "color": "#0000001a" },
+      "md": { "x": 0, "y": 8, "blur": 24, "color": "#00000026" },
+      "lg": { "x": 0, "y": 24, "blur": 64, "color": "#00000033" }
+    },
+    "motion": {
+      "fast": 240,
+      "normal": 480,
+      "slow": 800,
+      "stagger": 100,
+      "enter": "ease-out",
+      "exit": "ease-in",
+      "move": "ease-in-out",
+      "transition": { "type": "fade", "duration": "$motion.slow" }
+    }
+  }
+}

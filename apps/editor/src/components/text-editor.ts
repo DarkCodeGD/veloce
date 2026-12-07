@@ -33,44 +33,56 @@ const ALIGN_KEYS = {
   justify: SHORTCUTS.textAlignJustify,
 } as const;
 
+/**
+ * The CSS a styled paragraph gets, as the text plugin gives it (core TEXT_STYLE_CSS): the
+ * layer's own `lineHeight`, when set, wins over the style's (D130 retest 7), so a paragraph
+ * keeps the line height the host mirrors from the rendered layer.
+ */
+export function paragraphStyleCss(
+  ref: Parameters<typeof textStyleCss>[0],
+  layer: { lineHeight?: number | undefined },
+) {
+  return Object.entries(textStyleCss(ref))
+    .filter(([prop]) => !(prop === "line-height" && layer.lineHeight))
+    .map(([prop, value]) => `${prop}: ${value}`)
+    .join("; ");
+}
+
 /** Paragraph alignment and text style (`$text.h2`), as in the core Paragraph. */
-const ParagraphAttributes = Extension.create({
-  name: "veloceParagraph",
-  addGlobalAttributes() {
-    return [
-      {
-        types: [DOC.paragraph],
-        attributes: {
-          align: {
-            default: null,
-            parseHTML: (el) => (ALIGNS.includes(el.style.textAlign) ? el.style.textAlign : null),
-            renderHTML: (attrs) => (attrs.align ? { style: `text-align: ${attrs.align}` } : {}),
-          },
-          textStyle: {
-            default: null,
-            parseHTML: (el) => el.getAttribute("data-v-style"),
-            renderHTML: (attrs) => {
-              const ref = attrs.textStyle;
-              if (typeof ref !== "string" || !isTokenRef(ref)) return {};
-              // The same CSS the text plugin gives a styled paragraph (core TEXT_STYLE_CSS).
-              const style = Object.entries(textStyleCss(ref))
-                .map(([prop, value]) => `${prop}: ${value}`)
-                .join("; ");
-              return { "data-v-style": ref, style };
+const paragraphAttributes = (layer: { lineHeight?: number | undefined }) =>
+  Extension.create({
+    name: "veloceParagraph",
+    addGlobalAttributes() {
+      return [
+        {
+          types: [DOC.paragraph],
+          attributes: {
+            align: {
+              default: null,
+              parseHTML: (el) => (ALIGNS.includes(el.style.textAlign) ? el.style.textAlign : null),
+              renderHTML: (attrs) => (attrs.align ? { style: `text-align: ${attrs.align}` } : {}),
+            },
+            textStyle: {
+              default: null,
+              parseHTML: (el) => el.getAttribute("data-v-style"),
+              renderHTML: (attrs) => {
+                const ref = attrs.textStyle;
+                if (typeof ref !== "string" || !isTokenRef(ref)) return {};
+                return { "data-v-style": ref, style: paragraphStyleCss(ref, layer) };
+              },
             },
           },
         },
-      },
-    ];
-  },
-  addKeyboardShortcuts() {
-    const align = (value: string) => () =>
-      this.editor.commands.updateAttributes(DOC.paragraph, { align: value });
-    return Object.fromEntries(
-      Object.entries(ALIGN_KEYS).map(([value, spec]) => [proseMirrorKey(spec), align(value)]),
-    );
-  },
-});
+      ];
+    },
+    addKeyboardShortcuts() {
+      const align = (value: string) => () =>
+        this.editor.commands.updateAttributes(DOC.paragraph, { align: value });
+      return Object.fromEntries(
+        Object.entries(ALIGN_KEYS).map(([value, spec]) => [proseMirrorKey(spec), align(value)]),
+      );
+    },
+  });
 
 /** Text color holding a core Color: a theme token or a CSS color. */
 const ColorMark = Mark.create({
@@ -131,6 +143,8 @@ export interface TextEditorOptions {
   content: TextContent;
   /** What fields show on this slide (D97). */
   fields: FieldValues | null;
+  /** The layer's own `lineHeight`: styled paragraphs keep it, as on the slide. */
+  lineHeight?: number | undefined;
   /** Every change to the text or its formatting. */
   onChange(doc: DocNode): void;
   /** Esc: done editing. */
@@ -163,7 +177,7 @@ export function createTextEditor(options: TextEditorOptions): Editor {
           isAllowedUri: (url) => SAFE_LINK.test(url),
         },
       }),
-      ParagraphAttributes,
+      paragraphAttributes({ lineHeight: options.lineHeight }),
       ColorMark,
       fieldNode(options.fields),
     ],

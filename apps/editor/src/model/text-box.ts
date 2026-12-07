@@ -10,9 +10,11 @@
  * noise, so it's dropped.
  *
  * Every rewrite here is visually a no-op; that's the contract the tests check:
- * - A paragraph style beats the layer's font overrides (`fontSize`, `font`…) because it's set
- *   on the paragraph itself. So hoisting a style also clears those overrides, and a style
- *   equal to the layer's is only redundant when the layer has no overrides.
+ * - A paragraph style beats the layer's font overrides (`fontSize`, `font`, `fontWeight`)
+ *   because it's set on the paragraph itself. So hoisting a style also clears those overrides,
+ *   and a style equal to the layer's is only redundant when the layer has no overrides.
+ *   `lineHeight` is the exception: the layer's spaces every paragraph, styled or not (the text
+ *   plugin, D130 retest 7), so it never changes how a style looks and always stays.
  * - Links are colored by the browser, not by the layer, so a link's own color never moves to
  *   the layer and is never dropped.
  */
@@ -35,8 +37,8 @@ export interface TextBox {
 /** The text plugin's defaults (plugins/text). */
 export const TEXT_DEFAULTS = { style: "$text.body", color: "$color.text", align: "left" } as const;
 
-/** Layer overrides that a paragraph style replaces. */
-const FONT_OVERRIDES = ["font", "fontSize", "fontWeight", "lineHeight"] as const;
+/** Layer overrides that a paragraph style replaces (not `lineHeight`: the layer's wins). */
+const FONT_OVERRIDES = ["font", "fontSize", "fontWeight"] as const;
 
 /** What the layer shows where the text doesn't override it. */
 export const effectiveBox = (box: TextBox) => ({
@@ -47,7 +49,7 @@ export const effectiveBox = (box: TextBox) => ({
 
 /** The props patch for `node.update` (null removes a prop), content included. */
 export type TextPatch = { content: TextContent } & Partial<
-  Record<"style" | "color" | "align" | (typeof FONT_OVERRIDES)[number], unknown>
+  Record<"style" | "color" | "align" | "lineHeight" | (typeof FONT_OVERRIDES)[number], unknown>
 >;
 
 /** The text layer's box props, read from its stored props (anything malformed is ignored). */

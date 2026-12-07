@@ -14,7 +14,10 @@
  * Retest 7 (D130) adds overlapping staircases, names on diagram boxes, bigger and off-centre
  * timeline markers, lone texts above and below, a vertical timeline's captions, a corrupt
  * deck's repeated IDs, and the city water deck (an org chart, a timeline of dates, a focus
- * on a stat card's figure).
+ * on a stat card's figure). Retest 8 (D130) adds points beside a photo or card (not notes),
+ * arrows fanning in and out, spokes from a hub, two offset cards, headings and sentences
+ * between rows, chart rows and legend rows as stacks, two lists read as a table, and the
+ * online shop deck.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -735,5 +738,400 @@ describe("canonical layouts from the city water deck (retest 7, D130)", () => {
         motionLevel,
       ).toEqual(["k2-n"]);
     }
+  });
+});
+
+describe("canonical layouts, retest 8 (D130)", () => {
+  const img = (id: string, x: number, y: number, w: number, h: number) =>
+    element("image", { src: "asset:photo" }, { id, ...free(x, y, w, h) });
+  const arrow = (
+    id: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    props: Record<string, unknown>,
+  ) => element("line", props, { id, ...free(x, y, w, h) });
+  const deckOf = (slide: Slide) => createDeck({ title: "t", slides: [slide] });
+  /** At every level and pacing, `later` never shows before `first`. */
+  const never = (slide: Slide, first: string, later: string) => {
+    for (const motionLevel of MOTION_LEVELS) {
+      for (const pacing of CHOREOGRAPHY_PACINGS) {
+        const shows = firstShows({ ...deckOf(slide), motionLevel }, slide, pacing);
+        const [a, b] = [shows(first), shows(later)];
+        if (!a || !b) continue;
+        expect(before(a, b), `${motionLevel} ${pacing}: ${first} before ${later}`).toBe(true);
+      }
+    }
+  };
+  const P = (n: number) => "Point that explains one thing well, in a sentence or so.".slice(0, n);
+
+  it("(y) sentences beside a photo or card are its points, not its notes", () => {
+    const points = (host: Node) =>
+      slideOf(1200, 500, [
+        host,
+        ...[0, 1, 2].map((i) =>
+          txt(`b${i}`, `${P(56)} ${i}`.padEnd(64, "."), "body", 440, 20 + i * 110, 600),
+        ),
+      ]);
+    for (const host of [img("p", 0, 0, 400, 400), card("p", 0, 0, 400, 400)]) {
+      const slide = points(host);
+      const steps = clicks(deckOf(slide), slide);
+      expect(steps.slice(2).map((c) => c.filter((id) => id !== "p"))).toEqual([
+        ["b0"],
+        ["b1"],
+        ["b2"],
+      ]);
+      expect(steps[1]?.[0]).toBe("p");
+      expectReads(slide, ["p", "b0", "b1", "b2"]);
+    }
+    // One sentence of 80–90 characters beside a photo (body, lead, h3) or a card: two units.
+    const long = "We started in a garage in 2019 and grew into a team of forty people worldwide.";
+    for (const [host, style] of [
+      [img("p", 0, 0, 400, 400), "body"],
+      [img("p", 0, 0, 400, 400), "lead"],
+      [img("p", 0, 0, 400, 400), "h3"],
+      [card("p", 0, 0, 400, 300), "body"],
+    ] as const) {
+      const slide = slideOf(1200, 500, [host, txt("x", long, style, 440, 100, 500)]);
+      const steps = clicks(deckOf(slide), slide);
+      expect(
+        steps.findIndex((c) => c.includes("x")),
+        style,
+      ).toBeGreaterThan(steps.findIndex((c) => c.includes("p")));
+    }
+    // A quote beside a portrait is a point; the name under it can ride the photo.
+    const quote = slideOf(1200, 500, [
+      img("p", 0, 100, 160, 160),
+      txt(
+        "q",
+        "This tool changed how we work every day, and our whole team loves it.",
+        "body",
+        200,
+        100,
+        600,
+      ),
+      txt("who", "Jane Doe, CTO", "caption", 200, 230, 300),
+    ]);
+    const steps = clicks(deckOf(quote), quote);
+    expect(steps.findIndex((c) => c.includes("q"))).toBeGreaterThan(
+      steps.findIndex((c) => c.includes("p")),
+    );
+  });
+
+  it("(z) arrows fanning in or out: never an arrow before its ends, sources before targets", () => {
+    const head = (down: boolean) => ({
+      from: { x: 0, y: down ? 0 : 1 },
+      to: { x: 1, y: down ? 1 : 0 },
+      end: "triangle",
+    });
+    const fanIn: Node[] = [card("tgt", 700, 150, 200, 100)];
+    const fanOut: Node[] = [card("src", 0, 150, 200, 100)];
+    [0, 150, 300].forEach((y, i) => {
+      const mid = y + 50;
+      fanIn.push(card(`s${i}`, 0, y, 200, 100));
+      fanIn.push(
+        arrow(
+          `a${i}`,
+          200,
+          Math.min(mid, 200),
+          500,
+          Math.max(Math.abs(200 - mid), 2),
+          head(200 > mid),
+        ),
+      );
+      fanOut.push(card(`t${i}`, 700, y, 200, 100));
+      fanOut.push(
+        arrow(
+          `a${i}`,
+          200,
+          Math.min(mid, 200),
+          500,
+          Math.max(Math.abs(mid - 200), 2),
+          head(mid > 200),
+        ),
+      );
+    });
+    const inSlide = slideOf(1000, 420, fanIn);
+    expectReads(inSlide, ["s0", "s1", "s2", "tgt"]);
+    const outSlide = slideOf(1000, 420, fanOut);
+    expectReads(outSlide, ["src", "t0", "t1", "t2"]);
+    for (const i of [0, 1, 2]) {
+      never(inSlide, `s${i}`, `a${i}`);
+      never(inSlide, "tgt", `a${i}`);
+      never(outSlide, "src", `a${i}`);
+      never(outSlide, `t${i}`, `a${i}`);
+    }
+    // An arrow pointing left: its source on the right reads first. A loop: its first box.
+    expectReads(
+      slideOf(1000, 300, [
+        card("left", 0, 0, 200, 100),
+        card("right", 500, 0, 200, 100),
+        arrow("back", 200, 38, 300, 24, { start: "triangle" }),
+      ]),
+      ["right", "left"],
+    );
+    expectReads(
+      slideOf(1000, 420, [
+        card("A", 0, 0, 200, 100),
+        card("B", 400, 0, 200, 100),
+        card("C", 200, 250, 200, 100),
+        arrow("ab", 200, 38, 200, 24, { end: "triangle" }),
+        arrow("bc", 300, 100, 200, 150, {
+          from: { x: 1, y: 0 },
+          to: { x: 0, y: 1 },
+          end: "triangle",
+        }),
+        arrow("ca", 100, 100, 100, 150, {
+          from: { x: 1, y: 1 },
+          to: { x: 0, y: 0 },
+          end: "triangle",
+        }),
+      ]),
+      ["A", "B", "C"],
+    );
+  });
+
+  it("(aa) spokes from a hub's middle are the hub's lines, never before it", () => {
+    const children: Node[] = [card("hub", 400, 150, 200, 100)];
+    for (const [id, x, y] of [
+      ["n0", 0, 0],
+      ["n1", 800, 0],
+      ["n2", 0, 300],
+      ["n3", 800, 300],
+    ] as const) {
+      children.push(card(id, x, y, 200, 100));
+      const [nx, ny] = [x + 100, y + 50];
+      const [flipX, flipY] = [nx < 500, ny < 200];
+      children.push(
+        arrow(
+          `l${id}`,
+          Math.min(500, nx),
+          Math.min(200, ny),
+          Math.abs(nx - 500),
+          Math.abs(ny - 200),
+          {
+            from: { x: flipX ? 1 : 0, y: flipY ? 1 : 0 },
+            to: { x: flipX ? 0 : 1, y: flipY ? 0 : 1 },
+          },
+        ),
+      );
+    }
+    const slide = slideOf(1000, 420, children);
+    for (const id of ["n0", "n1", "n2", "n3"]) {
+      never(slide, "hub", `l${id}`);
+      never(slide, id, `l${id}`);
+    }
+  });
+
+  it("(ab) two offset cards are two rows, top first: a staircase has three steps", () => {
+    expectReads(
+      slideOf(1100, 500, [card("top", 400, 0, 600, 180), card("bottom", 0, 260, 700, 180)]),
+      ["top", "bottom"],
+    );
+  });
+
+  it("(ac) a heading over a row reads before it, whatever the gap; a sentence between rows", () => {
+    for (const y of [90, 110, 150, 200, 260]) {
+      expectReads(
+        slideOf(1200, 500, [
+          txt("hd", "How it works at a glance", "h2", 0, 0, 700),
+          ...[0, 1, 2].map((i) => card(`c${i}`, i * 400, y, 360, 200)),
+        ]),
+        ["hd", "c0", "c1", "c2"],
+      );
+    }
+    expectReads(
+      slideOf(1200, 500, [
+        card("a", 0, 0, 360, 100),
+        card("b", 400, 0, 360, 100),
+        txt("mid", "And here is what comes next in the plan", "body", 0, 180, 600),
+        card("c", 0, 260, 360, 100),
+        card("e", 400, 260, 360, 100),
+      ]),
+      ["a", "b", "mid", "c", "e"],
+    );
+    // Texts side by side under a picture (a sentence, a source): left first.
+    expectReads(
+      slideOf(1200, 500, [
+        img("p", 0, 0, 500, 300),
+        txt("x", `${P(56)} ${P(56)}`, "body", 0, 400, 600),
+        txt("src", "Source: internal data, 2026, all regions.", "small", 650, 420, 500),
+      ]),
+      ["p", "x", "src"],
+    );
+  });
+
+  /** A column stack of rows, each `parts` in a row stack with no look (and a free axis). */
+  const rows = (id: string, parts: (i: number) => Node[], count: number, axis?: Node) =>
+    frame({
+      id,
+      layout: { mode: "stack", direction: "column", gap: 12 },
+      children: [
+        ...(axis ? [axis] : []),
+        ...Array.from({ length: count }, (_, i) =>
+          frame({
+            id: `${id}${i}`,
+            layout: { mode: "stack", direction: "row", gap: 24 },
+            children: parts(i),
+          }),
+        ),
+      ],
+    });
+  const bar = (id: string, width: number) =>
+    element("shape", { shape: "rect", fill: "$color.primary" }, { id, width, height: 40 });
+  const word = (id: string, content: string, style: string) =>
+    element("text", { content, style: `$text.${style}` }, { id });
+
+  it("(ad) a chart's rows, a legend's rows, icon rows: each row enters whole, one a click", () => {
+    const chart = createSlide({
+      id: "s",
+      children: [
+        word("t", "Where the money goes", "h1"),
+        rows(
+          "r",
+          (i) => [
+            word(`r${i}-l`, ["Inventory", "Marketing", "Packaging"][i] ?? "", "lead"),
+            bar(`r${i}-bar`, 900 - i * 250),
+            word(`r${i}-v`, ["$2,400", "$1,500", "$450"][i] ?? "", "h3"),
+          ],
+          3,
+          element(
+            "line",
+            { from: { x: 0.5, y: 0 }, to: { x: 0.5, y: 1 } },
+            { id: "axis", ...free(300, 0, 8, 200) },
+          ),
+        ),
+      ],
+    });
+    const deck = deckOf(chart);
+    expect(clicks(deck, chart)).toEqual([
+      ["t", "axis"],
+      ["r0", "r0-v"],
+      ["r1", "r1-v"],
+      ["r2", "r2-v"],
+    ]);
+    const legend = createSlide({
+      id: "s",
+      children: [
+        word("t", "Legend", "h1"),
+        rows("k", (i) => [bar(`k${i}-sw`, 40), word(`k${i}-n`, `Series ${i + 1}`, "caption")], 3),
+      ],
+    });
+    expect(choreographyUnits(legend, deck.stage).map((u) => u.node.id)).toEqual(["t", "k"]);
+    expect(clicks(deckOf(legend), legend)).toEqual([["t"], ["k0"], ["k1"], ["k2"]]);
+    // An icon row (an icon and its line) on its own, between other points: one unit.
+    const icon = (id: string) =>
+      element(
+        "vector",
+        {
+          paths: [{ d: "M0 0 L10 10 L0 10 Z", fill: "$color.primary" }],
+          viewBox: { width: 10, height: 10 },
+        },
+        { id, width: 64, height: 64 },
+      );
+    const iconRow = (id: string, text: string) =>
+      frame({
+        id,
+        layout: { mode: "stack", direction: "row", gap: 24 },
+        children: [icon(`${id}-i`), word(`${id}-x`, text, "lead")],
+      });
+    const icons = createSlide({
+      id: "s",
+      children: [
+        word("t", "Why us", "h1"),
+        iconRow("fast", "Ships in two days"),
+        word("mid", "And the part that matters most of all to our customers.", "body"),
+        iconRow("safe", "Pays out in a week"),
+      ],
+    });
+    expect(clicks(deckOf(icons), icons)).toEqual([["t"], ["fast"], ["mid"], ["safe"]]);
+    // A photo with a body sentence beside it is still a picture and a point (D10).
+    const photo = createSlide({
+      id: "s",
+      children: [
+        word("t", "Team", "h1"),
+        frame({
+          id: "row",
+          layout: { mode: "stack", direction: "row", gap: 24 },
+          children: [
+            element("image", { src: "asset:p" }, { id: "ph", width: 400, height: 300 }),
+            word("ph-s", "We grew from a garage to forty people.", "body"),
+          ],
+        }),
+      ],
+    });
+    expect(clicks(deckOf(photo), photo).length).toBeGreaterThan(2);
+  });
+
+  it("(ae) lists over lists, item over item, read as a table: a column a click", () => {
+    const row = (id: string, n: number, look: boolean) =>
+      frame({
+        id,
+        layout: { mode: "stack", direction: "row", gap: 24 },
+        children: Array.from({ length: n }, (_, i) =>
+          frame({
+            id: `${id}${i}`,
+            width: "fill",
+            height: 120,
+            layout: { mode: "stack", direction: "column", padding: 16 },
+            ...(look && { style: { fill: "$color.surface" } }),
+            children: [word(`${id}${i}-h`, `Step ${i + 1}`, "h3")],
+          }),
+        ),
+      });
+    const table = createSlide({
+      id: "s",
+      children: [word("t", "Plan", "h1"), row("top", 3, true), row("bottom", 3, true)],
+    });
+    expect(clicks(deckOf(table), table)).toEqual([
+      ["t"],
+      ["top0", "bottom0"],
+      ["top1", "bottom1"],
+      ["top2", "bottom2"],
+    ]);
+    // A header row over a list of another count isn't a table.
+    const header = createSlide({
+      id: "s",
+      children: [word("t", "Plan", "h1"), row("top", 2, true), row("bottom", 3, true)],
+    });
+    expect(clicks(deckOf(header), header)).toHaveLength(6);
+  });
+});
+
+describe("canonical layouts from the online shop deck (retest 8, D130)", () => {
+  const file = new URL("./fixtures/choreography/online-shop.json", import.meta.url);
+  const valid = validateDeck(JSON.parse(readFileSync(file, "utf8")));
+  if (!valid.ok) throw new Error(valid.errors[0]?.message);
+  const deck = valid.deck;
+  const slideOf = (id: string) =>
+    ({ ...deck.slides.find((s) => s.id === id), motionLevel: undefined }) as Slide;
+
+  it("s3: three chevrons over three cards read as a table: chevron and card a click", () => {
+    const slide = slideOf("s3");
+    expect(clicks(deck, slide)).toEqual([
+      ["s3-title"],
+      ["s3-c1", "s3-k1"],
+      ["s3-c2", "s3-k2"],
+      ["s3-c3", "s3-k3"],
+    ]);
+  });
+
+  it("s5: the org chart's root with its line and bus, then a box a click with its stub", () => {
+    expect(clicks(deck, slideOf("s5"))).toEqual([
+      ["s5-title"],
+      ["s5-root", "s5-l-root", "s5-l-bus"],
+      ["s5-b1", "s5-l-1"],
+      ["s5-b2", "s5-l-2"],
+      ["s5-b3", "s5-l-3"],
+    ]);
+  });
+
+  it("s6: a bar chart of row stacks: the axis with the slide, then a bar a click, value counting", () => {
+    const slide = slideOf("s6");
+    const steps = clicks(deck, slide);
+    expect(steps[0]).toEqual(["s6-title", "s6-axis"]);
+    expect(steps.slice(1, 7)).toEqual([1, 2, 3, 4, 5, 6].map((n) => [`s6-r${n}`, `s6-r${n}-v`]));
+    expect(steps).toHaveLength(8);
   });
 });

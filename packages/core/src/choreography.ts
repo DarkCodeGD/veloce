@@ -107,18 +107,25 @@
  *     column with the next (parallel rows: an alternating timeline's cards above and below,
  *     never sharing a column, read left to right). One part is a row too (an org chart's
  *     root, a banner over cards, a button under them, a bar of a bar chart), unless every
- *     band holds one part and they climb or fall as a staircase (each step's left and right
- *     edges both shifted the same way along x by half a column or more, however much the
- *     steps overlap: left-aligned bars share a left edge, so they're rows). A text or line goes with the row
+ *     band holds one part and they climb or fall as a staircase (three steps or more, each
+ *     step's left and right edges both shifted the same way along x by half a column or
+ *     more, however much the steps overlap: left-aligned bars share a left edge, so
+ *     they're rows; two offset cards are two rows, top first). A text or line goes with the row
  *     its middle is in, else the nearest (a note under a box stays in the box's row). With
  *     no rows, **a ring** of four or more parts (their middles on a circle round their
  *     centre, each within 20 % of the mean radius, no gap over twice an even share, none
  *     on the centre, and not a grid: parts each sharing their middle's x with another and
  *     their y with another read as a Z) reads clockwise from the top, a hub label first;
- *     else it's columns only. A text farther than 80 px from every drawn layer names none:
- *     above every other layer it reads first (a heading over the cards), below every one
- *     last (a summary, a footnote), else where it starts, by its left edge (a note over a
- *     staircase). A canvas's units read the same way (D4). A nested group enters
+ *     else it's columns only. **A standing text** (one farther than 80 px from every drawn
+ *     layer, or any text that isn't a label: a heading, a sentence) whose middle is level
+ *     with no drawn layer (lines aside) reads where it stands, top to bottom: a heading
+ *     over a row of cards before the row whatever the gap, a sentence between two rows
+ *     between them, a summary or footnote last; standing texts side by side, left first.
+ *     Else a text far from every drawn layer reads where it starts, by its left edge (a
+ *     note over a staircase). **Arrows lead:** what an arrow (a line with a head at one
+ *     end only, a part at each) leaves reads before what it points at, whatever the rows
+ *     (sources fanning into a target, then the target; a loop starts at its earliest
+ *     box). A canvas's units read the same way (D4). A nested group enters
  *     whole. **The ground goes first:** a graphic or image painted behind two or more drawn
  *     parts whose middles it holds, bigger than each (a tank behind its layers of water
  *     and sand), whatever its column. **A label follows the part it names**, the first of:
@@ -160,10 +167,13 @@
  *     stack between two siblings of the same kind (an arrow in a row of steps), a symbol or
  *     joining word ("→", "+", "vs", "or") between two such siblings, or a short label
  *     between two of a canvas's units (D3). **A note** on a canvas is one too, with one end:
- *     a short text that isn't a heading (a label, or 100 characters or less: a box's
- *     two-line description) beside one
- *     unit that isn't text (a card, a shape) within 80 px, the next nearest at least twice
- *     as far (plus 4 px), not reaching under a layer painted over it. So a canvas of cards
+ *     a label beside one unit that isn't text (a card, a shape, a photo) within 80 px, the
+ *     next nearest at least twice as far (plus 4 px), not reaching under a layer painted
+ *     over it: label-styled (caption, small…) or 48 characters or less, never a heading or
+ *     a lead; or a description of 100 characters or less set under a card or shape,
+ *     within its width (an org chart box's two lines). Two or more sentences (body)
+ *     beside one unit are its points, not its notes (a photo with three sentences beside
+ *     it: four clicks), and a longer sentence beside a photo or card is a unit (D10). So a canvas of cards
  *     plays a card a click under `build`, each with its notes and the lines joining it to
  *     the one before in the same click: never a click for a note or a line. In a click, a
  *     unit's notes come before its lines (a line ending at a note waits for it). It enters
@@ -177,7 +187,9 @@
  *     box) are one network: a tip on a line names that line, not the box beyond it; each
  *     line waits for what its other tip touches, and a line touching nothing itself (the
  *     bus) for the network's first part (the root). So the root comes with its line and
- *     the bus, then a click per child with its stub and its description.
+ *     the bus, then a click per child with its stub and its description. A tip inside a
+ *     part (arrows fanning out of one box, spokes from a hub's middle) is at that part,
+ *     however many lines meet there: never a network.
  * D5. **Loops:** a line touching a layer at either end (a connector, or an arrow whose tip
  *     is on a dot and whose tail touches nothing), anything such a line touches (and every
  *     layer inside it: a shape in the group an arrow points at), and a picture never loop:
@@ -236,7 +248,8 @@
  *     ("01": counting drops its zero), a year (a bare whole number from 1000 to 2199,
  *     "1856", "2026", or one before a word that is neither a unit nor a plural, "2026
  *     roadmap"; "2000 users", "1500 kg" are figures), a date with its era or "circa"
- *     ("312 BC", "AD 79", "c. 850", "1500 BCE": "312 BC" would read "63 BC" mid-count),
+ *     ("312 BC", "AD 79", "c. 850", "1500 BCE": "312 BC" would read "63 BC" mid-count;
+ *     the era in capitals, as written: "3 ad" is a count),
  *     a decade (four digits or an
  *     apostrophe: "1970s", "'90s"; "60s" is seconds), a range ("300–400%", "10% to 20%",
  *     "$10 to $20": both ends would count from 0 at once, so no figure lands), an ordinal
@@ -260,11 +273,16 @@
  * D10. **An icon enters whole:** a free-form frame with no look holding only vectors (what
  *     a multi-layer SVG import makes), at most 8 of them and no bigger than 60 % of the
  *     stage's height either way, is one layer; a bigger one is an illustration (a
- *     drawing, D2). A column stack of a picture and a short caption (48 characters or
- *     less) is one unit, the picture with its name: under an image the caption is
- *     label-styled (caption, small, label…) or h3; under an icon, a drawing or a graphic,
- *     a short body line counts too. A photo beside a lead, or over a body sentence, is two
- *     units.
+ *     drawing, D2). **A picture and its words** are one unit: a stack with no look, any
+ *     direction, of one picture (an image, a graphic that isn't a line, an icon or a
+ *     drawing) and one to three short texts (48 characters or less, no heading but a
+ *     figure): an icon over its name, an icon row, a legend's swatch and name, a bar
+ *     chart's row (label, bar, value: its value counts up with it). An image's words are
+ *     names (label-styled, h3, or a figure); beside an icon, a drawing or a graphic, a
+ *     short body or lead line counts too. A photo beside a lead, or over a body sentence,
+ *     is two units. **Two lists stacked as a table** (in one frame, as many items side by
+ *     side each, item over item) build a column a click under `build`: a chevron with the
+ *     card under it.
  * D11. **Emphasis punches what's named:** a text in a card or one card of a grid pulses
  *     itself, not the card or the whole grid. Where a layer plays one effect (`calm`,
  *     `subtle`), a layer inside the unit still gets its punch (the unit enters, the named
@@ -424,9 +442,10 @@ const COUNTED = /^\d{4}\s+\p{L}+s\b/iu;
 /**
  * A year with its era or "circa" ("312 BC", "1500 BCE", "AD 79", "c. 850", "ca. 1450s"): a
  * date, whatever its digits (D8, retest 7: "312 BC" counted up read "63 BC" mid-count).
+ * The era is in capitals, as it's written: "3 ad" or "12 ce" are a count and a word.
  */
 const ERA_YEAR =
-  /^(?:(?:c|ca|circa)\.?\s?\d{1,4}s?(?:\s?(?:BC|BCE|AD|CE)\.?)?|\d{1,4}\s?(?:BC|BCE|AD|CE|B\.C\.|A\.D\.)|(?:AD|CE|A\.D\.)\s?\d{1,4})$/iu;
+  /^(?:(?:[cC]|[cC]a|[cC]irca)\.?\s?\d{1,4}s?(?:\s?(?:BC|BCE|AD|CE)\.?)?|\d{1,4}\s?(?:BC|BCE|AD|CE|B\.C\.|A\.D\.)|(?:AD|CE|A\.D\.)\s?\d{1,4})$/u;
 /** A decade: four digits or an apostrophe before the s ("1970s", "1970's", "'90s"; "60s" is seconds). */
 const DECADE = /^(?:(?:1\d|2[01])\d0['’]?s|['’]\d0s)\b/u;
 /** A range: two numbers joined by a dash or "to" ("300–400%", "3-4×", "$10 to $20", "10% to 20%"). */
@@ -1226,7 +1245,10 @@ const ICON_LAYERS = 8;
 /** Biggest an icon is, both ways, as a share of the stage's height (D10). */
 const ICON_SIZE = 0.6;
 
-/** Longest note on a canvas that rides with the unit it's beside (D4): a line or two. */
+/**
+ * Longest description under a box that rides with it (D4): a line or two, set under a card
+ * or shape (an org chart's "Dams, reservoirs, wells and the rights to the water").
+ */
 const NOTE = 100;
 
 /** Longest caption that still rides with its picture (D10), in characters. */
@@ -1318,23 +1340,7 @@ function flowOrder(
     ? rowBands(rest, extentOf, () => new Set(markersOn(frame, extentOf).keys()))
     : undefined;
   const ring = extentOf && !band ? ringOrder(rest, extentOf) : undefined;
-  // A lone text above everything else comes first (a heading over the cards), one below
-  // everything last (a summary, a footnote); between them it reads by its left edge.
-  const zone = new Map<Node, number>();
-  if (extentOf && alone.size > 0) {
-    let [top, bottom] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
-    for (const n of rest) {
-      if (alone.has(n)) continue;
-      const r = inkRect(n, extentOf(n));
-      top = Math.min(top, r.y);
-      bottom = Math.max(bottom, r.y + r.height);
-    }
-    for (const n of alone) {
-      const r = inkRect(n, extentOf(n));
-      if (r.y + r.height <= top) zone.set(n, -1);
-      else if (r.y >= bottom) zone.set(n, 1);
-    }
-  }
+  const zone = extentOf ? textStrata(rest, alone, extentOf) : new Map<Node, number>();
   const flow = [...rest].sort(
     (a, b) =>
       (zone.get(a) ?? 0) - (zone.get(b) ?? 0) ||
@@ -1343,6 +1349,53 @@ function flowOrder(
       byColumn(a, b),
   );
   return [...wide.filter(behind), ...flow, ...wide.filter((n) => !behind(n))];
+}
+
+/**
+ * Texts that stand between rows (D3): a lone text, or one that isn't a label (a heading, a
+ * sentence), whose middle is level with no drawn layer (no box, shape or image beside it;
+ * lines aside). It reads where it stands, top to bottom: a heading over a row of cards
+ * before the row, whatever the gap; a sentence between two rows of cards between them; a
+ * footnote last. By middles, so an estimated second line reaching the row doesn't matter;
+ * standing texts side by side share their place, left first.
+ * Each layer's stratum: a standing text after the layers above it and before those below;
+ * the rest keep their rows and columns inside a stratum.
+ */
+function textStrata(
+  nodes: readonly Node[],
+  alone: ReadonlySet<Node>,
+  extentOf: (node: Node) => Extent,
+): Map<Node, number> {
+  const strata = new Map<Node, number>();
+  const middleOf = (n: Node) => {
+    const r = inkRect(n, extentOf(n));
+    return r.y + r.height / 2;
+  };
+  const spanOf = (n: Node) => {
+    const r = inkRect(n, extentOf(n));
+    return { top: r.y, bottom: r.y + r.height };
+  };
+  const drawn = nodes
+    .filter((n) => isDrawn(n) && !isLine(n) && !joins(n))
+    .map((n) => inkRect(n, extentOf(n)));
+  if (drawn.length === 0) return strata;
+  const standing = nodes
+    .filter((n) => isText(n) && (alone.has(n) || !isLabel(n, true)))
+    .map((n) => ({ n, middle: middleOf(n), ...spanOf(n) }))
+    .filter(({ middle }) => !drawn.some((q) => q.y <= middle && middle <= q.y + q.height));
+  if (standing.length === 0) return strata;
+  const own = new Set(standing.map(({ n }) => n));
+  const above = (middle: number) => standing.filter((t) => t.middle < middle).length;
+  for (const n of nodes) {
+    if (!own.has(n)) strata.set(n, 2 * above(middleOf(n)));
+  }
+  // Standing texts side by side (a sentence and a source note on one line, captions under a
+  // row of cards) share a stratum: one is above another only when it ends before the other
+  // starts.
+  for (const { n, top } of standing) {
+    strata.set(n, 2 * standing.filter((t) => t.bottom <= top).length + 1);
+  }
+  return strata;
 }
 
 /**
@@ -1370,6 +1423,9 @@ function loneTexts(nodes: readonly Node[], extentOf: (node: Node) => Extent): Se
   }
   return alone;
 }
+
+/** Fewest steps a staircase has (D3): two offset boxes are two rows. */
+const STAIR_STEPS = 3;
 
 /** A line's tip this far (stage pixels) outside a layer starts or ends beyond it. */
 const PAST = 8;
@@ -1729,10 +1785,11 @@ function rowBands(
   const markers = markersOf();
   const bands = bandsOf(drawn.filter((f) => !markers.has(f.n)));
   if (bands.length < 2) return undefined;
-  // A staircase reads left to right: one part a band, each step's left AND right edges
-  // shifted the same way along x, however much they overlap. Left-aligned bars (lefts
-  // shared) or a centred funnel (lefts and rights moving apart) aren't stairs: they're rows.
-  if (bands.every((b) => b.parts.length === 1)) {
+  // A staircase reads left to right: three or more steps, one part a band, each step's left
+  // AND right edges shifted the same way along x, however much they overlap. Left-aligned
+  // bars (lefts shared) or a centred funnel (lefts and rights moving apart) aren't stairs:
+  // they're rows; so are two steps (a card top right over one bottom left reads top first).
+  if (bands.length >= STAIR_STEPS && bands.every((b) => b.parts.length === 1)) {
     const steps = bands.map((b) => b.parts[0] as Former);
     const moves = (edge: (f: Former) => number) =>
       steps.slice(1).map((f, i) => edge(f) - edge(steps[i] as Former));
@@ -1921,13 +1978,102 @@ function lineTips(line: ElementNode, box: Rect, dx = 0, dy = 0): { x: number; y:
   return [point(line.props.from, { x: 0, y: 0.5 }), point(line.props.to, { x: 1, y: 0.5 })];
 }
 
+/** Whether a line draws a head at its start or end (`start`/`end` other than "none"). */
+const headAt = (line: ElementNode, end: "start" | "end") => {
+  const head = line.props[end];
+  return typeof head === "string" && head !== "none";
+};
+
+/**
+ * A diagram reads along its arrows (D3): what an arrow leaves comes before what it points
+ * at, whatever their rows (three sources fanning into one target: the sources, then the
+ * target; one source fanning out: the source first). An arrow is a free line with a head at
+ * one end only and a part at each. Otherwise the flow order stands: in place, `order` is
+ * re-sorted only where an arrow points back (the earliest layer free to go goes next; a loop
+ * of arrows is broken at its earliest layer).
+ */
+function alongArrows(order: Node[], ends: ReadonlyMap<Node, LineEnd[]>): void {
+  const after = new Map<Node, Node[]>();
+  const waits = new Map<Node, number>();
+  for (const [line, [from, to]] of ends) {
+    if (!isLine(line)) continue;
+    const [start, end] = [headAt(line, "start"), headAt(line, "end")];
+    if (start === end || !from?.solid || !to?.solid || from.solid === to.solid) continue;
+    const [tail, head] = end ? [from.solid, to.solid] : [to.solid, from.solid];
+    const list = after.get(tail);
+    if (list) list.push(head);
+    else after.set(tail, [head]);
+    waits.set(head, (waits.get(head) ?? 0) + 1);
+  }
+  if (waits.size === 0) return;
+  // Kahn's sort by flow place: a heap of the layers free to go (nothing pointing at them
+  // still to come), earliest first. Linear-ish: n log n.
+  const heap: number[] = [];
+  const push = (i: number) => {
+    heap.push(i);
+    for (let k = heap.length - 1; k > 0; ) {
+      const up = (k - 1) >> 1;
+      if ((heap[up] as number) <= (heap[k] as number)) break;
+      [heap[up], heap[k]] = [heap[k] as number, heap[up] as number];
+      k = up;
+    }
+  };
+  const pop = (): number => {
+    const top = heap[0] as number;
+    const last = heap.pop() as number;
+    if (heap.length > 0) {
+      heap[0] = last;
+      for (let k = 0; ; ) {
+        const [l, r] = [2 * k + 1, 2 * k + 2];
+        let m = k;
+        if (l < heap.length && (heap[l] as number) < (heap[m] as number)) m = l;
+        if (r < heap.length && (heap[r] as number) < (heap[m] as number)) m = r;
+        if (m === k) break;
+        [heap[m], heap[k]] = [heap[k] as number, heap[m] as number];
+        k = m;
+      }
+    }
+    return top;
+  };
+  const rank = new Map(order.map((n, i) => [n, i]));
+  const done = new Set<number>();
+  order.forEach((n, i) => {
+    if (!waits.get(n)) push(i);
+  });
+  const sorted: Node[] = [];
+  let loop = 0; // where to look for a loop's earliest layer
+  while (sorted.length < order.length) {
+    let i: number;
+    if (heap.length > 0) i = pop();
+    else {
+      // A loop of arrows: its earliest layer goes first.
+      while (done.has(loop)) loop++;
+      i = loop;
+    }
+    if (done.has(i)) continue;
+    done.add(i);
+    const go = order[i] as Node;
+    sorted.push(go);
+    for (const head of after.get(go) ?? []) {
+      const n = (waits.get(head) ?? 1) - 1;
+      waits.set(head, n);
+      const at = rank.get(head);
+      if (n === 0 && at !== undefined && !done.has(at)) push(at);
+    }
+  }
+  order.splice(0, order.length, ...sorted);
+}
+
 /**
  * Lines joined to lines (D4): a tree's root line down to its bus, the stubs hanging from the
  * bus. A tip within `PAST` of another free line (end to end, or at a T) is on that line, not
  * at whatever part is near it. Each line of such a network waits for the parts its own other
  * tip touches; a line touching none itself (the bus) hangs from the network's first part in
  * `order` (the root). So the root's line and the bus come right after the root, each stub
- * right after its child. Only lines with a tip on a line are in the map: line → its ends.
+ * right after its child. A tip inside a part (arrows fanning out of one box, spokes from a
+ * hub's middle) is at that part, wherever other lines meet there: a network is only a tip on
+ * a line with no part around it (a T, or lines joined end to end). Only lines with a tip on
+ * a line are in the map: line → its ends.
  */
 function lineNetworks(
   frame: FrameNode,
@@ -1950,10 +2096,19 @@ function lineNetworks(
     root.set(n, r);
     return r;
   };
+  // The parts a tip can be inside (not lines, texts, a ground or a backdrop: the caller
+  // leaves those out).
+  const parts = spatialIndex<Rect>(NEAR_CELL, PAST);
+  for (const c of shown) {
+    if (isLine(c) || isText(c) || joins(c) || !isFreeLayer(c, frame.layout)) continue;
+    parts.add(inkRect(c, extentOf(c)), inkRect(c, extentOf(c)));
+  }
+  const inPart = (tip: { x: number; y: number }) => parts.at(tip).some((r) => !beyond(tip, r));
   const onLine = new Map<Node, [boolean, boolean]>();
   for (const l of lines) {
     const tips = tipsOf.get(l) ?? [];
     const flags = tips.map((tip) => {
+      if (inPart(tip)) return false;
       for (const m of index.at(tip)) {
         if (m === l) continue;
         const [a, b] = tipsOf.get(m) ?? [];
@@ -2612,15 +2767,17 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
   };
 
   /**
-   * The notes on a canvas (D3, D130): a short text that isn't a heading (a label, or a
-   * description of at most `NOTE` characters) beside one unit that isn't text, a card, a
-   * shape, an image, within `CONNECTOR_REACH` and clearly nearer it than any other (the
-   * second at least twice as far, give or take `BETWEEN_SLACK`), and not reaching under a
-   * layer painted over it. It names that unit, so it comes in with it, never on a click of
-   * its own. Note → its unit.
+   * The notes on a canvas (D3, D4): a text that names one unit that isn't text (a card, a
+   * shape, an image) beside it, within `CONNECTOR_REACH` and clearly nearer it than any
+   * other (the second at least twice as far, give or take `BETWEEN_SLACK`), not reaching
+   * under a layer painted over it. It's a label: label-styled (caption, small…) or at most
+   * `CAPTION` characters, never a heading or a lead; or a description of at most `NOTE`
+   * characters set under a card or shape, within its width. Two or more reading texts
+   * (body) beside one unit are its points, not its notes: a photo with three sentences
+   * beside it is a photo and three points. A note comes in with its unit, never on a click
+   * of its own. Note → its unit.
    */
   const notesOf = (frame: FrameNode, shown: readonly Node[], pictured: ReadonlySet<Node>) => {
-    const notes = new Map<Node, Node>();
     const paint = paintIndex(frame);
     const hosts = spatialIndex<{ node: Node; rect: Rect }>(NEAR_CELL, CONNECTOR_REACH);
     for (const c of shown) {
@@ -2628,22 +2785,38 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
       if (!isFreeLayer(c, frame.layout)) continue;
       hosts.add(inkRect(c, extentOf(c)), { node: c, rect: inkRect(c, extentOf(c)) });
     }
+    const found = new Map<Node, { host: Node; prose: boolean }>();
     for (const c of shown) {
       if (pictured.has(c) || !isText(c) || !isFreeLayer(c, frame.layout)) continue;
       const style = textStyle(c) ?? "body";
-      const short = isLabel(c, true) || textOf(c).length <= NOTE;
-      if (HEADINGS.has(style) || style === "h2" || !short || isBulletText(c)) continue;
+      if (HEADINGS.has(style) || style === "h2" || style === "lead" || isBulletText(c)) continue;
+      const length = textOf(c).length;
       const ink = inkRect(c, extentOf(c));
       const near = [...new Set(hosts.around(ink))]
-        .map((h) => ({ node: h.node, gap: gapBetween(ink, h.rect) }))
+        .map((h) => ({ node: h.node, rect: h.rect, gap: gapBetween(ink, h.rect) }))
         .filter((h) => h.gap <= CONNECTOR_REACH)
         .sort((a, b) => a.gap - b.gap);
       // Under a layer painted over it (a wrapped caption reaching the next card): unsure.
       if (near.some((h) => h.gap === 0 && paint(h.node) > paint(c))) continue;
       const [first, second] = near;
-      if (first && (!second || second.gap > 2 * first.gap + BETWEEN_SLACK)) {
-        notes.set(c, first.node);
-      }
+      if (!first || (second && second.gap <= 2 * first.gap + BETWEEN_SLACK)) continue;
+      const label = isSymbol(textOf(c)) || (LABELS.has(style) ? length <= NOTE : length <= CAPTION);
+      const box = first.rect;
+      const under =
+        length <= NOTE &&
+        !(first.node.kind === "element" && first.node.type === "image") &&
+        ink.y >= box.y + box.height - PAST &&
+        ink.x >= box.x - PAST &&
+        ink.x + ink.width <= box.x + box.width + PAST;
+      if (label || under) found.set(c, { host: first.node, prose: PROSE.has(style) && !under });
+    }
+    // Reading texts beside one unit, two or more: its points, not its notes.
+    const prose = new Map<Node, number>();
+    for (const { host, prose: p } of found.values())
+      if (p) prose.set(host, (prose.get(host) ?? 0) + 1);
+    const notes = new Map<Node, Node>();
+    for (const [c, { host, prose: p }] of found) {
+      if (!p || (prose.get(host) ?? 0) < 2) notes.set(c, host);
     }
     return notes;
   };
@@ -2715,7 +2888,14 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
     const networks =
       frame === slide.root
         ? new Map<Node, Node[]>()
-        : lineNetworks(frame, shown, ends, extentOf, order);
+        : lineNetworks(
+            frame,
+            shown.filter((c) => !grounds.has(c) && !backdrop(c, frame)),
+            ends,
+            extentOf,
+            order,
+          );
+    if (frame !== slide.root) alongArrows(order, ends);
     const inPicture = new Set(shown.filter((c) => !backdrop(c, frame) && parts.isPart(c, false)));
     // A line touching anything outside the picture connects units, not parts.
     for (const [line, e] of ends) {
@@ -2785,29 +2965,40 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
   };
 
   /**
-   * A picture and its caption (D10): a stack of two flowing layers, one an image, a graphic
-   * (not a line), an icon or a drawing, the other a short text that isn't a heading.
+   * A picture and its words (D10): a stack with no look, any direction, of one picture (an
+   * image, a graphic that isn't a line, an icon or a drawing) and one to three short texts
+   * (`CAPTION` characters at most, no heading but a figure): an icon over its name, a bar
+   * chart's row (its label, its bar, its value), a legend's swatch and name, an icon row.
+   * They enter as one: the bar never stands without its label. A photo's words are names
+   * (a label style or h3, or a figure); a photo with a body sentence or a lead under it is a
+   * picture and a point, two units. Beside a drawn picture a short body or lead line counts
+   * too ("Open: blood flows through", "Inventory").
    */
   const captioned = (frame: FrameNode, shown: readonly Node[]): boolean => {
-    if (frame.layout.mode !== "stack" || (frame.layout.direction ?? "column") !== "column") {
+    if (frame.layout.mode !== "stack") return false;
+    if (shown.length < 2 || shown.length > 4 || shown.some((c) => isFreeLayer(c, frame.layout))) {
       return false;
     }
-    if (shown.length !== 2 || shown.some((c) => isFreeLayer(c, frame.layout))) return false;
-    const caption = shown.find(isText);
-    const picture = shown.find((c) => c !== caption);
-    if (!caption || !picture || textOf(caption).length > CAPTION) return false;
-    // A caption's style: a label style or h3 under anything; under a drawn picture (an icon,
-    // a drawing, a graphic) a short body line too ("Open: blood flows through"). A photo with
-    // a body sentence or a lead under it is a picture and a point, two units.
-    const style = textStyle(caption) ?? "body";
-    const named = LABELS.has(style) || style === "h3";
+    const words = shown.filter(isText);
+    // Not `(c) => !isText(c)`: TypeScript would read it as "every picture is a frame".
+    const pictures = shown.filter((c): boolean => !isText(c));
+    const [picture] = pictures;
+    if (!picture || pictures.length !== 1 || words.length === 0) return false;
+    let drawn: boolean;
     if (picture.kind === "frame") {
       const inner = shownOf(picture);
-      const drawn = icon(picture, inner) || parts.isDrawing(picture, inner);
-      return drawn && (named || style === "body");
-    }
-    if (picture.type === "image") return named;
-    return isGraphic(picture) && !isLine(picture) && (named || style === "body");
+      if (!(icon(picture, inner) || parts.isDrawing(picture, inner))) return false;
+      drawn = true;
+    } else if (picture.type === "image") drawn = false;
+    else if (isGraphic(picture) && !isLine(picture)) drawn = true;
+    else return false;
+    return words.every((word) => {
+      const style = textStyle(word) ?? "body";
+      if (textOf(word).length > CAPTION || isBulletText(word)) return false;
+      if (isFigureText(word) && style !== "display") return true;
+      if (LABELS.has(style) || style === "h3") return true;
+      return drawn && PROSE.has(style);
+    });
   };
 
   /**
@@ -4151,6 +4342,57 @@ export function choreograph(
   const waits = new Set(waiting);
   const inTurn = planned.filter((p) => !waits.has(p));
 
+  /**
+   * Tables (D3): two or more lists in one frame, one under the other, each built item by
+   * item with as many items side by side, each item over the one below it (their boxes
+   * overlapping by half the narrower's width or more). Planned → its table (the lists, top
+   * first).
+   */
+  const tablesOf = (list: readonly Planned[]): Map<Planned, Planned[]> => {
+    const found = new Map<Planned, Planned[]>();
+    const itemsOf = (p: Planned) =>
+      p.unit.items &&
+      !p.unit.drawing &&
+      !p.unit.events &&
+      p.unit.items.length >= 2 &&
+      p.unit.items.every((item) => itemParagraphs(p.unit, item) === 0)
+        ? p.unit.items
+        : undefined;
+    // Items side by side, left to right: columns (a list read down a column is no row).
+    const sideBySide = (items: readonly Node[]) =>
+      items.every((item, i) => {
+        const [r, q] = [
+          places.get(item.id),
+          i > 0 ? places.get((items[i - 1] as Node).id) : undefined,
+        ];
+        return r !== undefined && (i === 0 || (q !== undefined && r.x >= q.x + q.width - PAST));
+      });
+    const over = (a: Planned, b: Planned): boolean => {
+      const [top, bottom] = [itemsOf(a), itemsOf(b)];
+      if (!top || !bottom || top.length !== bottom.length) return false;
+      if (parents.get(a.unit.node.id) !== parents.get(b.unit.node.id)) return false;
+      if (!sideBySide(top) || !sideBySide(bottom)) return false;
+      return top.every((item, i) => {
+        const [r, q] = [places.get(item.id), places.get((bottom[i] as Node).id)];
+        if (!r || !q || r.y + r.height / 2 >= q.y) return false;
+        const shared = Math.min(r.x + r.width, q.x + q.width) - Math.max(r.x, q.x);
+        return shared >= Math.min(r.width, q.width) / 2;
+      });
+    };
+    for (let i = 0; i < list.length; i++) {
+      const head = list[i] as Planned;
+      if (found.has(head)) continue;
+      const table = [head];
+      while (i + table.length < list.length) {
+        const next = list[i + table.length] as Planned;
+        if (!over(table.at(-1) as Planned, next)) break;
+        table.push(next);
+      }
+      if (table.length >= 2) for (const p of table) found.set(p, table);
+    }
+    return found;
+  };
+
   const moments: Moment[] = [];
   const all = (list: Planned[]): Moment => ({
     enter: list.map((p) => ({ p })),
@@ -4188,8 +4430,27 @@ export function choreograph(
       const ground = p.unit.events?.[0] ?? [];
       if (ground.length > 0) moments[0]?.enter.push({ p, parts: ground });
     }
-    for (const p of inTurn.filter((q) => !scenery(q))) {
+    // Lists stacked one over another, as many items each, item over item: a table, read
+    // column by column (a chevron with the card under it, a click each).
+    const said = inTurn.filter((q) => !scenery(q));
+    const tables = tablesOf(said);
+    for (const p of said) {
       const tail = { punch: p.emphasis ? [p] : [], loop: p.ambient ? [p] : [] };
+      const table = tables.get(p);
+      if (table) {
+        if (table[0] !== p) continue;
+        const items = table.map((q) => q.unit.items ?? []);
+        const count = items[0]?.length ?? 0;
+        for (let i = 0; i < count; i++) {
+          const end = i === count - 1;
+          moments.push({
+            enter: table.map((q, k) => ({ p: q, item: items[k]?.[i] as Node })),
+            punch: end ? table.filter((q) => q.emphasis) : [],
+            loop: end ? table.filter((q) => q.ambient) : [],
+          });
+        }
+        continue;
+      }
       if (timeline(p)) {
         // A timeline, one event per click: a dot with its year and caption (D3).
         const events = (p.unit.events ?? []).slice(1);

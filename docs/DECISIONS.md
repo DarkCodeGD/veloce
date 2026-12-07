@@ -4737,3 +4737,76 @@ D8, D11):
   get_docs("animation") says `emphasize` names any layer at any depth (with an example),
   how a free-form frame is read as a drawing or a canvas (an example each), the new marker
   and network rules, and that dates never count up.
+
+**Retest 8 amendment and the review of 0f5e7da (2026-12-07, the online shop deck
+`dk_e33fvea1f9`, "Launching a Small Online Shop").** A real agent judged 8 of 11 slides
+good or OK and 1 bad, but the bad slide keeps moving to a new structure, so this round
+favours general structural rules over special cases. Every case went into
+`canonical-layouts.test.ts` first: points beside a photo or card, arrows fanning in and
+out, spokes from a hub, two offset cards, headings and sentences between rows, chart rows,
+legend rows and icon rows as stacks, two lists read as a table, and slides s3, s5, s6, s7
+and s8 as `fixtures/choreography/online-shop.json`. The input was rebuilt from the slides'
+nodes with the agent's animations stripped; the agent rewrote s3, s6 and s7 by hand. All
+the synthetic cases fail on 0f5e7da. Then, as rules (choreography header D3, D4, D8, D10):
+
+- **A note is a label, not a sentence (high, a regression).** Retest 7's 100-character
+  notes swallowed the points beside a photo or card: a photo and three sentences became
+  one click. A note is again label-like: label-styled, or 48 characters or less, never a
+  heading or a lead. The one exception is a description of 100 characters or less set
+  under a card or shape, within its width (the org chart's). Two or more body texts beside
+  one unit are its points. **Why:** D10 already said a photo beside a sentence is two
+  units, and the old rule depended on how far the neighbours were. The org chart
+  descriptions and the coffee s4 notes are unchanged.
+- **A tip inside a part is at that part (medium).** Arrows fanning out of one box, or
+  spokes from a hub's middle, met within 8 px of each other. Line networks took them for a
+  T junction and dropped the box: an arrow came before its source. A network now needs a
+  tip on a line with no part around it.
+- **Arrows lead (general rule).** On a canvas, what an arrow leaves reads before what it
+  points at, whatever the rows. An arrow is a line with a head at one end only and a part
+  at each. Fan-in now reads the three sources, then the target. Fan-out and a left-pointing
+  arrow read their source first. **How:** a stable topological sort by flow place (Kahn's
+  algorithm on a heap, n log n). A loop of arrows starts at its earliest box. Where no
+  arrow points back, the flow order stands.
+- **A staircase has three steps (low).** Two offset cards (top right, bottom left) read
+  bottom first. Two bands are two rows, top first.
+- **Era words in capitals (very low).** "3 ad" and "12 ce" are counts, not dates.
+- **Standing texts (general rule, two pre-existing cases).** A 2-line h2 over a row of
+  cards played mid-row whenever the gap was 70 px or less, and a sentence between two rows
+  of cards played inside the second row. A text that isn't a label, or a lone one, whose
+  middle is level with no drawn layer now stands between strata and reads top to bottom.
+  It works by middles, because estimated line breaks often reach the row below. Standing
+  texts side by side share their place, left first. This replaces retest 7's lone-text
+  zones (a special case of it).
+- **A picture and its words are one unit (retest item 6, bad; general rule).** The s6 bar
+  chart was a column of row stacks `[label, bar, value]` with a free axis. Its bars came
+  with the slide, then a click per label and per value: 13 clicks. D10's "picture and its
+  caption" now covers any stack with no look, row or column: one picture (an image, a
+  non-line graphic, an icon, a drawing) and one to three short texts (48 characters or
+  less, no heading but a figure). That makes a chart row, a legend row, an icon row and an
+  icon over its name one unit each, with the value counting up with its row. s6 now plays
+  the axis with the title, then a bar a click, then the total: 7 clicks. A photo with a
+  body sentence is still two units.
+- **Two lists stacked are a table (retest item 7).** s3 put a row of three chevrons over a
+  row of three cards: six clicks, every chevron before any card. Under `build`, lists in
+  one frame read column by column when they're stacked one under another, have as many
+  items each, lay their items side by side, and overlap item over item by half the
+  narrower width or more. s3 is now three clicks, each a chevron and its card. The solar
+  panels s2 steps and their descriptions read the same way (the I6 snapshot changed for
+  that slide only). A header row over a list of another count, or a row over a column of
+  points, isn't a table.
+- **The org chart's bus stays with the root (retest item 8, decided).** Entering the bus
+  with the last child would leave the first stubs hanging from nothing for two clicks.
+  Growing it with each child needs a line drawn on along its length, which no effect does
+  yet (parked with "bars growing from their axis"). The bus is the root's reach, so it
+  comes with the root.
+- **The editor keeps a text's lineHeight (review item 3, data loss).** Re-saving a text
+  whose paragraphs share a style hoisted the style and cleared the layer's `lineHeight`.
+  Since retest 7, the layer's line height wins over a paragraph style's, so a style no
+  longer replaces it: `textPatch` keeps it. The TipTap editor now leaves a styled
+  paragraph's line height to the layer's when the layer sets one, so edit mode matches the
+  slide.
+- **animate_deck counts clicks (retest item 9).** Each slide's line now starts with its
+  click count. The result gives `Clicks: s1 0, s2 3, …` and names any slide over 8 clicks,
+  suggesting `pacing: "auto"` for it or fewer, bigger steps. The text docs give the
+  default theme's sizes on the 1920×1080 stage, and the sections docs give a whole
+  `deck.setFooter` call.

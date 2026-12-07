@@ -588,7 +588,15 @@ describe("themes, docs, previews and decks", () => {
 
   it("serves docs generated from the registry and theme", async () => {
     await connect();
-    expect((await call("get_docs", { topic: "element/text" })).text).toMatch(/^# text/);
+    const textDocs = (await call("get_docs", { topic: "element/text" })).text;
+    expect(textDocs).toMatch(/^# text/);
+    // Retest 8: the default sizes on the stage, without a second call.
+    expect(textDocs).toMatch(
+      /Sizes in the default theme, on the 1920×1080 stage: display 120px, h1 80px/,
+    );
+    expect((await call("get_docs", { topic: "sections" })).text).toMatch(
+      /apply_ops \{ "label": "Add footer", "ops": \[\{ "op": "deck.setFooter"/,
+    );
     // Transcript regression: with no deck, theme docs must not pretend Light is current.
     const noDeck = (await call("get_docs", { topic: "theme" })).text;
     expect(noDeck).toMatch(/No deck is open/);
@@ -1610,7 +1618,9 @@ describe("animation (D126)", () => {
     expect(result.text).toMatch(/Animate deck: done\. 2 slides animated, pacing "focus"/);
     expect(result.text).toMatch(/kept as they were: s2/);
     expect(result.text).toMatch(/Motion level: intense\./);
-    expect(result.text).toMatch(/s1: As the slide appears: s1-a1 /);
+    expect(result.text).toMatch(/s1 \(\d+ clicks?\): As the slide appears: s1-a1 /);
+    // Retest 8: each slide's click count up front.
+    expect(result.text).toMatch(/Clicks: s1 \d+, s3 \d+\./);
     expect(result.text).not.toMatch(/\(\d+ms\)/); // the deck at a glance: no timing
     const deck = await deckNow();
     expect(deck.motionLevel).toBe("intense");
@@ -1638,6 +1648,34 @@ describe("animation (D126)", () => {
       /^Only the deck's motion level changed: every slide already has animations \(kept: s1, s2, s3\)\. Pass keepAnimated: false to re-pick what moves at this level \(it replaces them\)\./,
     );
     expect((await deckNow()).motionLevel).toBe("calm");
+  });
+
+  it("names the slides with many clicks in animate_deck's result (retest 8)", async () => {
+    await connect();
+    await call("create_deck", { title: "Long" });
+    await call("upsert_slide", {
+      slide: {
+        id: "s1",
+        children: [
+          { id: "t", type: "text", props: { content: "Twelve points", style: "$text.h1" } },
+          {
+            id: "body",
+            type: "text",
+            props: {
+              content: Array.from({ length: 12 }, (_, i) => ({
+                runs: [{ text: `Point number ${i + 1}` }],
+                list: "bullet",
+              })),
+            },
+          },
+        ],
+      },
+    });
+    const result = await call("animate_deck", { pacing: "build" });
+    expect(result.text).toMatch(/Clicks: s1 12\./);
+    expect(result.text).toMatch(
+      /s1: 12 clicks: more than 8 is a lot to click through\. Consider set_animations \{ "slideId", "choreograph": \{ "pacing": "auto" \} \} on it/,
+    );
   });
 
   it("won't replace animations the user made unless asked", async () => {

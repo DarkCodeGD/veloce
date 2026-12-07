@@ -6,6 +6,7 @@
  */
 import {
   ColorSchema,
+  DEFAULT_THEME,
   type EffectContext,
   type FieldValues,
   type Paragraph,
@@ -79,6 +80,11 @@ export type TextProps = z.infer<typeof TextPropsSchema>;
 const DEFAULT_STYLE: TokenRef<"text"> = "$text.body";
 const SAFE_LINK = /^(?:https?:\/\/|mailto:)/i;
 
+/** The default theme's text sizes, for the docs: "display 120px, h1 80px, …". */
+const DEFAULT_SIZES = Object.entries(DEFAULT_THEME.text)
+  .map(([name, style]) => `${name} ${style.size}px`)
+  .join(", ");
+
 const AI_DOCS = `# text
 
 Headings, body copy, captions and bullet lists. Size and font come from theme text styles. Use \`style\` and avoid raw font sizes.
@@ -87,7 +93,7 @@ Headings, body copy, captions and bullet lists. Size and font come from theme te
 - \`content\`: a string (\`"\\n"\` starts a new paragraph) or rich paragraphs: \`[{ runs: [...], list?: "bullet" | "number", level?: 0–8, align?, style? }]\` (a paragraph \`style\` overrides the layer's for that paragraph)
   - a run: \`{ text, bold?, italic?, underline?, strike?, code?, color?, link? }\`: every run has \`text\`, except a field run, which has \`field\` instead (\`code\`: inline monospace; \`link\`: https/mailto, drawn in the text's color, underlined)
   - a field run draws a live value: \`{ "field": "slideNumber" | "slideCount" | "date" | "deckTitle" | "section" }\`, e.g. "Slide 3 of 12" is \`[{ "text": "Slide " }, { "field": "slideNumber" }, { "text": " of " }, { "field": "slideCount" }]\`. For a number on every slide, set the deck's footer instead (get_docs("sections")).
-- \`style\`: \`"$text.display" | "$text.h1" | "$text.h2" | "$text.h3" | "$text.lead" | "$text.body" | "$text.small" | "$text.caption" | "$text.code"\` (default body). Headings (display, h1–h3) are bold; \`"$text.lead"\` is large regular-weight body text, for bullets and short paragraphs that fill a content slide (the layouts' text uses it). Each style's font (heading or body), size, weight and case (caption may be UPPERCASE) are listed in get_docs("theme").
+- \`style\`: \`"$text.display" | "$text.h1" | "$text.h2" | "$text.h3" | "$text.lead" | "$text.body" | "$text.small" | "$text.caption" | "$text.code"\` (default body). Headings (display, h1–h3) are bold; \`"$text.lead"\` is large regular-weight body text, for bullets and short paragraphs that fill a content slide (the layouts' text uses it). Sizes in the default theme, on the 1920×1080 stage: ${DEFAULT_SIZES}; a deck's own theme may differ, and get_docs("theme") lists each style's font (heading or body), size, weight and case (caption may be UPPERCASE).
 - \`color\`: a color token such as \`"$color.muted"\` (default \`"$color.text"\`)
 - \`align\`: \`"left" | "center" | "right" | "justify"\`; \`verticalAlign\`: \`"top" | "middle" | "bottom"\`
 - Overrides of the style, used sparingly: \`fontSize\`, \`fontWeight\`, \`font\` (\`"$font.heading"\`…), \`italic\`, \`lineHeight\` (\`lineHeight\` spaces every paragraph, even one with its own \`style\`; the others give way to a paragraph's style)

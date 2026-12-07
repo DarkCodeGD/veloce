@@ -358,6 +358,7 @@ describe("choreography invariants over real decks (D128)", () => {
       "internet",
       "life-of-a-star",
       "lighthouse",
+      "online-shop",
       "rocket-orbit",
       "solar-panels",
       "vaccines",
@@ -2051,6 +2052,10 @@ describe("the heat pump retest (D129): labels beside parts, figures in cards, wh
       expect(isFigure(t), t).toBe(false);
       expect(isFigure(t, true), t).toBe(false);
       expect(countUpMisfit(t, "h1"), t).toMatch(/a date/);
+    }
+    // Retest 8 review: the era is written in capitals; "3 ad" or "12 ce" aren't dates.
+    for (const t of ["3 ad", "12 ce", "5 bc"]) {
+      expect(countUpMisfit(t, "h1") ?? "", t).not.toMatch(/a date/);
     }
     expect(countUpMisfit("1970s")).toMatch(/a decade/);
     expect(countUpMisfit("'90s")).toMatch(/a decade/);

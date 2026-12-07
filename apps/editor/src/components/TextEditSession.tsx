@@ -119,6 +119,7 @@ export function TextEditSession(props: Props) {
           element: host,
           content,
           fields,
+          lineHeight: box.lineHeight,
           onChange: (next) => {
             doc = next;
             if (!frame) frame = requestAnimationFrame(preview); // one re-layout per frame, max

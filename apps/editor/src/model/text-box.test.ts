@@ -46,6 +46,28 @@ describe("textPatch: what a typing session writes to a text layer", () => {
     expect(patch).toEqual({ content: "A", style: "$text.h1", fontSize: null, fontWeight: null });
   });
 
+  it("keeps the layer's lineHeight when it hoists a style: it spaces styled paragraphs too", () => {
+    // Retest 7 review: two numbered lead paragraphs on a layer spaced at 1.8. Re-saving
+    // hoisted the style and dropped the spacing, so the slide shrank after an edit.
+    const lead = (text: string) => p(text, { style: "$text.lead", list: "number" });
+    const patch = textPatch([lead("Fix drips"), lead("Short showers")], {
+      style: "$text.body",
+      lineHeight: 1.8,
+    });
+    expect(patch.style).toBe("$text.lead");
+    expect(patch).not.toHaveProperty("lineHeight");
+    // Only lineHeight set: the layer still looks like its style, so a repeat of it is noise.
+    expect(textPatch([p("A", { style: "$text.body" })], { lineHeight: 1.8 })).toEqual({
+      content: "A",
+    });
+    // Font overrides still give way to a hoisted style.
+    expect(textPatch([p("A", { style: "$text.h1" })], { fontSize: 40, lineHeight: 1.8 })).toEqual({
+      content: "A",
+      style: "$text.h1",
+      fontSize: null,
+    });
+  });
+
   it("never drops a style that differs from an overridden layer only by its overrides", () => {
     // Layer: body at 40px. A paragraph explicitly "body" shows at body's own 32px: not redundant.
     const patch = textPatch([p("A", { style: "$text.body" }), p("B")], {

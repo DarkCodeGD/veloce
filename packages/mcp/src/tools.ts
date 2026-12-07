@@ -249,6 +249,9 @@ export class AgentSession {
 /** Most slides one connection remembers lint for (the oldest go first). */
 const MAX_LINT_MEMORY = 400;
 
+/** More clicks than this on one slide and animate_deck names it (retest 8). */
+const MANY_CLICKS = 8;
+
 /** Issues already shown on a slide: how many, and how many of those are errors. */
 export interface UnchangedCount {
   total: number;
@@ -1315,12 +1318,18 @@ const animateDeck = defineTool({
     const moving = results.reduce((n, r) => n + r.moving, 0);
     // One line per slide, no timing: the whole deck at a glance without the token cost
     // (get_slide gives one slide's steps with their timing).
+    // Each slide's click count up front, the long ones named (retest 8: a 13-click chart
+    // went unnoticed in a long result).
+    const clicks = new Map<string, number>();
     const lines = results.map(({ slideId, notes }) => {
       const slide = findSlide(after, slideId)?.slide;
       const steps = slide ? stepsOutline(after, slide, { timing: false }) : [];
-      const own = slide?.motionLevel ? ` (level ${slide.motionLevel})` : "";
-      return `${slideId}${own}: ${steps.length ? steps.join(" | ") : "nothing moves"}${notes.length ? `\n  Notes: ${notes.join(" ")}` : ""}`;
+      const count = steps.filter((s) => s.startsWith("Click ")).length;
+      clicks.set(slideId, count);
+      const own = slide?.motionLevel ? `, level ${slide.motionLevel}` : "";
+      return `${slideId} (${count} click${count === 1 ? "" : "s"}${own}): ${steps.length ? steps.join(" | ") : "nothing moves"}${notes.length ? `\n  Notes: ${notes.join(" ")}` : ""}`;
     });
+    const long = [...clicks].filter(([, n]) => n > MANY_CLICKS);
     const pace = pacing ?? "auto";
     // Only the level changed (every slide kept its animations): say so first, and how to
     // re-pick what moves, so it never reads as "animated" (retest 7).
@@ -1332,6 +1341,10 @@ const animateDeck = defineTool({
     }
     return text(
       `${label}: done. ${results.length} slide${results.length === 1 ? "" : "s"} animated, pacing "${pace}", ${moving} layer${moving === 1 ? "" : "s"} move${kept.length ? `; kept as they were: ${kept.join(", ")}` : ""}.`,
+      `Clicks: ${[...clicks].map(([id, n]) => `${id} ${n}`).join(", ")}.`,
+      long.length
+        ? `${long.map(([id, n]) => `${id}: ${n} clicks`).join("; ")}: more than ${MANY_CLICKS} is a lot to click through. Consider set_animations { "slideId", "choreograph": { "pacing": "auto" } } on ${long.length === 1 ? "it" : "them"}, or write fewer, bigger steps.`
+        : "",
       levelNote(after),
       replaced.length
         ? `Replaced the animations already on ${replaced.join(", ")}. If any were hand-tuned and should stay, undo_agent_changes brings them all back; then run animate_deck again with the default keepAnimated: true.`
