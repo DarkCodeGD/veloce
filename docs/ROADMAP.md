@@ -32,9 +32,7 @@
 
 - **Active phase:** Phase 4: Motion core
 - **Last updated:** 2026-12-07
-- **Next:** a ninth real-agent retest (D130 retest 8 amendment: notes are labels again,
-  arrows lead, standing texts, a picture and its words as one unit, two lists as a table,
-  click counts in animate_deck), then constraints
+- **Next:** constraints
   (D127 §10), then icons, fonts and visual rhythm (D124). Parked: core has no default sizes
   for unsized shapes/images (D128 amendment); a "By paragraph" action in the Animate panel
   (D130 §11); the "Title and content" and "Two columns" layouts leave the lower half empty
@@ -44,7 +42,7 @@
   animate_deck (a deck wants build on lists, auto on charts).
 - **Done in Phase 4:** visual regression tests (D102), the motion slot (D103), the animation
   direction (D104), our own timeline with proven libraries drawing (D105), three UI depths
-  (D106); the performance test settled playback (D107); toasts work over dialogs (D108); morph match keys (D109); the timeline schema (D110); motion levels and `$motion` tokens (D111); 2.5D (D112); format v3's fixtures and the animated reference deck (D113); the timeline evaluator (D114); the clock (D115); Present, pulled forward (D116); effect presets (D117); the Animate workspace's first slice (D118); saved presets (D119); layout animations and stagger (D120); choreography, Animate this slide and whole deck (D121); sliders, the level previewed while dragging (D122); slide transitions and morph (D123); the head-to-head with Claude's slides (D124); a consistency pass (D125); agents animate over MCP (D126); vector so far: path data, shape kinds, `line`, `vector`, SVG import (D127); drawing choreography as rules with invariant tests on real agent decks (D128); the third agent retest's fixes: labels follow the part they name, stat cards count up, grown boxes stay on the stage, choreography never writes what lint flags (D129); bullets in one text layer build one per click (D130).
+  (D106); the performance test settled playback (D107); toasts work over dialogs (D108); morph match keys (D109); the timeline schema (D110); motion levels and `$motion` tokens (D111); 2.5D (D112); format v3's fixtures and the animated reference deck (D113); the timeline evaluator (D114); the clock (D115); Present, pulled forward (D116); effect presets (D117); the Animate workspace's first slice (D118); saved presets (D119); layout animations and stagger (D120); choreography, Animate this slide and whole deck (D121); sliders, the level previewed while dragging (D122); slide transitions and morph (D123); the head-to-head with Claude's slides (D124); a consistency pass (D125); agents animate over MCP (D126); vector so far: path data, shape kinds, `line`, `vector`, SVG import (D127); drawing choreography as rules with invariant tests on real agent decks (D128); the third agent retest's fixes: labels follow the part they name, stat cards count up, grown boxes stay on the stage, choreography never writes what lint flags (D129); bullets in one text layer build one per click (D130); retests 4–8 refined it on organic agent decks, and the loop closed with a canonical-layouts suite (D131).
 - **State:** `pnpm check` is green (1549 tests, including real-Chromium lint, preview, editor
   and visual regression tests). `pnpm start` runs it on `http://127.0.0.1:4321` (decks in `./decks`). MCP has 18 tools.
 - **Docs:** [ARCHITECTURE.md](ARCHITECTURE.md) is the map of how it fits together; keep it
@@ -334,8 +332,10 @@ block (D124) widens what agents and people can draw; its schema changes land bef
     - [x] `line`: two ends, six heads; Line (L) and Arrow (Shift+L) tools, end knobs (D127 §7)
     - [x] `vector`: any path, any paint, `evenodd` holes, a stroke that never stretches (D127 §7)
     - [x] SVG import: strict parser in core, `{ "svg" }` nodes over MCP, paste (D127 §7)
-    - [ ] Docs, then a real-agent retest of shapes, lines, paths and import. Connectors that
-          stay attached wait for after 1.0
+    - [x] Docs, then a real-agent retest of shapes, lines, paths and import; drawing
+          choreography retested and refined until one bad slide per organic deck remained,
+          new shapes join the canonical suite (D128–D131). Connectors that stay attached
+          wait for after 1.0
     - [ ] Constraints (Figma's: start, end, center, stretch, scale) on free layers, applied
           when an op resizes their frame; SVG import gives its layers `scale`, so a resized
           import scales (D127 §10)

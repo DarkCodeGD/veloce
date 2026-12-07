@@ -4810,3 +4810,28 @@ the synthetic cases fail on 0f5e7da. Then, as rules (choreography header D3, D4,
   suggesting `pacing: "auto"` for it or fewer, bigger steps. The text docs give the
   default theme's sizes on the 1920×1080 stage, and the sections docs give a whole
   `deck.setFooter` call.
+
+## D131 — Closing the choreography retest loop: new shapes join the canonical suite
+
+**Status:** Accepted (2026-12-07)
+
+**Context.** Retests 3–8 (D129, D130) took the rule-based choreography engine from four
+slides in eleven judged bad by an agent building a deck its own way (retest 6) to one in
+eleven or twelve (retests 7 and 8). Each of the last three retests found exactly one bad
+slide, every time on a structure never seen before (an org chart's bus, a bar chart as
+stack rows, chevrons over cards). That is the long tail of a heuristic engine: patching it
+retest by retest wouldn't reach zero, and the roadmap stood still meanwhile.
+
+**Decision.** The drawing-choreography retest is done. From here, a slide structure the
+engine reads wrong is a "known shape": it goes into `canonical-layouts.test.ts` with the
+reading order a person expects (compared with the previous engine), then the fix,
+preferring a general structural rule (D130's retest 8 amendment: a picture with its words
+as one unit, stacked lists as a table) over a case of its own. Agent retests of
+choreography come back with the standing benchmark (D124 §1) and at phase gates, not as a
+loop of their own.
+
+**Why.** The canonical suite plus the real-effects lint test (choreography never writes
+what lint flags) keep fixed shapes fixed, which was the real risk; one bad slide per deck
+on a new structure is an agent writing its steps by hand, which the docs now show how to
+do. The time is better spent on what agents' decks visibly lack (constraints, icons,
+fonts, visual rhythm: D124).
