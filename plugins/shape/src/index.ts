@@ -138,7 +138,7 @@ Filled shapes for backgrounds, cards, dividers, badges, diagrams and decorative 
 
 **Tip:** To put content on a card, use a frame with \`style.fill\` instead of stacking a shape behind text. Frames lay out their children.
 
-**Drawings:** a frame's layers don't scale when the frame is resized (or a component copy gets another size): give a drawing's layers \`"width": "fill", "height": "fill"\`, or place them in a stack or grid. Rotating a frame turns everything in it, text included: to spin a gear with a label, animate the shape, not the frame. Scale effects (\`scale-in\`, \`pop-in\`, \`zoom-in\`) scale strokes with the layer, so a thin outline looks like a hairline mid-animation.`;
+**Drawings:** a frame's free layers follow a resize of the frame (or a component copy given another size) by their \`constraints\`: give a drawing's shapes \`"constraints": { "x": "scale", "y": "scale" }\` and they scale with it (box only: strokes and radius stay, see get_docs("layout")). Rotating a frame turns everything in it, text included: to spin a gear with a label, animate the shape, not the frame. Scale effects (\`scale-in\`, \`pop-in\`, \`zoom-in\`) scale strokes with the layer, so a thin outline looks like a hairline mid-animation.`;
 
 export const shapeElement = defineElement<ShapeProps>({
   type: "shape",

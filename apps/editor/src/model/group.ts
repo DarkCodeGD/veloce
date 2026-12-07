@@ -331,9 +331,10 @@ export function ungroupLayers(
           if (turned !== (child.rotation ?? 0)) set.rotation = turned === 0 ? null : turned;
         }
       } else {
-        // "free" and anchors were about the frame it was in.
+        // "free", anchors and constraints were about the frame it was in.
         if (child.positioning !== undefined) set.positioning = null;
         if (child.anchor !== undefined) set.anchor = null;
+        if (child.constraints !== undefined) set.constraints = null;
       }
 
       if (frame.opacity !== undefined && frame.opacity < 1) {

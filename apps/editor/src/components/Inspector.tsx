@@ -4,7 +4,6 @@
  * plugins get a working inspector for free. Every change is one undoable transaction.
  */
 import {
-  type Anchor,
   type AnchorEdge,
   type Deck,
   type ElementNode,
@@ -35,6 +34,9 @@ import {
   LayoutGrid,
   Move,
   Rows3,
+  Scaling,
+  StretchHorizontal,
+  StretchVertical,
   Trash,
   Ungroup,
 } from "lucide-react";
@@ -62,9 +64,11 @@ import { ungroupable } from "../model/group.js";
 import {
   freeSizing,
   type Measured,
+  type PinChoice,
+  pinChoice,
   placeFreely,
   placeInFlow,
-  setAnchor,
+  setPin,
   switchLayout,
 } from "../model/manipulate.js";
 import { withPaintAssets } from "../model/paint.js";
@@ -374,14 +378,17 @@ const AXIS_LABEL: Record<"x" | "y", Record<AnchorEdge, string>> = {
   y: { start: "Y", center: "Y from middle", end: "From bottom" },
 };
 
-/** Pin a free layer to other edges of its frame, measured on the canvas so it stays put. */
-function pin(index: SlideIndex, node: Node, anchor: Anchor) {
+/**
+ * Pin a free layer to other edges of its frame (measured on the canvas, so it stays put), or
+ * make it stretch or scale with the frame: Figma's constraints, one axis at a time (D132).
+ */
+function pin(index: SlideIndex, node: Node, axis: "x" | "y", choice: PinChoice) {
   const space = mainCanvasSpace();
   const parentId = index.nodes.get(node.id)?.parentId;
   const size = space?.size(node.id);
   const content = parentId ? space?.frameSize(parentId) : null;
   if (!size || !content) return;
-  void run(setAnchor(index, node.id, anchor, { size, content }));
+  void run(setPin(index, node.id, axis, choice, { size, content }));
 }
 
 function setPositioning(index: SlideIndex, node: Node, parentLayout: Layout, value: unknown) {
@@ -463,14 +470,17 @@ function LayerSection({
         <>
           <SelectField
             label="Pin X"
-            value={node.anchor?.x}
+            value={pinChoice(node, "x")}
             options={[
               { value: "start", label: "Left", icon: <AlignStartVertical size={14} /> },
               { value: "center", label: "Center", icon: <AlignCenterVertical size={14} /> },
               { value: "end", label: "Right", icon: <AlignEndVertical size={14} /> },
+              // Figma's other two: how the layer follows its frame's resize (D132).
+              { value: "stretch", label: "Left & right", icon: <StretchHorizontal size={14} /> },
+              { value: "scale", label: "Scale", icon: <Scaling size={14} /> },
             ]}
             defaultValue="start"
-            onCommit={(v) => pin(index, node, { ...node.anchor, x: v as AnchorEdge })}
+            onCommit={(v) => pin(index, node, "x", v as PinChoice)}
           />
           <NumberField
             label={AXIS_LABEL.x[node.anchor?.x ?? "start"]}
@@ -481,14 +491,16 @@ function LayerSection({
           />
           <SelectField
             label="Pin Y"
-            value={node.anchor?.y}
+            value={pinChoice(node, "y")}
             options={[
               { value: "start", label: "Top", icon: <AlignStartHorizontal size={14} /> },
               { value: "center", label: "Middle", icon: <AlignCenterHorizontal size={14} /> },
               { value: "end", label: "Bottom", icon: <AlignEndHorizontal size={14} /> },
+              { value: "stretch", label: "Top & bottom", icon: <StretchVertical size={14} /> },
+              { value: "scale", label: "Scale", icon: <Scaling size={14} /> },
             ]}
             defaultValue="start"
-            onCommit={(v) => pin(index, node, { ...node.anchor, y: v as AnchorEdge })}
+            onCommit={(v) => pin(index, node, "y", v as PinChoice)}
           />
           <NumberField
             label={AXIS_LABEL.y[node.anchor?.y ?? "start"]}

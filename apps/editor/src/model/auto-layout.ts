@@ -91,14 +91,14 @@ function outerBounds(boxes: readonly FreeBox[]): Bounds {
 }
 
 /**
- * What a layer drops when it joins a flow: its position and anchor (the stack places it now)
+ * What a layer drops when it joins a flow: its position, anchor and constraints (the stack places it now)
  * and `positioning`, plus fixed pixels for any axis that filled the frame it was in.
  */
 function joinFlowOps(boxes: readonly FreeBox[], measure: GroupMeasure, index: SlideIndex): Op[] {
   return boxes.flatMap((box): Op[] => {
     const node = index.nodes.get(box.id)?.node;
     const set: Record<string, unknown> = { ...bakedFill(box, measure) };
-    for (const key of ["position", "anchor", "positioning"] as const) {
+    for (const key of ["position", "anchor", "constraints", "positioning"] as const) {
       if (node?.[key] !== undefined) set[key] = null;
     }
     return Object.keys(set).length > 0 ? [{ op: "node.update", id: box.id, set }] : [];

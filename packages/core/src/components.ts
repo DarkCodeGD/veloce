@@ -15,6 +15,7 @@
  * as `c1`, has `c1` / `c1-title`, so an agent can edit the title later without looking it up.
  */
 import type { ElementValidator } from "./checks.js";
+import { constrainResized } from "./constraints.js";
 import { formatIssues, VeloceError } from "./errors.js";
 import { createId } from "./ids.js";
 import { isPlainObject, type JsonObject } from "./json.js";
@@ -382,13 +383,16 @@ export function instantiateComponent(
   const problem = firstIssue(copy, component, name);
   if (problem) throw located(problem, at);
   checkWrittenElements(copy, component, name, given, options.validateElement, at);
+  // A frame the params gave another size passes it on to its layers, by their constraints
+  // (D132): the params were written at the template's size, as if it were then resized.
+  const sized = constrainResized(component.node, copy);
   if (options.children && component.slot === undefined) {
     throw new VeloceError("INVALID", `Component "${name}" takes no children (it has no slot)`, {
       hint: "Leave out `children`, then add nodes to the copy with node.insert into one of its frames.",
       path: `${at}children`,
     });
   }
-  return withFreshIds(copy, {
+  return withFreshIds(sized, {
     rootId: options.id,
     // A copy without an ID is named after its component (`section-label`, `-2`…), so lint
     // and Layers read like the deck; a slide's inner IDs come from the slide's instead.

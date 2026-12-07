@@ -65,11 +65,24 @@ export const NodeMoveOp = z.strictObject({
   /** Position among the new parent's children after the node is taken out. Omitted = last. */
   index: IndexSchema,
 });
-/** Patch a node's fields (and an element's `props`). Not `id`, `kind`, `type` or `children`. */
+/** One layer's box as a frame resizes (`node.update`'s `layers`, D132). */
+const LayerBoxPatchSchema = z.strictObject({ id: IdSchema, set: MergePatchSchema });
+
+/**
+ * Patch a node's fields (and an element's `props`). Not `id`, `kind`, `type` or `children`.
+ * Changing a frame's size in pixels re-places its free layers by their `constraints` (D132).
+ */
 export const NodeUpdateOp = z.strictObject({
   op: z.literal("node.update"),
   id: IdSchema,
   set: MergePatchSchema,
+  /**
+   * The boxes (`position`, `width`, `height`) of layers inside this frame, set exactly
+   * instead of re-placing them by their constraints: undo carries every layer a resize
+   * moved here, so it puts back what was there. `[]` resizes the frame alone. Rarely
+   * written by hand.
+   */
+  layers: z.array(LayerBoxPatchSchema).max(10_000).optional(),
 });
 // ── Animations (D110): one at a time, by ID, never the slide's list as a whole ─────────
 

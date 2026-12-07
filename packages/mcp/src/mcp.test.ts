@@ -116,7 +116,8 @@ describe("tool listing", () => {
       return JSON.stringify(toolInputSchema(tool)).length;
     };
     expect(size("apply_ops")).toBeLessThan(1000);
-    expect(size("upsert_slide")).toBeLessThan(16_000);
+    // 16 000 until constraints (D132 §9): a field on every node costs ~550 bytes here.
+    expect(size("upsert_slide")).toBeLessThan(16_600);
     expect(size("save_component")).toBeLessThan(1500);
     expect(size("set_animations")).toBeLessThan(7000);
     expect(size("animate_deck")).toBeLessThan(1500);
@@ -1084,6 +1085,58 @@ describe("components (D94)", () => {
     await call("undo_agent_changes", {});
     const open = await workspace.get(workspace.activeDeckId as string);
     expect(open.deck.components).toBeUndefined();
+  });
+});
+
+describe("constraints in component copies (D132)", () => {
+  it("a size param, or a size beside use, scales a drawing's layers", async () => {
+    await connect();
+    await call("create_deck", { title: "Logos" });
+    const scale = { x: "scale", y: "scale" };
+    const saved = await call("save_component", {
+      name: "Logo",
+      node: {
+        id: "logo",
+        layout: { mode: "absolute" },
+        width: 100,
+        height: 100,
+        children: [
+          {
+            id: "logo-ring",
+            type: "shape",
+            position: { x: 10, y: 10 },
+            width: 80,
+            height: 80,
+            constraints: scale,
+            props: { shape: "ellipse", fill: "$color.primary" },
+          },
+        ],
+      },
+      params: { size: ["logo.width", "logo.height"] },
+    });
+    expect(saved.isError).toBe(false);
+    const built = await call("upsert_slide", {
+      slide: {
+        id: "s1",
+        layout: { mode: "absolute" },
+        children: [
+          { use: "Logo", id: "a", with: { size: 200 } },
+          { use: "Logo", id: "b", width: 300, height: 300, position: { x: 400, y: 0 } },
+          { use: "Logo", id: "c", width: 50, position: { x: 800, y: 0 } },
+        ],
+      },
+    });
+    expect(built.isError).toBe(false);
+    const root = (await workspace.get(workspace.activeDeckId as string)).deck.slides[0]?.root;
+    const ring = (id: string) => {
+      const copy = root?.children.find((c) => c.id === id);
+      return copy?.kind === "frame" ? copy.children[0] : undefined;
+    };
+    expect(ring("a")).toMatchObject({ position: { x: 20, y: 20 }, width: 160, height: 160 });
+    expect(ring("b")).toMatchObject({ position: { x: 30, y: 30 }, width: 240, height: 240 });
+    // Only a width: it scales one way, and the result says how to keep its proportions.
+    expect(ring("c")).toMatchObject({ position: { x: 5, y: 10 }, width: 40, height: 80 });
+    expect(built.text).toMatch(/height stayed 100, so its layers scaled one way only/);
   });
 });
 
@@ -2386,7 +2439,44 @@ describe("SVG import (D127 §4)", () => {
       label: "Bigger",
       ops: [{ op: "node.update", id: "flag", set: { width: 400, height: 200 } }],
     });
-    expect(resized.text).toMatch(/resized "flag" as asked, but .* don't scale with the frame/);
+    // Its layers scale with it (D132), and the result says so.
+    expect(resized.text).toMatch(
+      /resized "flag": its layers followed by their constraints \(scale\)/,
+    );
+    const scaled = (await deck()).slides.find((x) => x.id === "s5")?.root.children[0];
+    expect(scaled?.kind === "frame" && scaled.children[1]).toMatchObject({
+      constraints: { x: "scale", y: "scale" },
+      position: { x: 200, y: 0 },
+      width: 200,
+      height: 200,
+    });
+    expect(await call("get_deck_summary", {}).then((r) => r.text)).toMatch(
+      /flag-2: .*\[at 200,0, scale\]/,
+    );
+    // A drawing imported before constraints (layers with none) says how to give them scale.
+    await call("apply_ops", {
+      label: "Old import",
+      ops: ["flag-1", "flag-2"].map((id) => ({
+        op: "node.update",
+        id,
+        set: { constraints: null },
+      })),
+    });
+    const legacy = await call("apply_ops", {
+      label: "Smaller",
+      ops: [{ op: "node.update", id: "flag", set: { width: 200, height: 100 } }],
+    });
+    expect(legacy.text).toMatch(/resized "flag" as asked, but .* have no constraints/);
+    expect(legacy.text).toMatch(
+      /\{ "op": "node\.update", "id": "flag-1", "set": \{ "constraints": \{ "x": "scale", "y": "scale" \} \} \}/,
+    );
+    // A pin written as a constraint is pointed at anchor.
+    const pin = await call("apply_ops", {
+      label: "Pin",
+      ops: [{ op: "node.update", id: "flag-1", set: { constraints: { x: "end" } } }],
+    });
+    expect(pin.isError).toBe(true);
+    expect(pin.text).toMatch(/"end" is a pin, not a constraint/);
 
     // Re-imported in its place in one batch, it gets its readable layer IDs back.
     const root = (await deck()).slides.find((x) => x.id === "s5")?.root.id;

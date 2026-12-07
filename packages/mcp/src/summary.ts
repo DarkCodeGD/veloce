@@ -178,13 +178,21 @@ function anchorLabel(node: Node): string {
   return ` from ${v}-${h}`;
 }
 
+/** ", scale" / ", x stretch" for a layer with constraints (D132), "" without. */
+function constraintLabel(node: Node): string {
+  const { x, y } = node.constraints ?? {};
+  if (!x && !y) return "";
+  if (x === y) return `, ${x}`;
+  return `, ${[x && `x ${x}`, y && `y ${y}`].filter(Boolean).join(" ")}`;
+}
+
 function outline(node: Node, parent: Layout, depth: number, lines: string[]): void {
   const indent = "  ".repeat(depth);
   // Layers placed by their position say where: free layers of a stack or grid say "free"
   // (they're out of the flow, so reordering won't move them); an absolute frame's children,
   // such as everything on a slide made by hand (D83), say "at". Anchored ones also say
   // which corner their position is measured from.
-  const at = `${node.position?.x ?? 0},${node.position?.y ?? 0}${anchorLabel(node)}`;
+  const at = `${node.position?.x ?? 0},${node.position?.y ?? 0}${anchorLabel(node)}${constraintLabel(node)}`;
   const placed = isFreeLayer(node, parent) || node.anchor !== undefined;
   const free = node.positioning === "free" ? ` [free at ${at}]` : placed ? ` [at ${at}]` : "";
   const turned = node.rotation ? ` [rotated ${node.rotation}°]` : "";

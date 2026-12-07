@@ -11,6 +11,7 @@ export * from "./checks.js";
 export * from "./choreography.js";
 export * from "./color-mix.js";
 export * from "./components.js";
+export * from "./constraints.js";
 export * from "./default-theme.js";
 export * from "./document.js";
 export * from "./easing.js";

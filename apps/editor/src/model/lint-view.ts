@@ -45,6 +45,7 @@ export const RULE_NAMES: Record<LintRule, string> = {
   "draws-nothing": "Drawing shows nothing",
   "invisible-graphic": "Drawing blends into the background",
   "line-crosses-text": "Line runs through text",
+  "outside-frame": "Layers outside their frame",
   "paragraph-build": "Paragraph left out of a build",
 };
 

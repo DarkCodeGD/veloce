@@ -121,6 +121,52 @@ export const AnchorSchema = z.strictObject({
 export type Anchor = z.infer<typeof AnchorSchema>;
 
 /**
+ * What a free layer does on one axis when an op resizes its frame (D132): `"stretch"` keeps
+ * both its margins (its size grows with the frame), `"scale"` scales its place and size with
+ * the frame. Pinning to an edge or the middle is `anchor`'s job, so those words point there.
+ */
+export const ConstraintSchema = z.enum(["stretch", "scale"], {
+  error: (issue) => {
+    const pins: Record<string, string> = {
+      start: "start",
+      left: "start",
+      top: "start",
+      end: "end",
+      right: "end",
+      bottom: "end",
+      center: "center",
+      middle: "center",
+    };
+    const input = typeof issue.input === "string" ? issue.input : undefined;
+    const pin = input ? pins[input.toLowerCase()] : undefined;
+    if (pin) {
+      return `"${input}" is a pin, not a constraint: pinning a layer to an edge or the middle is "anchor" ({ "anchor": { "x": "${pin}" } }${pin === "start" ? ", the default: leave both out" : ""}). Constraints are "stretch" (keep both margins) or "scale" (follow the frame's size)`;
+    }
+    if (input && /scal|propor/i.test(input))
+      return `Expected "stretch" or "scale" (for "${input}", use "scale")`;
+    if (input && /stretch|both|left.{0,3}right|top.{0,3}bottom|fill/i.test(input)) {
+      return `Expected "stretch" or "scale" (for "${input}", use "stretch")`;
+    }
+    return 'Expected "stretch" (keep both margins as the frame resizes) or "scale" (follow the frame\'s size)';
+  },
+});
+export type Constraint = z.infer<typeof ConstraintSchema>;
+
+/**
+ * Per axis; an omitted axis keeps its place (where its `anchor` pins it) and its size. The
+ * description is what agents read (MCP input), so it stays short: get_docs("layout") has more.
+ */
+export const ConstraintsSchema = z
+  .strictObject({
+    x: ConstraintSchema.optional(),
+    y: ConstraintSchema.optional(),
+  })
+  .describe(
+    'Free layers, when an op resizes the frame: "scale" follows its size, "stretch" keeps both margins. Default: stays put.',
+  );
+export type Constraints = z.infer<typeof ConstraintsSchema>;
+
+/**
  * A morph match key (D109): layers with the same key on two slides are the same thing, and
  * the morph transition moves one into the other. One line, no spaces at either end.
  */
@@ -178,6 +224,13 @@ const nodeCommon = {
    * Only meaningful for free layers, like `position`.
    */
   anchor: AnchorSchema.optional(),
+  /**
+   * What happens to the layer when an op resizes its frame (D132): per axis, `"stretch"`
+   * keeps both margins, `"scale"` scales its place and size with the frame. Applied by the
+   * op (`node.update` of the frame's size), not at layout time, so layout stays plain
+   * pixels. Omitted axes keep their place (from `anchor`) and size. Free layers only.
+   */
+  constraints: ConstraintsSchema.optional(),
   /**
    * `"free"` takes the layer out of its stack/grid flow (Figma's "ignore auto layout"): it
    * sits at its own `position` on top of the flow, which closes up as if it weren't there.

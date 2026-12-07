@@ -147,7 +147,7 @@ describe.skipIf(problem !== null)("Phase 3: anchors", { timeout: 60_000 }, () =>
     const before = await box("Sale");
     await oneStep(async () => {
       await page.getByRole("combobox", { name: "Pin X" }).click();
-      await page.getByRole("option", { name: "Left" }).click();
+      await page.getByRole("option", { name: "Left", exact: true }).click();
     });
     expect(h.stored("Sale").anchor).toBeUndefined();
     expect(h.stored("Sale").position?.x).toBeGreaterThan(400); // now counted from the left

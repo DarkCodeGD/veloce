@@ -4835,3 +4835,120 @@ what lint flags) keep fixed shapes fixed, which was the real risk; one bad slide
 on a new structure is an agent writing its steps by hand, which the docs now show how to
 do. The time is better spent on what agents' decks visibly lack (constraints, icons,
 fonts, visual rhythm: D124).
+
+## D132 — Constraints: free layers follow a resized frame; anchors stay the pin
+
+**Status:** Accepted (2026-12-07). Builds what D127 §10 decided and §12 moved here (a
+drawing component's size not scaling its layers, and a lint for layers spilling out of
+their frame).
+
+1. **One model: `anchor` pins, `constraints` adds `stretch` and `scale`.** Free layers keep
+   `anchor: { x?, y? }` (`start` / `center` / `end`: which edge `position` is measured
+   from, D57) exactly as it is, and gain an optional `constraints: { x?, y? }` whose values
+   are only `"stretch"` (Figma's "Left & right") and `"scale"`. Figma's five constraints
+   are the two fields together; the editor shows them as one control per axis, as Figma
+   does.
+   - **Why not five values in `constraints`:** start, end and center already exist, in
+     saved decks and in agents' habits (`anchor: { x: "end" }` for badges), and they work
+     _at layout time_, so a pinned badge stays in its corner whatever changes the frame's
+     size (an op, `hug` growing with text, `fill`), which re-placing at op time can't do.
+     A second field saying the same thing would sooner or later disagree with the first.
+     `constraints: { x: "end" }` (Figma's word for it) is refused with the anchor to
+     write instead.
+   - **Why not `constraints` superseding `anchor` (anchor read as its alias):** it renames
+     a field in every saved deck, outline marker and agent's prompt, for no new behaviour.
+   - **Why not `anchor: { x: "scale" }`:** the anchor says where `position` is measured
+     from; stretch and scale say what a resize of the frame does to the layer's box. They
+     combine (a layer pinned to the right can scale), so they're two fields.
+   - **Neither needs the anchor.** Scaling a frame scales every distance in it, so `scale`
+     multiplies the position (from whichever edge it's measured) and the pixel size by the
+     factor. `stretch` keeps both margins, so the size grows by the frame's growth and the
+     position stays: from the start or end edge it's that margin, and from the middle the
+     offset is (left margin − right margin) / 2, which doesn't change either.
+2. **When it applies:** an op changes a frame's `width` or `height` from one number of
+   pixels to another. The frame's free layers (every child of an `absolute` frame, and
+   `positioning: "free"` children of stacks and grids) with a constraint on that axis are
+   re-placed; flow children are placed by the layout and ignore it (lint's
+   `ignored-position` says so, as for an anchor). A child frame whose pixel size changed
+   re-places its own free layers by theirs, recursively, at any depth. A frame sized
+   `hug` or `fill` (before or after) has no pixel size core knows, so nothing moves
+   (layout stays plain pixels, D127 §10); a layer sized `hug` or `fill` keeps that sizing,
+   and only its position follows.
+3. **In the op, with an exact inverse.** `node.update` of a frame's size re-places its
+   layers in the same op: one undo step, the same for people and agents, and the editor's
+   live preview of a drag shows them following. Its inverse carries every re-placed layer's
+   old box in a new optional field, `layers: [{ id, set }]` (box fields only: `position`,
+   `width`, `height`; layers inside that frame only). An op that has `layers` applies them
+   instead of computing, so undo and redo put back exactly what was there and never
+   re-derive it; `layers: []` resizes the frame alone (Figma's Ctrl-drag, for whoever needs
+   it). **Why a field on the op, not extra ops in the transaction:** every op has one
+   inverse op, the forward op replays the same on every client (it's pure), and expanding
+   transactions would need the server to rewrite ops before broadcasting them.
+4. **What scaling a layer changes: its box only** (position, width, height), for every
+   element type. What lives in fractions of the box follows by itself: a line's `from`
+   and `to`, a stretched vector's path, an image's crop and focus point. A vector's stroke
+   is in path units (D127 §8), so it scales with the drawing, as in the SVG it came from.
+   A shape's or line's stroke width, a radius, a shadow and a text's font size stay as
+   they are. That's Figma's constraints too (scaling those is its Scale tool, K, which is
+   parked here). **Text keeps its font size:** sizes are theme tokens, and scaling would
+   write raw numbers over them; the text reflows in its new box.
+5. **Rounding:** re-placed values are rounded to 0.01 px (as SVG import places layers),
+   and a size is at least 0.01 px. Resizing back restores a layer within about 0.01 px ÷
+   the smaller of the two factors, so repeated resizes can drift by that per round trip;
+   undo is exact, because it restores stored values. The editor already rounds a frame
+   it resizes to whole pixels.
+6. **SVG import** gives every layer of a multi-layer import `constraints: { x: "scale",
+   y: "scale" }`, so resizing the drawing's frame scales the drawing (a single-vector
+   import has no frame and always resized freely). Imports saved before this have no
+   constraints and behave as they did. Format v3 gains an optional field: no migration.
+7. **Components:** a copy whose frames come out at another size than the template's (a
+   size param, or `width`/`height` beside `use`) re-places their layers as if the
+   template had been resized: params are written at the template's size first, then
+   every frame whose size changed passes the change to its layers (core's
+   `constrainTree`). This fixes D127 §12's drawing component whose size param didn't scale
+   it, for components whose layers have constraints (an imported drawing saved as one, or
+   any template given them).
+8. **Lint `outside-frame`** (measured): a frame with a pixel width or height that doesn't
+   clip, whose free layers reach well past an edge of it (by more than a quarter of its
+   size on that axis and more than 24 px of the 1920-wide stage), usually a frame resized
+   while its layers stayed put. A sticker hanging over a card's corner is a design, so
+   small overhangs aren't reported. The fix names the three ways out: size the frame to
+   its layers, `clip` it, or give its layers constraints and set the size again.
+9. **Agents** get `constraints` on every node they write (its description from the schema),
+   the note after resizing a drawing says its layers followed (or, for one imported before
+   constraints, how to give them `scale`), and get_docs "layout", "components" and
+   "element/vector" each have a short example. **People** get "Left & right" and "Scale"
+   in Pin X / Pin Y (Figma's Horizontal / Vertical constraints), and resizing a frame with
+   the mouse goes through the same `node.update`, so its layers follow while dragging;
+   Shift and Alt still keep the ratio and resize from the centre. Joining a stack or grid
+   drops a layer's constraints with its anchor; grouping and ungrouping keep them (they're
+   proportions, not a distance from an edge of the old frame).
+10. **As built** (2026-12-07):
+    - **Core:** `constraints.ts` (`frameResize`, `constrainBox`, `constrainTree`,
+      `constrainResized`), the `constraints` field in `nodeCommon` (its errors point a pin
+      written as a constraint, `"right"`, `"end"`, `"center"`…, at `anchor`), `layers` on
+      `node.update` (checked: layers inside that frame, box fields only, valid values).
+      `ignored-position` also flags constraints on a layer a stack or grid places.
+    - **Editor:** Pin X / Pin Y keep their names (D57; a person reads "Pin X: Scale" fine,
+      and renaming them to Figma's "Horizontal / Vertical" would only move labels) and gain
+      "Left & right" / "Top & bottom" and "Scale" (`setPin`, one command: a pin converts the
+      position as before and drops that axis's constraint). Resizing a frame needed no new
+      code: `resizeTo` sends `node.update`, and the live preview applies it through core.
+      Constraints are dropped where a layer joins a flow (Put back in layout, a Free frame
+      switched to a stack, dropped into a stack, pasted into one, Add auto layout, ungroup
+      into a flow) and left out of a component's template root.
+    - **MCP:** `upsert_slide`'s schema budget goes from 16 000 to 16 600 characters: a field
+      on every node costs about 550 there (four node shapes share one definition), and the
+      schema had 10 to spare. A `use` given only a width (or height) while its layers scale
+      the other way too gets a note saying the copy was stretched and to give both.
+    - **Tests:** `constraints.test.ts` (property tests over seeded boxes: scale is
+      proportional from any anchor, stretch keeps both margins from any anchor, the middle
+      offset holds, resize-and-back within the rounding rule; the op's exact inverse and
+      redo; `layers` checks; components; SVG import; the lint), editor `manipulate.test.ts`
+      (`setPin`, `resizeTo` with undo), MCP (resize note, legacy drawing recipe, pin error,
+      copies by param and by size), and `phase4-constraints.test.ts` in Chromium (resize an
+      imported SVG's frame with the mouse: layers follow live, one transaction, Ctrl+Z
+      restores every box; Pin X shows Scale).
+    - **Parked:** scaling text, strokes and radius with a layer (Figma's Scale tool, K);
+      re-placing layers when a frame's size changes through layout (`fill`, `hug`, a new
+      stage size), which would need the stored reference size D127 §10 turned down.

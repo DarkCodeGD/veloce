@@ -15,8 +15,10 @@ import {
   AnchorSchema,
   ColorSchema,
   ComponentNameSchema,
+  ConstraintsSchema,
   collectIds,
   componentNotFound,
+  constrainResized,
   contrastRatio,
   createId,
   DEFAULT_SLIDE_LAYOUT,
@@ -90,6 +92,7 @@ const nodeCommon = {
   anchor: AnchorSchema.optional().describe(
     'Which frame edges `position` is measured from (free layers): x "start" | "center" | "end", y the same. { x: "end" } + position.x 16 = 16px in from the right; "center" = offset from the middle. Default left/top. Pins badges to corners when sizes change.',
   ),
+  constraints: ConstraintsSchema.optional(),
   positioning: z
     .enum(["auto", "free"])
     .optional()
@@ -465,7 +468,26 @@ function expandUse(input: UseInput, ctx: NormalizeContext, at: string): Node {
     at,
     children: children?.map((child, i) => normalizeNode(child, ctx, `${at}.children[${i}]`)),
   });
-  return { ...copy, ...fields };
+  // A size beside `use` resizes the copy: its layers follow by their constraints (D132).
+  const sized = constrainResized(copy, { ...copy, ...fields } as Node);
+  const oneWay = oneAxisOnly(copy, fields);
+  if (oneWay) ctx.notes?.push(`${at}: ${oneWay}`);
+  return sized;
+}
+
+/**
+ * A copy of a scaling drawing given a size one way only: it stretches that way, which is
+ * rarely what was meant (an SVG node keeps its proportions; a copy follows its constraints).
+ */
+function oneAxisOnly(copy: Node, fields: { width?: unknown; height?: unknown }): string | null {
+  if (copy.kind !== "frame") return null;
+  const w = typeof fields.width === "number" && typeof copy.width === "number";
+  const h = typeof fields.height === "number" && typeof copy.height === "number";
+  if (w === h) return null;
+  const other = w ? "y" : "x";
+  if (!copy.children.some((c) => c.constraints?.[other] === "scale")) return null;
+  const kept = w ? `height stayed ${copy.height}` : `width stayed ${copy.width}`;
+  return `the copy's ${kept}, so its layers scaled one way only (stretched). To keep its proportions, give ${w ? "height" : "width"} too.`;
 }
 
 export function normalizeSlide(raw: SlideInput, ctx: NormalizeContext = {}, at = "slide"): Slide {

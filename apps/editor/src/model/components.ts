@@ -75,11 +75,11 @@ export function proposeParams(node: Node): ParamProposal[] {
 }
 
 /**
- * The layer as a component's template. Where it sat (position, anchor, free) isn't part of
- * it: each copy is placed where it's inserted.
+ * The layer as a component's template. Where it sat (position, anchor, free, constraints) isn't
+ * part of it: each copy is placed where it's inserted.
  */
 export function templateOf(node: Node): Node {
-  const { position: _p, anchor: _a, positioning: _f, ...rest } = node;
+  const { position: _p, anchor: _a, positioning: _f, constraints: _c, ...rest } = node;
   return rest as Node;
 }
 

@@ -5,7 +5,10 @@
  */
 import {
   type Anchor,
+  type AnchorEdge,
   anchoredPosition,
+  type Constraint,
+  type Constraints,
   isFreeLayer,
   type Layout,
   type Node,
@@ -120,6 +123,50 @@ export function setAnchor(
   };
 }
 
+/** One axis of Figma's constraints as the inspector shows them: a pin, or stretch / scale. */
+export type PinChoice = AnchorEdge | Constraint;
+
+/** What Pin X / Pin Y shows for a layer: its constraint on that axis, else its anchor's edge. */
+export function pinChoice(node: Node, axis: "x" | "y"): PinChoice {
+  return node.constraints?.[axis] ?? node.anchor?.[axis] ?? "start";
+}
+
+/**
+ * Set one axis of a free layer's constraints, Figma's way (D132): "Left", "Center", "Right"
+ * pin it (its anchor, converted without moving it, as `setAnchor`), and drop that axis's
+ * constraint; "Left & right" and "Scale" set the constraint and keep the anchor (neither
+ * depends on it). One command either way; null when nothing changes.
+ */
+export function setPin(
+  index: SlideIndex,
+  id: string,
+  axis: "x" | "y",
+  choice: PinChoice,
+  measured: { size: Size; content: Size },
+): Command | null {
+  const node = index.nodes.get(id)?.node;
+  if (!node || !isFree(index, id) || pinChoice(node, axis) === choice) return null;
+  const pin = choice !== "stretch" && choice !== "scale";
+  const next: Constraints = { ...node.constraints };
+  if (pin) delete next[axis];
+  else next[axis] = choice;
+  const empty = next.x === undefined && next.y === undefined;
+  // Sent whole (a merge patch would keep an axis this leaves out).
+  const constraints = empty ? null : { x: next.x ?? null, y: next.y ?? null };
+  const set: Record<string, unknown> =
+    JSON.stringify(constraints ?? undefined) === JSON.stringify(node.constraints)
+      ? {}
+      : { constraints };
+  if (pin) {
+    const anchored = setAnchor(index, id, { ...node.anchor, [axis]: choice }, measured);
+    const update = anchored?.ops[0];
+    if (update?.op === "node.update") Object.assign(set, update.set);
+  }
+  if (Object.keys(set).length === 0) return null;
+  const what = pin ? "Pin" : choice === "scale" ? "Scale" : "Stretch";
+  return { label: `${what} ${labelOf(index, id)}`, ops: [{ op: "node.update", id, set }] };
+}
+
 /** Set the positions of free layers (layers in other frames are skipped). */
 export function moveTo(index: SlideIndex, positions: ReadonlyMap<string, Point>): Command | null {
   const ops: Op[] = [];
@@ -177,6 +224,9 @@ export function dropInto(index: SlideIndex, id: string, target: DropTarget): Com
   if (!sameParent && at.node.positioning !== undefined) set.positioning = null;
   // An anchor was about the old frame's edges; the new position is from the left/top.
   if (!sameParent && at.node.anchor !== undefined) set.anchor = null;
+  // Constraints are proportions, so they still mean something in another free frame; a
+  // stack or grid places the layer itself (D132).
+  if (!sameParent && !free && at.node.constraints !== undefined) set.constraints = null;
   if (Object.keys(set).length > 0) ops.push({ op: "node.update", id, set });
   if (ops.length === 0) return null;
   return {
@@ -351,10 +401,12 @@ export function switchLayout(
   if (mode === "absolute") ops.push(...freezeFrameOps(index, frameId, measure));
   if (from.mode === "absolute") {
     for (const child of frame.children) {
-      if (child.positioning === "free" || (!child.position && !child.anchor)) continue;
+      if (child.positioning === "free" || (!child.position && !child.anchor && !child.constraints))
+        continue;
       const set: Record<string, unknown> = {};
       if (child.position) set.position = null;
       if (child.anchor) set.anchor = null;
+      if (child.constraints) set.constraints = null;
       ops.push({ op: "node.update", id: child.id, set });
     }
   }
@@ -396,7 +448,12 @@ export function placeInFlow(index: SlideIndex, id: string): Command | null {
       {
         op: "node.update",
         id,
-        set: { positioning: null, position: null, ...(node.anchor ? { anchor: null } : {}) },
+        set: {
+          positioning: null,
+          position: null,
+          ...(node.anchor ? { anchor: null } : {}),
+          ...(node.constraints ? { constraints: null } : {}),
+        },
       },
     ],
     select: [id],

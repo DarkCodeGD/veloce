@@ -60,7 +60,7 @@ export const LINT_RULES = {
   "unknown-token": "Content references a theme token the theme doesn't define.",
   "empty-space": "Content is bunched at one edge, leaving a large empty band (layout balance).",
   "ignored-position":
-    'A layer has a `position` its frame ignores (a stack/grid child that isn\'t `positioning: "free"`).',
+    'A layer has a `position` (or `anchor`, or `constraints`) its frame ignores (a stack/grid child that isn\'t `positioning: "free"`).',
   "ignored-padding":
     "A free (absolute) frame has padding, which does nothing: free layers are measured from the frame's edges.",
   "section-field":
@@ -83,6 +83,8 @@ export const LINT_RULES = {
     "A line, shape or vector is painted in (nearly) the same color as what's behind it, so it can't be seen: a line in the background color, a check mark stroked in its disc's color.",
   "paragraph-build":
     "A text is built one paragraph per click (paragraph-in), but some of its paragraphs have no paragraph-in, so they show from the start (often after the text was edited: a bullet added).",
+  "outside-frame":
+    "A frame of fixed size that doesn't clip has free layers reaching well past its edges, drawn outside it: often a frame resized (or a component copy given another size) while its layers stayed put. A sticker hanging over a corner is a small overhang and isn't reported.",
   "line-crosses-text":
     "A line is drawn across a text's letters (a connector or rule running through a label). A line that only touches the text, like a callout ending at its label, isn't flagged.",
   "effect-misfit":
@@ -177,6 +179,7 @@ export const MEASURED_LINT_RULES: ReadonlySet<LintRule> = new Set([
   "empty-space",
   "invisible-graphic",
   "line-crosses-text",
+  "outside-frame",
 ]);
 
 const SEVERITY_ORDER: Record<LintSeverity, number> = { error: 0, warning: 1, info: 2 };
@@ -200,6 +203,7 @@ export function lintDeck(deck: Deck, options: LintOptions = {}): LintIssue[] {
       ...visualRules(slide, options.measurements?.get(slide.id)),
       ...invisibleGraphicRules(slide, deck.theme, options.measurements?.get(slide.id)),
       ...lineCrossesTextRules(slide, options.measurements?.get(slide.id)),
+      ...outsideFrameRules(slide, options.measurements?.get(slide.id)),
       ...balanceRules(slide, options.measurements?.get(slide.id)),
     ];
     slideIssues.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
@@ -701,6 +705,15 @@ function positionRules(slide: Slide): LintIssue[] {
         nodeIds: [node.id],
         message: `${describe(node)} has an anchor, but its frame is a ${parent.mode} that places it, so the anchor is ignored.`,
         fix: 'To pin it to an edge of the frame, add positioning: "free" and a position. To keep it in the flow, remove anchor.',
+      });
+    } else if (parent !== null && node.constraints && !isFreeLayer(node, parent)) {
+      issues.push({
+        rule: "ignored-position",
+        severity: "warning",
+        slideId: slide.id,
+        nodeIds: [node.id],
+        message: `${describe(node)} has constraints, but its frame is a ${parent.mode} that places and sizes it, so they're ignored.`,
+        fix: 'In a stack or grid, "fill" sizes follow the frame. For a layer that scales with its frame, add positioning: "free" and a position, or remove constraints.',
       });
     }
     if (
@@ -1524,6 +1537,77 @@ function lineEnds(node: ElementNode, b: Rect): [Point, Point] {
     return { x: b.x + fx * b.width, y: b.y + fy * b.height };
   };
   return [end(node.props.from, { x: 0, y: 0.5 }), end(node.props.to, { x: 1, y: 0.5 })];
+}
+
+// ── Layers outside their frame (D132) ─────────────────────────────────────────────────
+
+/**
+ * Free layers reaching well past a fixed-size frame that doesn't clip (D132 §8): more than a
+ * quarter of the frame's size on that axis, and more than 24 px of a 1920-wide stage. Only
+ * the axes the frame fixes in pixels count (a `hug` frame's size doesn't hold its free layers
+ * anyway), and turned frames are skipped (their boxes aren't axis-aligned).
+ */
+function outsideFrameRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[] {
+  if (!m) return [];
+  const issues: LintIssue[] = [];
+  const turned = turnedIds(slide);
+  const minimum = (24 * m.stage.width) / 1920;
+  for (const { node } of visibleNodes(slide)) {
+    if (node.kind !== "frame" || node.id === slide.root.id || node.style?.clip) continue;
+    if (turned.has(node.id)) continue;
+    const fixedW = typeof node.width === "number";
+    const fixedH = typeof node.height === "number";
+    const box = m.nodes[node.id]?.bounds;
+    if ((!fixedW && !fixedH) || !box) continue;
+    const layers = node.children.flatMap((child) => {
+      const b = !child.hidden && isFreeLayer(child, node.layout) ? m.nodes[child.id]?.bounds : null;
+      return b && b.width > 0 && b.height > 0 ? [{ child, b }] : [];
+    });
+    if (layers.length === 0) continue;
+    const reachW = Math.max(minimum, box.width / 4);
+    const reachH = Math.max(minimum, box.height / 4);
+    const past = (b: Rect) => ({
+      left: fixedW ? box.x - b.x : 0,
+      right: fixedW ? b.x + b.width - (box.x + box.width) : 0,
+      top: fixedH ? box.y - b.y : 0,
+      bottom: fixedH ? b.y + b.height - (box.y + box.height) : 0,
+    });
+    const out = layers.filter(({ b }) => {
+      const p = past(b);
+      return Math.max(p.left, p.right) > reachW || Math.max(p.top, p.bottom) > reachH;
+    });
+    if (out.length === 0) continue;
+    // How far the farthest layer reaches past each edge, for the message.
+    const edges = { left: 0, right: 0, top: 0, bottom: 0 };
+    for (const { b } of out) {
+      const p = past(b);
+      for (const k of Object.keys(edges) as (keyof typeof edges)[]) {
+        edges[k] = Math.max(edges[k], p[k]);
+      }
+    }
+    const where = (Object.keys(edges) as (keyof typeof edges)[])
+      .filter((k) => edges[k] > (k === "left" || k === "right" ? reachW : reachH))
+      .map((k) => `${Math.round(edges[k])} px past its ${k} edge`);
+    const all = layers.map(({ b }) => b);
+    const x0 = Math.min(box.x, ...all.map((b) => b.x));
+    const y0 = Math.min(box.y, ...all.map((b) => b.y));
+    const x1 = Math.max(box.x + box.width, ...all.map((b) => b.x + b.width));
+    const y1 = Math.max(box.y + box.height, ...all.map((b) => b.y + b.height));
+    const names = out.slice(0, 3).map(({ child }) => `"${child.id}"`);
+    const more = out.length > 3 ? ` and ${out.length - 3} more` : "";
+    const scaled = out.every(({ child }) => child.constraints);
+    issues.push({
+      rule: "outside-frame",
+      severity: "warning",
+      slideId: slide.id,
+      nodeIds: [node.id, ...out.map(({ child }) => child.id)],
+      message: `${describe(node)} is ${Math.round(box.width)}×${Math.round(box.height)}, but its layer${out.length === 1 ? "" : "s"} ${names.join(", ")}${more} reach ${where.join(" and ")}, drawn outside it (it doesn't clip).`,
+      fix: scaled
+        ? `Size the frame to its layers (${Math.round(x1 - x0)}×${Math.round(y1 - y0)}) or give it "style": { "clip": true } to crop them. Its layers have constraints, so a new size moves them with it: set the size they were drawn for, then the one you want.`
+        : `If the frame was resized (or a component copy given another size) and its layers should follow: put its old size back, give the layers "constraints": { "x": "scale", "y": "scale" } (or "stretch" for one that spans it), then set the new size: they're re-placed with it. Otherwise size the frame to its layers (${Math.round(x1 - x0)}×${Math.round(y1 - y0)}) or give it "style": { "clip": true } to crop them.`,
+    });
+  }
+  return issues;
 }
 
 /** IDs of layers that are rotated, or sit in a frame that is (their boxes aren't axis-aligned). */

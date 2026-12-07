@@ -29,10 +29,12 @@ import {
   fontStackFor,
   formatBytes,
   formatIssues,
+  frameResize,
   getComponent,
   type HistoryEntry,
   hasFieldRuns,
   IdSchema,
+  isFreeLayer,
   type LintIssue,
   type LintRule,
   MAX_ASSET_BYTES,
@@ -47,6 +49,7 @@ import {
   ParamNameSchema,
   ParamTargetSchema,
   replaceAnimationsOps,
+  type Sizing,
   type Slide,
   schemaKeysAt,
   sectionAt,
@@ -572,23 +575,51 @@ function svgNodeAt(args: unknown, path: readonly PropertyKey[]): boolean {
 }
 
 /**
- * A note when a node.update resizes a frame of stretched vectors (an imported SVG): its
- * layers keep their pixel places, so the drawing doesn't scale with the frame.
+ * A note when a node.update resizes a frame with free layers (D132): which followed by their
+ * constraints, or, for a drawing imported before constraints existed (stretched vectors
+ * with none), how to give them `scale` so the next resize scales it.
  */
 function resizedDrawing(input: unknown, deck: Deck): string | null {
-  const op = input as { op?: unknown; id?: unknown; set?: { width?: unknown; height?: unknown } };
+  const op = input as {
+    op?: unknown;
+    id?: unknown;
+    set?: { width?: unknown; height?: unknown };
+    layers?: unknown;
+  };
   if (op.op !== "node.update" || typeof op.id !== "string" || !op.set) return null;
+  if (op.layers !== undefined) return null;
   if (op.set.width === undefined && op.set.height === undefined) return null;
   const node = findNode(deck, op.id)?.node;
-  if (node?.kind !== "frame" || node.layout.mode !== "absolute" || node.children.length === 0) {
-    return null;
-  }
-  const drawing = node.children.every(
-    (c) => c.kind === "element" && c.type === "vector" && c.props.fit === "stretch",
+  if (node?.kind !== "frame" || node.children.length === 0) return null;
+  const resize = frameResize(node, {
+    width: op.set.width === undefined ? node.width : (op.set.width as Sizing),
+    height: op.set.height === undefined ? node.height : (op.set.height as Sizing),
+  });
+  if (!resize) return null;
+  const free = node.children.filter((c) => isFreeLayer(c, node.layout));
+  const followed = free.filter(
+    (c) => (resize.x && c.constraints?.x) || (resize.y && c.constraints?.y),
   );
-  return drawing
-    ? `resized "${op.id}" as asked, but it's a drawing of vector layers (an imported SVG?) and they don't scale with the frame: they kept their sizes and places, so the drawing no longer fits it. To resize the drawing, undo this (undo_agent_changes) or set the old size back, then in one apply_ops: { "op": "node.remove", "id": "${op.id}" } and { "op": "node.insert", "parentId": "<its parent>", "index": <its place>, "node": { "svg": "…", "id": "${op.id}", "width": <new width> } } (its layers keep their "${op.id}-1", "${op.id}-2"… IDs).`
-    : null;
+  if (followed.length > 0) {
+    const modes = [...new Set(followed.flatMap((c) => Object.values(c.constraints ?? {})))];
+    const kept = free.length - followed.length;
+    return `resized "${op.id}": ${followed.length === free.length ? "its layers" : `${followed.length} of its ${free.length} free layers`} followed by their constraints (${modes.join(", ")})${kept > 0 ? `; the other ${kept} kept their places and sizes (no constraints on the axes that changed)` : ""}. get_slide shows their new boxes.`;
+  }
+  const drawing =
+    node.layout.mode === "absolute" &&
+    node.children.every(
+      (c) => c.kind === "element" && c.type === "vector" && c.props.fit === "stretch",
+    );
+  if (!drawing) return null;
+  const ids = node.children.map((c) => c.id);
+  const shown = ids
+    .slice(0, 3)
+    .map(
+      (id) =>
+        `{ "op": "node.update", "id": "${id}", "set": { "constraints": { "x": "scale", "y": "scale" } } }`,
+    )
+    .join(", ");
+  return `resized "${op.id}" as asked, but it's a drawing whose layers have no constraints (imported before they existed), so they kept their sizes and places and no longer fit it. To scale it: undo this (undo_agent_changes) or set the old size back, then in one apply_ops give each layer (${ids.length > 6 ? `${ids.slice(0, 6).join(", ")}… ${ids.length} in all` : ids.join(", ")}) scale constraints, ${shown}${ids.length > 3 ? ", …" : ""}, and last the new size: they follow it from then on.`;
 }
 
 /** Rewrites a core error into the terms of what the agent actually sent. */

@@ -68,6 +68,11 @@ Pure TypeScript with no DOM and no Node APIs, used by every other package.
   layers and says what it left out; MCP input and editor paste both call it.
 - **Components and slide layouts** (D94, D95): named templates in the deck, inserted as
   plain copies (`use` / `with`), so the rest of the system never sees them.
+- **Constraints** (`constraints.ts`, D132): what a free layer does when an op resizes its
+  frame (`stretch`, `scale`; pinning stays the layer's `anchor`, applied at layout time).
+  `node.update` of a frame's pixel size re-places its layers in the same op, recursively,
+  and its inverse carries their old boxes (`layers`), so undo is exact; component copies
+  at another size go through the same pure helper. SVG import gives its layers `scale`.
 - **Morph match keys** (`morph.ts`, D109): a layer's key is its `matchKey`, else its ID;
   `morphPairs` says which layers of two slides are the same thing (by key, then name and
   type). Copies inherit their original's key.

@@ -66,6 +66,8 @@ Slides made by hand in the editor start Free: the root is \`{ "mode": "absolute"
 
 **Anchors** pin a free layer to an edge or corner of its frame, so it stays there when the frame, its padding or the layer's own text changes size: \`"anchor": { "x": "end", "y": "start" }\` measures \`position\` from the top-right corner, where \`{ "x": 16, "y": 16 }\` means 16px in from the frame's right edge and its top edge. \`"center"\` measures from the middle (\`position\` is the offset of the layer's centre). Omitted axes are "start" (left / top). Badge on a card's corner: \`{ "type": "text", "props": { "content": "New" }, "width": "hug", "positioning": "free", "anchor": { "x": "end" }, "position": { "x": 16, "y": 16 } }\`. Give anchored text \`"width": "hug"\`: text fills its frame's width by default. Negative values reach past the edge (a sticker hanging over a corner: \`{ "x": -12, "y": -12 }\`).
 
+**Constraints** say what a free layer does when its frame is resized (by node.update of the frame's \`width\`/\`height\` in pixels, or a component copy given another size), per axis: \`"scale"\` scales its place and size with the frame (a drawing's parts), \`"stretch"\` keeps both its margins, so it grows with the frame (a bar spanning a card). Without one it stays where its \`anchor\` pins it, at its size. They're applied in the same change, so a resize is one undo step. A drawing that scales: \`{ "layout": { "mode": "absolute" }, "width": 400, "height": 300, "children": [ { "type": "shape", "position": { "x": 40, "y": 40 }, "width": 120, "height": 120, "constraints": { "x": "scale", "y": "scale" }, "props": { "shape": "ellipse" } }, … ] }\`, then \`{ "op": "node.update", "id": "<frame>", "set": { "width": 800, "height": 600 } }\` doubles every part. Only the box scales: stroke widths, radius and font sizes stay (text reflows in its new box). Pinning to an edge is \`anchor\`'s job: constraints are only "stretch" or "scale". Imported SVGs come with scale on every layer. get_slide shows them as \`[at 40,40, scale]\`.
+
 \`gap\` and \`padding\` take pixels or space tokens ("$space.md"). Padding can be one value, \`{ x, y }\` or \`{ top, right, bottom, left }\`.
 
 ## Sizing (\`width\` / \`height\` on any node)
@@ -149,10 +151,13 @@ when the inner ID starts with it: \`card-title\` (template root \`card\`) in cop
 characters, gets a generated one: get_slide lists the copy's real IDs.) Edit it later with
 node.update like any node.
 
-**Resizing and scaling:** a frame's layers don't scale when the frame is resized, or when a copy
-is given another size. For a drawing component that should scale, give its layers
-\`"width": "fill", "height": "fill"\` (or place them in a stack or grid) and make the frame's
-size a param (\`"size": ["logo.width", "logo.height"]\`).
+**Resizing and scaling:** a copy given another size than its template (a size param, or
+\`width\`/\`height\` beside \`use\`) re-places its free layers by their \`constraints\`
+(get_docs("layout")), as if the template were resized: \`"scale"\` layers scale with it,
+\`"stretch"\` ones keep their margins, the rest stay put. For a drawing component, give its
+layers \`"constraints": { "x": "scale", "y": "scale" }\` (an imported SVG's layers have them)
+and make the frame's size a param that sets both: \`"size": ["logo.width", "logo.height"]\`,
+then \`{ "use": "Logo", "with": { "size": 240 } }\`. Giving only \`width\` scales it one way.
 
 Two things inside a drawing component don't scale with it: a **shape's** \`stroke.width\` is in
 pixels (a vector's stroke is in path units and does scale), and **text** keeps its font size.
@@ -296,6 +301,7 @@ An op names what it changes by its own \`id\` (a slide's, a node's, an animation
 - \`{ "op": "node.move", "id", "parentId", "index"? }\`
 - \`{ "op": "node.update", "id", "set": { … } }\`: JSON Merge Patch. Objects merge, \`null\` deletes a field. A slide's ID as \`id\` means its root frame: that's how to change a slide's \`layout\`, \`padding\` or \`perspective\` after upsert_slide.
   e.g. \`{ "op": "node.update", "id": "title", "set": { "props": { "content": "New title" }, "width": "fill" } }\`
+  Resizing a frame in pixels re-places its free layers that have \`constraints\` (scale, stretch) in the same op (get_docs("layout")); add \`"layers": []\` to resize the frame alone.
 Shapes differ: **animation.insert** takes the slide (\`{ "op": "animation.insert", "slideId": "s3", "animation": { "target": "title", "effect": "fade-in" } }\`); **animation.update**, **animation.move** and **animation.remove** take only the animation's own ID, no slide (\`{ "op": "animation.update", "id": "a7", "set": { "duration": "$motion.slow" } }\`).
 - \`{ "op": "animation.insert", "slideId", "animation": { "target", "effect": "fade-in" | { "name", "params" }, "trigger"?, "delay"?, "duration"?, … }, "index"? }\`: one animation at \`index\` in the slide's play order (omitted = last). \`trigger\`: \`"onClick"\` (default: starts a new step), \`"withPrevious"\`, \`"afterPrevious"\`. \`id\` is optional (a readable one is returned). To set a whole slide's animations at once, use set_animations.
 - \`{ "op": "animation.update", "id", "set": { "duration": "$motion.slow", "effect": { "params": { "direction": "left" } } } }\`: merge patch, like node.update (\`null\` removes a field). \`{ "op": "animation.remove", "id" }\`, \`{ "op": "animation.move", "id", "index" }\`. IDs: get_slide or the deck summary.

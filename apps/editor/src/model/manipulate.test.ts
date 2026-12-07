@@ -9,10 +9,12 @@ import {
   isFree,
   type Measured,
   moveTo,
+  pinChoice,
   placeFreely,
   placeInFlow,
   resizeTo,
   rotateTo,
+  setPin,
   switchLayout,
 } from "./manipulate.js";
 import { indexSlide } from "./slide-index.js";
@@ -365,5 +367,148 @@ describe("switching a frame to Free", () => {
     const bx = indexSlide(back.slides[0] as (typeof back.slides)[0]);
     expect(layoutOf(bx, "list")).toEqual({ mode: "stack" });
     for (const id of ["one", "two", "pin"]) expect(bx.nodes.get(id)?.node.position).toBeUndefined();
+  });
+});
+
+describe("constraints, Figma's way (D132)", () => {
+  /** A drawing frame (200×100) of a scaled layer, a stretched bar and a badge pinned right. */
+  const drawingDeck = createDeck({
+    title: "t",
+    slides: [
+      createSlide({
+        id: "s1",
+        rootId: "root",
+        layout: { mode: "absolute" },
+        children: [
+          frame({
+            id: "art",
+            layout: { mode: "absolute" },
+            width: 200,
+            height: 100,
+            children: [
+              element(
+                "shape",
+                {},
+                {
+                  id: "dot",
+                  position: { x: 20, y: 10 },
+                  width: 40,
+                  height: 40,
+                  constraints: { x: "scale", y: "scale" },
+                },
+              ),
+              element(
+                "shape",
+                {},
+                {
+                  id: "bar",
+                  position: { x: 10, y: 80 },
+                  width: 180,
+                  height: 10,
+                  constraints: { x: "stretch" },
+                },
+              ),
+              element(
+                "shape",
+                {},
+                {
+                  id: "badge",
+                  position: { x: 8, y: 8 },
+                  width: 20,
+                  height: 20,
+                  anchor: { x: "end" },
+                },
+              ),
+            ],
+          }),
+        ],
+      }),
+    ],
+  });
+  const slideOf = (d: Deck) => d.slides[0] as (typeof d.slides)[0];
+  const drawing = indexSlide(slideOf(drawingDeck));
+  const measured = { size: { w: 40, h: 40 }, content: { w: 200, h: 100 } };
+  const run = (command: Command | null) => {
+    if (!command) throw new Error("no command");
+    const result = applyTransaction(drawingDeck, {
+      origin: "user",
+      label: command.label,
+      ops: command.ops,
+    });
+    if (!result.ok) throw new Error(result.error.message);
+    return { deck: result.deck, inverse: result.inverse, index: indexSlide(slideOf(result.deck)) };
+  };
+
+  it("shows a constraint over the anchor, and the anchor's edge otherwise", () => {
+    expect(pinChoice(drawing.nodes.get("dot")?.node as never, "x")).toBe("scale");
+    expect(pinChoice(drawing.nodes.get("badge")?.node as never, "x")).toBe("end");
+    expect(pinChoice(drawing.nodes.get("badge")?.node as never, "y")).toBe("start");
+  });
+
+  it("Scale and Left & right set the constraint; a pin drops it and keeps the layer put", () => {
+    const scaled = setPin(drawing, "badge", "y", "scale", measured);
+    expect(scaled?.ops).toEqual([
+      { op: "node.update", id: "badge", set: { constraints: { x: null, y: "scale" } } },
+    ]);
+    const pinned = setPin(drawing, "dot", "x", "end", measured);
+    // Measured from the right now: 200 − 20 − 40 = 140; x's constraint is gone, y's kept.
+    expect(pinned?.ops).toEqual([
+      {
+        op: "node.update",
+        id: "dot",
+        set: {
+          constraints: { x: null, y: "scale" },
+          anchor: { x: "end", y: null },
+          position: { x: 140, y: 10 },
+        },
+      },
+    ]);
+    expect(setPin(drawing, "dot", "x", "scale", measured)).toBeNull(); // already
+  });
+
+  it("resizing the frame (resizeTo) re-places its layers in the same op; undo restores them", () => {
+    const {
+      deck: next,
+      inverse,
+      index: after,
+    } = run(resizeTo(drawing, "art", { width: 400, height: 50 }));
+    expect(after.nodes.get("dot")?.node).toMatchObject({
+      position: { x: 40, y: 5 },
+      width: 80,
+      height: 20,
+    });
+    expect(after.nodes.get("bar")?.node).toMatchObject({ position: { x: 10, y: 80 }, width: 380 });
+    expect(after.nodes.get("badge")?.node).toMatchObject({ position: { x: 8, y: 8 }, width: 20 });
+    const undone = applyTransaction(next, { origin: "user", label: "Undo", ops: inverse });
+    expect(undone.ok && undone.deck).toEqual(drawingDeck);
+  });
+
+  it("a layer joining a stack's flow drops its constraints with its position", () => {
+    const deckWithRow = createDeck({
+      title: "t",
+      slides: [
+        createSlide({
+          id: "s1",
+          rootId: "root",
+          children: [
+            frame({
+              id: "row",
+              layout: { mode: "stack" },
+              children: [
+                text("t", {
+                  positioning: "free",
+                  position: { x: 1, y: 1 },
+                  constraints: { x: "scale" },
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    });
+    const i = indexSlide(slideOf(deckWithRow));
+    expect(placeInFlow(i, "t")?.ops[0]).toMatchObject({
+      set: { constraints: null, position: null },
+    });
   });
 });

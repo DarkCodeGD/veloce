@@ -11,7 +11,8 @@
  * reaches the document is validated path data and plain colors, whatever the file held.
  *
  * Shapes in a row with the same look merge into one layer (an outline icon is one vector,
- * not five). One layer imports as a `vector`; several as a Free frame of them.
+ * not five). One layer imports as a `vector`; several as a Free frame of them, each layer
+ * constrained to scale with the frame (D132), so resizing the frame resizes the drawing.
  */
 import { createId } from "../ids.js";
 import { parseCssColor, type Rgba } from "../measure.js";
@@ -1015,6 +1016,8 @@ export function importSvg(text: string, options: SvgImportOptions = {}): SvgImpo
       position: { x, y },
       width: w,
       height: h,
+      // Resizing the drawing's frame scales the drawing (D132).
+      constraints: { x: "scale", y: "scale" },
       props: vectorProps(layer, formatPathData(layer.segments, precision), box, "stretch"),
     };
   });

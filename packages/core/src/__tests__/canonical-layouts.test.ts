@@ -20,7 +20,7 @@
  * online shop deck.
  */
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createDeck, createSlide, element, frame } from "../builders.js";
 import {
   CHOREOGRAPHY_PACINGS,
@@ -33,6 +33,11 @@ import { MOTION_LEVELS } from "../schema/motion.js";
 import type { Node } from "../schema/node.js";
 import { scheduleSlide } from "../timeline.js";
 import { validateDeck } from "../validate.js";
+
+// Each test sweeps every slide × level × pacing: about 1 s alone, but several times that when
+// the machine is busy (CI neighbours, a game in the background). A generous budget keeps it
+// from flaking; a real slowdown still shows in the timings.
+vi.setConfig({ testTimeout: 30_000 });
 
 // ── Builders: free layers on a canvas under a title ───────────────────────────────────────
 const free = (x: number, y: number, width: number | "hug", height?: number) => ({

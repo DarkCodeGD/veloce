@@ -175,8 +175,9 @@ export function moveLayers(
     const set: Record<string, unknown> = {};
     if (target.layout.mode === "absolute") {
       set.position = positions.get(id) ?? node.position ?? { x: 0, y: 0 };
-    } else if (node.position) {
-      set.position = null;
+    } else {
+      if (node.position) set.position = null;
+      if (node.constraints) set.constraints = null; // the stack or grid places it (D132)
     }
     if (node.positioning !== undefined) set.positioning = null;
     if (Object.keys(set).length > 0) ops.push({ op: "node.update", id, set });

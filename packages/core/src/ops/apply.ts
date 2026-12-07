@@ -21,6 +21,13 @@ import {
   componentTargetProblem,
   getComponent,
 } from "../components.js";
+import {
+  constrainResized,
+  frameResize,
+  LAYER_BOX_FIELDS,
+  type LayerBox,
+  type LayerPlacement,
+} from "../constraints.js";
 import { parseOrThrow, VeloceError } from "../errors.js";
 import { diffPatch, type JsonObject, mergePatch } from "../json.js";
 import {
@@ -287,6 +294,8 @@ function nodeUpdate(deck: Deck, op: OpOf<"node.update">, ctx: ApplyContext): OpR
   let next: Node;
   let before: JsonObject;
   let after: JsonObject;
+  /** The inverse's `layers`: every layer this op re-placed, as it was (frames only). */
+  let layers: LayerBoxPatch[] | undefined;
   if (loc.node.kind === "frame") {
     if (op.set.props !== undefined) {
       const first = loc.node.children[0]?.id;
@@ -307,7 +316,26 @@ function nodeUpdate(deck: Deck, op: OpOf<"node.update">, ctx: ApplyContext): OpR
     next = { ...patched, children };
     before = fields;
     after = patched;
+    // Its layers follow the resize by their constraints (D132), or, with `layers`, take
+    // exactly the boxes given (how undo and redo put them back).
+    const resized = frameResize(fields, patched) !== null;
+    if (op.layers !== undefined) {
+      const result = setLayerBoxes(next as FrameNode, op.layers, ctx);
+      next = result.frame;
+      layers = result.inverse;
+    } else if (resized) {
+      const placed: LayerPlacement[] = [];
+      next = constrainResized(loc.node, next, placed);
+      layers = placed.map((p) => ({ id: p.id, set: boxPatch(p.before) }));
+    }
   } else {
+    if (op.layers !== undefined) {
+      throw new VeloceError(
+        "INVALID",
+        `"${op.id}" is a ${loc.node.type} element: only a frame has layers to place`,
+        { path: "layers", hint: 'Leave out "layers": an element resizes on its own.' },
+      );
+    }
     const patched = parseOrThrow(ElementNodeSchema, mergePatch(loc.node, op.set), ["set"]);
     assertAssetsExist(deck, patched.props, op.id);
     assertElementsValid(patched, ctx, "set");
@@ -319,8 +347,88 @@ function nodeUpdate(deck: Deck, op: OpOf<"node.update">, ctx: ApplyContext): OpR
   const root = updateAtPath(loc.slide.root, loc.path, () => next);
   return {
     deck: replaceSlide(deck, loc.slideIndex, { ...loc.slide, root }),
-    inverse: { op: "node.update", id: op.id, set: inversePatch(after, before) },
+    inverse: {
+      op: "node.update",
+      id: op.id,
+      set: inversePatch(after, before),
+      // Always given when the layers were placed (even none), so undo never re-derives.
+      ...(layers !== undefined && { layers }),
+    },
   };
+}
+
+type LayerBoxPatch = { id: string; set: JsonObject };
+
+/** A box as a merge patch: fields it doesn't have are removed (`null`). */
+function boxPatch(box: LayerBox): JsonObject {
+  const patch: JsonObject = {};
+  for (const key of LAYER_BOX_FIELDS) {
+    if (Object.hasOwn(box, key)) patch[key] = (box[key] ?? null) as JsonObject[string];
+  }
+  return patch;
+}
+
+/**
+ * Set the boxes of layers inside `frame` exactly (`node.update`'s `layers`, D132): box fields
+ * only, layers of this frame (at any depth) only. Returns the frame and the patches that
+ * put each layer back.
+ */
+function setLayerBoxes(
+  frame: FrameNode,
+  patches: readonly LayerBoxPatch[],
+  ctx: ApplyContext,
+): { frame: FrameNode; inverse: LayerBoxPatch[] } {
+  const byId = new Map<string, JsonObject[]>();
+  const known = new Set<string>();
+  for (const { node } of walkNodes(frame)) if (node !== frame) known.add(node.id);
+  for (const [i, { id, set }] of patches.entries()) {
+    if (!known.has(id)) {
+      throw new VeloceError("NOT_FOUND", `"${id}" isn't a layer inside frame "${frame.id}"`, {
+        path: `layers[${i}].id`,
+        hint: `"layers" places layers of the frame being updated. ${notFoundHint(id, [...known], "layer")}`,
+      });
+    }
+    for (const key of Object.keys(set)) {
+      if (!(LAYER_BOX_FIELDS as readonly string[]).includes(key)) {
+        throw new VeloceError("FORBIDDEN", `"layers" only sets a layer's box, not "${key}"`, {
+          path: `layers[${i}].set.${key}`,
+          hint: `Use position, width and height here; change "${key}" with its own node.update { "id": "${id}" }.`,
+        });
+      }
+    }
+    byId.set(id, [...(byId.get(id) ?? []), set]);
+  }
+  const inverse: LayerBoxPatch[] = [];
+  const visit = (node: Node): Node => {
+    let next = node;
+    const sets = byId.get(node.id);
+    if (sets && node !== frame) {
+      if (node.kind === "frame") {
+        const { children, ...fields } = node;
+        let patched: JsonObject = fields;
+        for (const set of sets) patched = mergePatch(patched, set) as JsonObject;
+        const parsed = parseOrThrow(FrameFieldsSchema, patched, ["layers"]);
+        inverse.push({ id: node.id, set: inversePatch(parsed, fields) });
+        next = { ...parsed, children };
+      } else {
+        let patched = node as unknown as JsonObject;
+        for (const set of sets) patched = mergePatch(patched, set) as JsonObject;
+        const parsed = parseOrThrow(ElementNodeSchema, patched, ["layers"]);
+        assertElementsValid(parsed, ctx, "layers");
+        inverse.push({ id: node.id, set: inversePatch(parsed, node as unknown as JsonObject) });
+        next = parsed;
+      }
+    }
+    if (next.kind !== "frame") return next;
+    let changed = next !== node;
+    const children = next.children.map((child) => {
+      const visited = visit(child);
+      if (visited !== child) changed = true;
+      return visited;
+    });
+    return changed ? { ...next, children } : next;
+  };
+  return { frame: visit(frame) as FrameNode, inverse };
 }
 
 // ── Animations (D110) ─────────────────────────────────────────────────────────────────

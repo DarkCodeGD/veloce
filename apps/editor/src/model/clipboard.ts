@@ -309,6 +309,7 @@ function place(index: SlideIndex, parentId: string, nodes: Node[]): void {
     if (!isFreeLayer(node, parent.layout)) {
       delete node.position;
       delete node.anchor;
+      delete node.constraints;
       continue;
     }
     let p = node.position ?? { x: 0, y: 0 };
