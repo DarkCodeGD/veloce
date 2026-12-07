@@ -14,6 +14,7 @@ import {
   type LayerBox,
   type LayerPlacement,
 } from "../constraints.js";
+import { DeckDocument } from "../document.js";
 import { VeloceError } from "../errors.js";
 import { deepEqual } from "../json.js";
 import { lintDeck } from "../lint.js";
@@ -451,6 +452,78 @@ describe("node.update re-places a resized frame's layers (D132)", () => {
 
 // ── Components and SVG import ─────────────────────────────────────────────────────────
 
+describe("undoing a resize alongside other origins (D132 §10)", () => {
+  const resize = (doc: DeckDocument, origin: "user" | "agent:a") =>
+    doc.apply({
+      origin,
+      label: "Resize",
+      ops: [{ op: "node.update", id: "art", set: { width: 400 } }],
+    });
+
+  it("still undoes (and redoes) when another origin removed or moved out a re-placed layer", () => {
+    for (const other of [
+      { op: "node.remove", id: "art-1" },
+      { op: "node.move", id: "art-1", parentId: "root" },
+    ] as Op[]) {
+      const doc = new DeckDocument(drawingDeck());
+      expect(resize(doc, "user").ok).toBe(true);
+      expect(doc.apply({ origin: "agent:a", label: "Other", ops: [other] }).ok).toBe(true);
+      const undone = doc.undo("user");
+      expect(undone?.ok).toBe(true);
+      expect(node(doc.deck, "art")).toMatchObject({ width: 200 });
+      expect(node(doc.deck, "art-g")).toMatchObject({ position: { x: 100, y: 0 }, width: 100 });
+      expect(doc.redo("user")?.ok).toBe(true);
+      expect(node(doc.deck, "art-g")).toMatchObject({ position: { x: 200, y: 0 }, width: 200 });
+    }
+  });
+
+  it("leaves a layer's field another origin changed since, and restores the rest", () => {
+    const doc = new DeckDocument(drawingDeck());
+    resize(doc, "agent:a");
+    expect(node(doc.deck, "art-1")).toMatchObject({ position: { x: 40, y: 10 }, width: 120 });
+    doc.apply({
+      origin: "user",
+      label: "Nudge",
+      ops: [{ op: "node.update", id: "art-1", set: { position: { x: 333, y: 10 } } }],
+    });
+    expect(doc.undo("agent:a")?.ok).toBe(true);
+    // The user's position stays; the width the resize gave is taken back.
+    expect(node(doc.deck, "art-1")).toMatchObject({ position: { x: 333, y: 10 }, width: 60 });
+    // And the user's own undo still works on top.
+    expect(doc.undo("user")?.ok).toBe(true);
+    expect(node(doc.deck, "art-1")).toMatchObject({ position: { x: 40, y: 10 } });
+  });
+
+  it("is strict for hand-written layers, lenient for replayed ones, and stays invertible", () => {
+    const deck = drawingDeck();
+    expect(() =>
+      applyOp(deck, {
+        op: "node.update",
+        id: "art",
+        set: {},
+        layers: [{ id: "gone", set: { width: 5 } }],
+      }),
+    ).toThrow(/isn't a layer inside frame "art"/);
+    const replay = applyOp(deck, {
+      op: "node.update",
+      id: "art",
+      set: {},
+      layers: [
+        { id: "gone", set: { width: 5 }, from: { width: 9 } },
+        { id: "art-1", set: { width: 10, height: 11 }, from: { width: 60, height: 999 } },
+      ],
+    });
+    expect(node(replay.deck, "art-1")).toMatchObject({ width: 10, height: 40 });
+    expect(replay.inverse).toEqual({
+      op: "node.update",
+      id: "art",
+      set: {},
+      layers: [{ id: "art-1", set: { width: 60 }, from: { width: 10 } }],
+    });
+    expect(deepEqual(applyOp(replay.deck, replay.inverse).deck, deck)).toBe(true);
+  });
+});
+
 describe("component copies at another size (D127 §12)", () => {
   const template = frame({
     id: "logo",
@@ -507,6 +580,42 @@ describe("component copies at another size (D127 §12)", () => {
     });
   });
 
+  it("a size given beside use scales the template's layers, never the slot's children", () => {
+    const panel = {
+      node: frame({
+        id: "panel",
+        layout: { mode: "absolute" },
+        width: 100,
+        height: 100,
+        children: [],
+      }),
+      slot: "panel",
+    };
+    const child = element(
+      "shape",
+      {},
+      {
+        id: "dot",
+        position: { x: 50, y: 50 },
+        width: 20,
+        height: 20,
+        constraints: { x: "scale", y: "scale" },
+      },
+    );
+    const copy = instantiateComponent("Panel", panel, {
+      id: "p",
+      size: { width: 200, height: 200 },
+      children: [child],
+    }) as FrameNode;
+    expect(copy).toMatchObject({ width: 200, height: 200 });
+    expect(copy.children[0]).toMatchObject({ position: { x: 50, y: 50 }, width: 20, height: 20 });
+    const sized = instantiateComponent("Logo", component, {
+      id: "s",
+      size: { width: 300, height: 300 },
+    }) as FrameNode;
+    expect(sized.children[0]).toMatchObject({ position: { x: 30, y: 30 }, width: 240 });
+  });
+
   it("at the template's size, nothing moves", () => {
     const copy = instantiateComponent("Logo", component, { id: "same" }) as FrameNode;
     expect(copy.children[0]).toMatchObject({ position: { x: 10, y: 10 }, width: 80 });
@@ -545,7 +654,7 @@ describe("SVG import gives its layers scale (D132)", () => {
   });
 });
 
-describe("lint: outside-frame (D132 §8)", () => {
+describe("lint: outside-frame (D132 §8, §11)", () => {
   const card = (children: Node[], fields: Partial<FrameNode> = {}) =>
     createDeck({
       id: "d",
@@ -585,29 +694,44 @@ describe("lint: outside-frame (D132 §8)", () => {
     bounds: { x, y, width, height },
   });
 
-  it("reports layers drawn well past a fixed frame's edge, with constraints in the fix", () => {
-    const deck = card([layer("a"), layer("b")]);
-    // The frame shrank to 200×200 while its layers stayed where a 400×400 frame had them.
+  it("reports a drawing left behind by a resize, with constraints in the fix", () => {
+    const deck = card(["a", "b", "c", "d"].map((id) => layer(id)));
+    // The frame shrank to 200×200 while its four squares stayed where 400×400 had them.
     const [issue, ...rest] = lint(deck, {
       card: at(100, 100, 200, 200),
-      a: at(100, 100, 50, 50),
-      b: at(380, 380, 120, 120),
+      a: at(100, 100, 180, 180),
+      b: at(320, 100, 180, 180),
+      c: at(100, 320, 180, 180),
+      d: at(320, 320, 180, 180),
     });
     expect(rest).toEqual([]);
-    expect(issue?.nodeIds).toEqual(["card", "b"]);
+    expect(issue?.nodeIds).toEqual(["card", "b", "c", "d"]);
     expect(issue?.message).toContain(
-      '"b" reach 200 px past its right edge and 200 px past its bottom edge',
+      "reaching 200 px past its right edge and 200 px past its bottom edge",
     );
     expect(issue?.fix).toContain('"constraints": { "x": "scale", "y": "scale" }');
     expect(issue?.fix).toContain("(400×400)");
   });
 
-  it("doesn't report a sticker hanging over a corner, a clipping frame or a hug axis", () => {
-    const hanging = { card: at(100, 100, 200, 200), a: at(80, 80, 40, 40) };
-    expect(lint(card([layer("a")]), hanging)).toEqual([]);
-    const far = { card: at(100, 100, 200, 200), a: at(500, 100, 40, 40) };
-    expect(lint(card([layer("a")], { style: { clip: true } }), far)).toEqual([]);
-    expect(lint(card([layer("a")], { width: "hug" }), far)).toEqual([]);
-    expect(lint(card([layer("a")]), far)).toHaveLength(1);
+  it("leaves deliberate bleeds alone: corners, blobs, callouts, backgrounds, depth, clips", () => {
+    const one = (extra: Record<string, unknown>, bounds: ReturnType<typeof at>, fields = {}) =>
+      lint(card([layer("a", extra)], fields), { card: at(100, 100, 200, 200), a: bounds });
+    expect(one({}, at(80, 80, 40, 40))).toEqual([]); // a sticker over a corner
+    expect(one({}, at(220, 40, 160, 160))).toEqual([]); // a blob bleeding off an edge
+    expect(one({}, at(0, 0, 400, 400))).toEqual([]); // an oversized background
+    const far = at(320, 100, 300, 300);
+    expect(one({}, far)).toHaveLength(1);
+    expect(one({ depth: 200 }, far)).toEqual([]);
+    expect(one({}, far, { style: { clip: true } })).toEqual([]);
+    expect(one({}, far, { width: "hug", height: "hug" })).toEqual([]);
+    const callout = lint(
+      card([element("line", {}, { id: "a" }), element("text", { content: "Hi" }, { id: "t" })]),
+      {
+        card: at(100, 100, 200, 200),
+        a: at(300, 150, 400, 20),
+        t: at(700, 120, 400, 60),
+      },
+    );
+    expect(callout).toEqual([]);
   });
 });

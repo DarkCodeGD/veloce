@@ -18,7 +18,6 @@ import {
   ConstraintsSchema,
   collectIds,
   componentNotFound,
-  constrainResized,
   contrastRatio,
   createId,
   DEFAULT_SLIDE_LAYOUT,
@@ -150,7 +149,7 @@ export const SvgInputSchema = z.strictObject({
     .string()
     .max(MAX_SVG_LENGTH)
     .describe(
-      "An SVG file's text, imported as vector layers; the result lists what was left out. Size it with width or height in px. Layers get IDs <id>-1, <id>-2…",
+      "An SVG file's text, imported as vector layers; the result lists what was left out. Size it with width or height in px (both: fitted inside, keeping proportions). Layers get IDs <id>-1, <id>-2…",
     ),
   color: ColorSchema.optional().describe('currentColor becomes this. Default "$color.text"'),
   // Placing a drawing needs few fields; the rest can be set with node.update afterwards.
@@ -429,19 +428,48 @@ function expandSvg(input: SvgInput, ctx: NormalizeContext, at: string): Node {
  * Layers filled in black (or near it, under 1.3:1 against the theme's background): a pasted
  * SVG's `fill="black"` is invisible on a dark theme, and lint can't tell it from a quiet panel
  * someone chose. The import itself stays theme-agnostic; the note is made here, where the deck is.
+ * A dark layer painted on a lighter shape of the same import (a black star on a lime disc)
+ * is judged against that shape, not the slide: only one with nothing of the drawing under
+ * its middle sits on the background.
  */
 function blackOnBackground(node: Node, deck: Deck | undefined): string | null {
   const background = deck && resolveColor(deck.theme, "$color.background");
   const bg = background ? parseCssColor(background) : null;
   if (!bg) return null;
-  let count = 0;
-  for (const { node: layer } of walkNodes(node)) {
-    if (layer.kind !== "element") continue;
+  const solid = (layer: Node) => {
+    if (layer.kind !== "element") return null;
     const fill = layer.props.fill;
     const rgba = typeof fill === "string" && fill.startsWith("#") ? parseCssColor(fill) : null;
-    if (rgba && rgba[3] >= 0.5 && relativeLuminance(rgba) < 0.05 && contrastRatio(rgba, bg) < 1.3) {
+    return rgba && rgba[3] >= 0.5 ? rgba : null;
+  };
+  const box = (layer: Node) =>
+    typeof layer.width === "number" && typeof layer.height === "number"
+      ? { x: layer.position?.x ?? 0, y: layer.position?.y ?? 0, w: layer.width, h: layer.height }
+      : null;
+  let count = 0;
+  for (const { node: frame } of walkNodes(node)) {
+    const layers = frame.kind === "frame" ? frame.children : frame === node ? [frame] : [];
+    layers.forEach((layer, i) => {
+      const rgba = solid(layer);
+      if (!rgba || relativeLuminance(rgba) >= 0.05 || contrastRatio(rgba, bg) >= 1.3) return;
+      const b = box(layer);
+      const middle = b && { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+      const under = middle
+        ? layers.slice(0, i).findLast((other) => {
+            const o = box(other);
+            return (
+              o &&
+              middle.x >= o.x &&
+              middle.x <= o.x + o.w &&
+              middle.y >= o.y &&
+              middle.y <= o.y + o.h
+            );
+          })
+        : undefined;
+      const behind = under ? solid(under) : null;
+      if (behind && contrastRatio(rgba, behind) >= 1.3) return; // it shows on that shape
       count++;
-    }
+    });
   }
   if (count === 0) return null;
   return `${count} shape${count === 1 ? " is" : "s are"} black on this dark theme's background (${background}): set fill="currentColor" (follows the theme) or another color`;
@@ -467,12 +495,13 @@ function expandUse(input: UseInput, ctx: NormalizeContext, at: string): Node {
     validateElement: ctx.validateElement,
     at,
     children: children?.map((child, i) => normalizeNode(child, ctx, `${at}.children[${i}]`)),
+    // A size beside `use` resizes the copy: its layers follow by their constraints (D132),
+    // before the slot's children go in (they're placed at the size given).
+    size: { width: fields.width, height: fields.height },
   });
-  // A size beside `use` resizes the copy: its layers follow by their constraints (D132).
-  const sized = constrainResized(copy, { ...copy, ...fields } as Node);
   const oneWay = oneAxisOnly(copy, fields);
   if (oneWay) ctx.notes?.push(`${at}: ${oneWay}`);
-  return sized;
+  return { ...copy, ...fields };
 }
 
 /**

@@ -1088,6 +1088,53 @@ describe("components (D94)", () => {
   });
 });
 
+describe("constraints: what the resize note says (D132 §10)", () => {
+  it("names an axis whose old size was fill, so its layers didn't follow on it", async () => {
+    await connect();
+    await call("create_deck", { title: "Fill" });
+    await call("upsert_slide", {
+      slide: {
+        id: "s1",
+        children: [
+          {
+            id: "band",
+            layout: { mode: "absolute" },
+            height: 200,
+            children: [
+              {
+                id: "dot",
+                type: "shape",
+                position: { x: 10, y: 10 },
+                width: 50,
+                height: 50,
+                constraints: { x: "scale", y: "scale" },
+                props: { shape: "ellipse" },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const both = await call("apply_ops", {
+      label: "Size",
+      ops: [{ op: "node.update", id: "band", set: { width: 800, height: 400 } }],
+    });
+    expect(both.text).toMatch(/followed on its height by their constraints \(scale\)/);
+    expect(both.text).toMatch(
+      /its width was "hug", so there was no old pixel width to scale from .* set a pixel width first/,
+    );
+    const widthOnly = await call("apply_ops", {
+      label: "Fill",
+      ops: [
+        { op: "node.update", id: "band", set: { width: "fill" } },
+        { op: "node.update", id: "band", set: { width: 600 } },
+      ],
+    });
+    expect(widthOnly.text).not.toMatch(/followed/);
+    expect(widthOnly.text).toMatch(/ops\[1\]: resized "band", but its width was "fill"/);
+  });
+});
+
 describe("constraints in component copies (D132)", () => {
   it("a size param, or a size beside use, scales a drawing's layers", async () => {
     await connect();
@@ -1137,6 +1184,44 @@ describe("constraints in component copies (D132)", () => {
     // Only a width: it scales one way, and the result says how to keep its proportions.
     expect(ring("c")).toMatchObject({ position: { x: 5, y: 10 }, width: 40, height: 80 });
     expect(built.text).toMatch(/height stayed 100, so its layers scaled one way only/);
+
+    // A slot's children are placed at the size given, not scaled again (review, D132 §10).
+    await call("save_component", {
+      name: "Panel",
+      node: { id: "panel", layout: { mode: "absolute" }, width: 100, height: 100, children: [] },
+      slot: "panel",
+    });
+    await call("upsert_slide", {
+      slide: {
+        id: "s2",
+        layout: { mode: "absolute" },
+        children: [
+          {
+            use: "Panel",
+            id: "p",
+            width: 200,
+            height: 200,
+            children: [
+              {
+                id: "dot",
+                type: "shape",
+                position: { x: 50, y: 50 },
+                width: 20,
+                height: 20,
+                constraints: scale,
+                props: { shape: "ellipse" },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const panel = (await workspace.get(workspace.activeDeckId as string)).deck.slides[1]?.root
+      .children[0];
+    expect(panel?.kind === "frame" && panel.children[0]).toMatchObject({
+      position: { x: 50, y: 50 },
+      width: 20,
+    });
   });
 });
 
@@ -2395,6 +2480,14 @@ describe("SVG import (D127 §4)", () => {
     expect(r.text).toMatch(
       /1 shape is black on this dark theme's background \(#[0-9a-f]{6}\): set fill="currentColor" \(follows the theme\) or another color/,
     );
+    // A dark star on a lime disc of the same import shows on the disc: no note (retest).
+    const badge =
+      '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#a3e635"/><path d="M50 10 61 40 92 40 67 58 76 90 50 71 24 90 33 58 8 40 39 40Z" fill="#111111"/></svg>';
+    const onDisc = await call("upsert_slide", {
+      slide: { id: "s2", children: [{ id: "badge", svg: badge, width: 200 }] },
+    });
+    expect(onDisc.isError).toBe(false);
+    expect(onDisc.text).not.toMatch(/black on this dark theme/);
     await call("create_deck", { title: "Light", theme: "paper" });
     const light = await call("upsert_slide", {
       slide: { id: "s1", children: [{ id: "logo", svg: two, width: 200 }] },
@@ -2634,5 +2727,48 @@ describe("review round 7: errors that say how to fix", () => {
     const vector = await call("get_docs", { topic: "element/vector" });
     expect(vector.text).toMatch(/url\(#nowhere\)/);
     expect(vector.text).toMatch(/100 000 px/);
+  });
+});
+
+describe("constraints retest: errors that say how to fix (D132 §10)", () => {
+  it("a size of 0 or less names the layer and the fix; a z on a point points at depth", async () => {
+    await connect();
+    await call("create_deck", { title: "Sizes" });
+    const zero = await call("upsert_slide", {
+      slide: {
+        id: "s1",
+        children: [{ id: "a", type: "shape", width: -20, props: { shape: "rect" } }],
+      },
+    });
+    expect(zero.isError).toBe(true);
+    expect(zero.text).toMatch(/shape "a" has width -20: sizes are pixels above 0/);
+    expect(zero.text).not.toMatch(/A line runs/);
+    const flatLine = await call("upsert_slide", {
+      slide: { id: "s1", children: [{ id: "l", type: "line", width: 300, height: 0, props: {} }] },
+    });
+    expect(flatLine.text).toMatch(
+      /line "l" has height 0.*a horizontal one still needs a little height/,
+    );
+    const z = await call("upsert_slide", {
+      slide: {
+        id: "s1",
+        children: [
+          { id: "d", type: "shape", position: { x: 1, y: 2, z: 3 }, props: { shape: "rect" } },
+        ],
+      },
+    });
+    expect(z.text).toMatch(/Unrecognized key: "z" \(positions are 2D.*"depth"/);
+    expect(z.text).not.toMatch(/did you mean "z"/);
+    await call("upsert_slide", {
+      slide: {
+        id: "s2",
+        children: [{ id: "e", type: "shape", width: 50, props: { shape: "rect" } }],
+      },
+    });
+    const update = await call("apply_ops", {
+      label: "Zero",
+      ops: [{ op: "node.update", id: "e", set: { width: 0 } }],
+    });
+    expect(update.text).toMatch(/shape "e" can't have width 0: .* Give it a width like 200/);
   });
 });

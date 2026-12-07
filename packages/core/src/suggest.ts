@@ -27,7 +27,11 @@ export function suggest(input: string, candidates: Iterable<string>, max = 3): s
   const threshold = Math.max(2, Math.floor(input.length / 3));
   const close = [...new Set(candidates)]
     .map((candidate) => ({ candidate, distance: levenshtein(input, candidate) }))
-    .filter(({ distance }) => distance <= threshold);
+    // Every letter replaced isn't a near miss ("z" for "x"): something must be shared.
+    .filter(
+      ({ candidate, distance }) =>
+        distance <= threshold && distance < Math.max(input.length, candidate.length),
+    );
   const best = Math.min(...close.map((c) => c.distance));
   return close
     .filter(({ distance }) => distance === best)

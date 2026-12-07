@@ -4908,12 +4908,13 @@ their frame).
    `constrainTree`). This fixes D127 §12's drawing component whose size param didn't scale
    it, for components whose layers have constraints (an imported drawing saved as one, or
    any template given them).
-8. **Lint `outside-frame`** (measured): a frame with a pixel width or height that doesn't
-   clip, whose free layers reach well past an edge of it (by more than a quarter of its
-   size on that axis and more than 24 px of the 1920-wide stage), usually a frame resized
-   while its layers stayed put. A sticker hanging over a card's corner is a design, so
-   small overhangs aren't reported. The fix names the three ways out: size the frame to
-   its layers, `clip` it, or give its layers constraints and set the size again.
+8. **Lint `outside-frame`** (measured; its threshold is superseded by §11): a frame with
+   a pixel width or height that doesn't clip, whose free layers reach well past an edge of
+   it (by more than a quarter of its size on that axis and more than 24 px of the
+   1920-wide stage), usually a frame resized while its layers stayed put. A sticker
+   hanging over a card's corner is a design, so small overhangs aren't reported. The fix
+   names the ways out: size the frame to its layers, `clip` it, or give its layers
+   constraints and set the size again.
 9. **Agents** get `constraints` on every node they write (its description from the schema),
    the note after resizing a drawing says its layers followed (or, for one imported before
    constraints, how to give them `scale`), and get_docs "layout", "components" and
@@ -4952,3 +4953,49 @@ their frame).
     - **Parked:** scaling text, strokes and radius with a layer (Figma's Scale tool, K);
       re-placing layers when a frame's size changes through layout (`fill`, `hug`, a new
       stage size), which would need the stored reference size D127 §10 turned down.
+11. **After review and the first real-agent retest** (2026-12-07; the retest, "Our Brand
+    Kit", found discovery easy and every scale, stretch, pin and undo case working):
+    - **Undo and redo are lenient, hand-written `layers` stay strict.** Each `layers` entry
+      an inverse carries also says what it expects to find, `from` (the box the resize
+      produced). Replaying it skips a layer that's gone or no longer in the frame (another
+      origin removed or moved it: undo used to fail with NOT_FOUND after the history entry
+      was taken, so the resize could never be undone), and leaves any field whose value
+      isn't `from`'s any more (another origin moved it since: undo used to take back the
+      user's edit, breaking undo-per-origin, golden rule 7). The inverse of a replay names
+      only what it applied, so redo is exact too. An entry without `from` (written by hand)
+      still errors on an unknown layer. **Why `from` rather than a "replay" flag on the
+      op:** it's per field, which is what decides whether a value is still ours, and it
+      needs no notion of who's replaying. There's no channel to report a skipped field in
+      an undo's result; the deck simply keeps the other origin's value.
+    - **Slot children aren't scaled.** `instantiateComponent` takes the copy's `size`
+      (`width`/`height` beside `use`) and re-places the template's layers before the slot's
+      children go in; MCP passes it instead of resizing the finished copy (which scaled a
+      slot child given at the new size a second time).
+    - **`outside-frame`, redefined to what it's for** (supersedes §8's first threshold, "a
+      quarter of the frame's size past an edge", which flagged deliberate bleeds): the parts
+      of the frame's free layers outside it add up to **at least half the frame's own area**,
+      and one reaches **more than 24 px** (of a 1920 stage) past an edge. Not counted:
+      lines and text (callouts and labels start past a card's edge), a layer covering the
+      whole frame (an oversized background), layers with `depth` or in a frame with
+      `perspective` (their drawn box is projected). **Why area:** a drawing left behind by a
+      resize spills several times the frame's area; a blob bleeding off a corner, a
+      sticker or a callout spills a fraction of it. A layer drawn deliberately outside a
+      frame by more than half its area is rare enough to accept as a warning (the fix
+      says to ignore a meant bleed). No opt-out field: `clip` is the opt-out when the bleed
+      should be cropped, and the rule no longer fires on small ones.
+    - **The resize note tells the truth per axis.** An axis whose old size was `"fill"` or
+      `"hug"` has no old pixel size, so its layers stay put; the note now names it, why, and
+      the fix (set its current size in pixels, then resize), and says the others followed
+      "on its height" only. It reads the deck as each op finds it (earlier ops in the batch
+      applied), so `"fill"` then `600` in one batch is reported right.
+    - **SVG import's "black on a dark theme" note** judges a dark layer against the shape
+      of the same import under its middle before the slide (a #111 star on a lime disc
+      isn't reported).
+    - **Errors and docs:** a width or height of 0 or less names the layer, the value and the
+      fix (the line advice only for lines), in upsert_slide and in node.update; "did you
+      mean" no longer suggests a key whose every letter differs (`"z"` → `"x"`), and a `z`
+      on a position says positions are 2D and nearness is `depth`. The layout docs give
+      the one-line rule (keep its size and follow a corner: `anchor`; grow with the frame:
+      `stretch` / `scale`), the fill/hug case and the lint's threshold; the vector docs
+      and the svg field say an import given both sizes is fitted inside that box, and the
+      frame is the fitted size.

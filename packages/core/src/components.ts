@@ -32,6 +32,7 @@ import {
   type Node,
   NodeSchema,
 } from "./schema/node.js";
+import type { Sizing } from "./schema/primitives.js";
 import { suggest } from "./suggest.js";
 import { subtreeHeight, walkNodes } from "./tree.js";
 
@@ -338,6 +339,11 @@ export interface InstantiateOptions {
   prefix?: string | undefined;
   /** Nodes for the component's slot, in place of its placeholder (already plain, with IDs). */
   children?: readonly Node[] | undefined;
+  /**
+   * The copy's own size (`width`/`height` beside `use`), set before its layers follow by
+   * their constraints (D132) and before the slot's children go in, so they aren't scaled.
+   */
+  size?: { width?: Sizing | undefined; height?: Sizing | undefined } | undefined;
 }
 
 /**
@@ -385,6 +391,8 @@ export function instantiateComponent(
   checkWrittenElements(copy, component, name, given, options.validateElement, at);
   // A frame the params gave another size passes it on to its layers, by their constraints
   // (D132): the params were written at the template's size, as if it were then resized.
+  if (options.size?.width !== undefined) copy.width = options.size.width;
+  if (options.size?.height !== undefined) copy.height = options.size.height;
   const sized = constrainResized(component.node, copy);
   if (options.children && component.slot === undefined) {
     throw new VeloceError("INVALID", `Component "${name}" takes no children (it has no slot)`, {

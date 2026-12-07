@@ -66,7 +66,17 @@ export const NodeMoveOp = z.strictObject({
   index: IndexSchema,
 });
 /** One layer's box as a frame resizes (`node.update`'s `layers`, D132). */
-const LayerBoxPatchSchema = z.strictObject({ id: IdSchema, set: MergePatchSchema });
+const LayerBoxPatchSchema = z.strictObject({
+  id: IdSchema,
+  set: MergePatchSchema,
+  /**
+   * The values this patch expects to find (undo and redo write it): a field whose value
+   * differs now (another origin changed it since) is left as it is, and a layer that's gone
+   * or left the frame is skipped. Without it, every field is set and an unknown layer is an
+   * error.
+   */
+  from: MergePatchSchema.optional(),
+});
 
 /**
  * Patch a node's fields (and an element's `props`). Not `id`, `kind`, `type` or `children`.
@@ -79,8 +89,8 @@ export const NodeUpdateOp = z.strictObject({
   /**
    * The boxes (`position`, `width`, `height`) of layers inside this frame, set exactly
    * instead of re-placing them by their constraints: undo carries every layer a resize
-   * moved here, so it puts back what was there. `[]` resizes the frame alone. Rarely
-   * written by hand.
+   * moved here (with `from`, so it puts back only what nobody changed since). `[]` resizes
+   * the frame alone. Rarely written by hand.
    */
   layers: z.array(LayerBoxPatchSchema).max(10_000).optional(),
 });

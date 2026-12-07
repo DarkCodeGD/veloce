@@ -13,6 +13,7 @@ import {
   type AgentOrigin,
   type Animation,
   type AssetInfo,
+  applyTransaction,
   assetKind,
   BUILTIN_THEMES,
   CHOREOGRAPHY_PACINGS,
@@ -491,14 +492,12 @@ function invalidArgumentsHint(
   if (/Unrecognized keys?: .*"(?:children|layout)"/.test(message)) {
     return 'A frame has no "type" (that\'s for elements): write { "layout": { … }, "children": [ … ] }, optionally with "kind": "frame". See get_docs("layout").';
   }
-  // A size of 0: no layer is empty, and a line needs a little room the other way.
-  if (
-    issues.some(
-      (i) => i.code === "too_small" && ["width", "height"].includes(String(i.path.at(-1))),
-    )
-  ) {
-    return 'Sizes are above 0 px (or "fill" / "hug"). A line runs through its box, so a horizontal one still needs a little height, like 24, and a vertical one a little width.';
-  }
+  // A size of 0 or less: name the layer and what it was given; a line needs a little room
+  // the other way.
+  const tooSmall = issues.find(
+    (i) => i.code === "too_small" && ["width", "height"].includes(String(i.path.at(-1))),
+  );
+  if (tooSmall) return sizeHint(args, tooSmall.path);
   // The two ways of saying when an animation starts, mixed up (steps vs the stored list).
   const stray = issues.flatMap((i) => (i.code === "unrecognized_keys" ? (i.keys ?? []) : []));
   if (stray.includes("params")) {
@@ -553,6 +552,45 @@ function invalidArgumentsHint(
 }
 
 /** Whether the `{ "svg" }` node on the way to `path` also has a "type". */
+/** The value at `path` in the arguments, or undefined. */
+function valueAt(args: unknown, path: readonly PropertyKey[]): unknown {
+  let value: unknown = args;
+  for (const key of path) {
+    if (!value || typeof value !== "object") return undefined;
+    value = (value as Record<PropertyKey, unknown>)[key];
+  }
+  return value;
+}
+
+/**
+ * A width or height of 0 or less, said about the layer it's on: its ID and kind, the value,
+ * and the fix (a line still needs a little room across its run).
+ */
+export function sizeHint(args: unknown, path: readonly PropertyKey[]): string {
+  const key = String(path.at(-1));
+  const owner = valueAt(args, path.slice(0, -1)) as Record<string, unknown> | undefined;
+  // A node.update's `set`: the node is the op around it.
+  const op =
+    path.at(-2) === "set"
+      ? (valueAt(args, path.slice(0, -2)) as Record<string, unknown>)
+      : undefined;
+  const id =
+    typeof owner?.id === "string" ? owner.id : typeof op?.id === "string" ? op.id : undefined;
+  const type =
+    typeof owner?.type === "string"
+      ? owner.type
+      : owner && "children" in owner
+        ? "frame"
+        : undefined;
+  const what = [type, id && `"${id}"`].filter(Boolean).join(" ") || "the layer";
+  const value = owner?.[key];
+  const line =
+    type === "line"
+      ? ` A line runs through its box, so a ${key === "height" ? "horizontal" : "vertical"} one still needs a little ${key}, like 24.`
+      : "";
+  return `${what} has ${key} ${JSON.stringify(value)}: sizes are pixels above 0, or "hug" (fit its content) or "fill" (take the free space). Give it a ${key} like ${type === "line" ? 24 : 200}, or leave ${key} out for its default.${line}`;
+}
+
 function typeAt(args: unknown, path: readonly PropertyKey[]): boolean {
   let value: unknown = args;
   for (let k = 0; k <= path.length; k++) {
@@ -579,7 +617,7 @@ function svgNodeAt(args: unknown, path: readonly PropertyKey[]): boolean {
  * constraints, or, for a drawing imported before constraints existed (stretched vectors
  * with none), how to give them `scale` so the next resize scales it.
  */
-function resizedDrawing(input: unknown, deck: Deck): string | null {
+function resizedDrawing(input: unknown, deck: Deck, looksLikeOne = false): string | null {
   const op = input as {
     op?: unknown;
     id?: unknown;
@@ -589,21 +627,44 @@ function resizedDrawing(input: unknown, deck: Deck): string | null {
   if (op.op !== "node.update" || typeof op.id !== "string" || !op.set) return null;
   if (op.layers !== undefined) return null;
   if (op.set.width === undefined && op.set.height === undefined) return null;
+  if (looksLikeOne) return "resize";
   const node = findNode(deck, op.id)?.node;
   if (node?.kind !== "frame" || node.children.length === 0) return null;
-  const resize = frameResize(node, {
+  const next = {
     width: op.set.width === undefined ? node.width : (op.set.width as Sizing),
     height: op.set.height === undefined ? node.height : (op.set.height as Sizing),
-  });
-  if (!resize) return null;
+  };
+  const resize = frameResize(node, next);
   const free = node.children.filter((c) => isFreeLayer(c, node.layout));
+  // An axis that went from "fill" or "hug" to pixels: core has no old pixel size to scale
+  // from, so layers constrained on it stayed put. Say so, rather than "followed".
+  const unscaled = (["width", "height"] as const).filter(
+    (key) =>
+      typeof next[key] === "number" &&
+      typeof node[key] !== "number" &&
+      free.some((c) => c.constraints?.[key === "width" ? "x" : "y"]),
+  );
+  const why = unscaled
+    .map(
+      (key) =>
+        `its ${key} was "${node[key] ?? "hug"}", so there was no old pixel ${key} to scale from and its layers didn't follow on that axis: set a pixel ${key} first (its size now, from get_slide's measured layout), then resize`,
+    )
+    .join("; ");
+  if (!resize) return why ? `resized "${op.id}", but ${why}.` : null;
   const followed = free.filter(
     (c) => (resize.x && c.constraints?.x) || (resize.y && c.constraints?.y),
   );
   if (followed.length > 0) {
-    const modes = [...new Set(followed.flatMap((c) => Object.values(c.constraints ?? {})))];
+    const axes = [resize.x && "x", resize.y && "y"].filter(Boolean) as ("x" | "y")[];
+    const modes = [
+      ...new Set(followed.flatMap((c) => axes.flatMap((a) => c.constraints?.[a] ?? []))),
+    ];
     const kept = free.length - followed.length;
-    return `resized "${op.id}": ${followed.length === free.length ? "its layers" : `${followed.length} of its ${free.length} free layers`} followed by their constraints (${modes.join(", ")})${kept > 0 ? `; the other ${kept} kept their places and sizes (no constraints on the axes that changed)` : ""}. get_slide shows their new boxes.`;
+    const onAxis =
+      unscaled.length > 0
+        ? ` on its ${axes.map((a) => (a === "x" ? "width" : "height")).join(" and ")}`
+        : "";
+    return `resized "${op.id}": ${followed.length === free.length ? "its layers" : `${followed.length} of its ${free.length} free layers`} followed${onAxis} by their constraints (${modes.join(", ")})${kept > 0 ? `; the other ${kept} kept their places and sizes (no constraints on the axes that changed)` : ""}${why ? `. But ${why}` : ""}. get_slide shows their new boxes.`;
   }
   const drawing =
     node.layout.mode === "absolute" &&
@@ -1037,13 +1098,29 @@ const applyOps = defineTool({
     };
     const ops: unknown[] = [];
     const opOrigins: number[] = [];
+    // The resize note reads the deck as that op will find it: earlier ops in the batch
+    // applied (a frame set to "fill", then to pixels). Only resizes need it.
+    const resizes = inputs.filter((op) => resizedDrawing(op, open.deck, true)).length;
+    const applyContext = ctx.registry.applyContext();
+    let running: Deck | null = open.deck;
     inputs.forEach((input, i) => {
       for (const one of expandOp(input, open.deck)) {
-        ops.push(normalizeOp(one, normalize, `ops[${i}]`));
+        const op = normalizeOp(one, normalize, `ops[${i}]`);
+        if (running && resizes > 0) {
+          const resized = resizedDrawing(op, running);
+          if (resized) notes.push(`ops[${i}]: ${resized}`);
+          if (inputs.length > 1) {
+            const step = applyTransaction(
+              running,
+              { origin: "system", label, ops: [op] },
+              applyContext,
+            );
+            running = step.ok ? step.deck : null; // a failing op fails the batch anyway
+          }
+        }
+        ops.push(op);
         opOrigins.push(i);
       }
-      const resized = resizedDrawing(input, open.deck);
-      if (resized) notes.push(`ops[${i}]: ${resized}`);
     });
     const { before, after } = await commit(ctx, open, label, ops, {
       generated,

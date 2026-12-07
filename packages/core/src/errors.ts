@@ -194,6 +194,10 @@ function withKeyHints(
   if (op === "animation.update" && keys.some((k) => k === "slide" || k === "slideId")) {
     return `${message} (animation.update takes only the animation's ID: { "op": "animation.update", "id": "<animation id>", "set": { … } }, no slide; animation.insert is the one that takes slideId)`;
   }
+  // A third coordinate on a point: nearness is the layer's `depth` (2.5D, D112).
+  if (keys.includes("z") && valid.includes("x") && valid.includes("y") && !valid.includes("z")) {
+    return `${message} (positions are 2D, { "x", "y" }: a layer's nearness to the viewer is its own "depth" field, shown inside a frame with a "perspective")`;
+  }
   const hints = keys.flatMap((key) => {
     const close = suggest(
       key,

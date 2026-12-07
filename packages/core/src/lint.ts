@@ -84,7 +84,7 @@ export const LINT_RULES = {
   "paragraph-build":
     "A text is built one paragraph per click (paragraph-in), but some of its paragraphs have no paragraph-in, so they show from the start (often after the text was edited: a bullet added).",
   "outside-frame":
-    "A frame of fixed size that doesn't clip has free layers reaching well past its edges, drawn outside it: often a frame resized (or a component copy given another size) while its layers stayed put. A sticker hanging over a corner is a small overhang and isn't reported.",
+    "A frame of fixed size that doesn't clip has free layers spilling well out of it: the parts outside add up to at least half the frame's own area and reach more than 24 px past an edge. Usually a frame resized (or a component copy given another size) while its layers stayed put. Lines, text, a layer covering the whole frame (a background), layers with depth and small bleeds (a sticker on a corner, a blob off an edge) aren't counted.",
   "line-crosses-text":
     "A line is drawn across a text's letters (a connector or rule running through a label). A line that only touches the text, like a callout ending at its label, isn't flagged.",
   "effect-misfit":
@@ -1541,53 +1541,73 @@ function lineEnds(node: ElementNode, b: Rect): [Point, Point] {
 
 // ── Layers outside their frame (D132) ─────────────────────────────────────────────────
 
+/** Most a layer's free layers may spill, as a share of the frame's own area (D132 §11). */
+const OUTSIDE_FRAME_SHARE = 0.5;
+
 /**
- * Free layers reaching well past a fixed-size frame that doesn't clip (D132 §8): more than a
- * quarter of the frame's size on that axis, and more than 24 px of a 1920-wide stage. Only
- * the axes the frame fixes in pixels count (a `hug` frame's size doesn't hold its free layers
- * anyway), and turned frames are skipped (their boxes aren't axis-aligned).
+ * A fixed-size frame that doesn't clip, with free layers spilling well out of it (D132 §11):
+ * what a frame resized (or a component copy given another size) leaves when its layers stay
+ * put. "Well out" is measured as the parts of its layers outside the frame adding up to at
+ * least half the frame's own area, one of them reaching more than 24 px (of a 1920-wide
+ * stage) past an edge. Only the axes the frame fixes in pixels count. Left out as deliberate
+ * design: lines and text (callouts and labels start past a card's edge), a layer covering the
+ * whole frame (an oversized background), layers with `depth` or in a frame with `perspective`
+ * (their drawn box is projected), and turned frames (their boxes aren't axis-aligned). A
+ * blob bleeding off a corner spills far less than half a card.
  */
 function outsideFrameRules(slide: Slide, m: SlideMeasurement | undefined): LintIssue[] {
   if (!m) return [];
   const issues: LintIssue[] = [];
   const turned = turnedIds(slide);
   const minimum = (24 * m.stage.width) / 1920;
+  const tol = LINT_LIMITS.tolerance;
   for (const { node } of visibleNodes(slide)) {
     if (node.kind !== "frame" || node.id === slide.root.id || node.style?.clip) continue;
-    if (turned.has(node.id)) continue;
+    if (turned.has(node.id) || node.perspective) continue;
     const fixedW = typeof node.width === "number";
     const fixedH = typeof node.height === "number";
     const box = m.nodes[node.id]?.bounds;
-    if ((!fixedW && !fixedH) || !box) continue;
+    if ((!fixedW && !fixedH) || !box || box.width <= 0 || box.height <= 0) continue;
+    // The frame as a clip on the axes it fixes; unbounded on the others.
+    const far = 1e9;
+    const clip: Rect = {
+      x: fixedW ? box.x : -far,
+      y: fixedH ? box.y : -far,
+      width: fixedW ? box.width : 2 * far,
+      height: fixedH ? box.height : 2 * far,
+    };
+    const covers = (b: Rect) =>
+      (!fixedW || (b.x <= box.x + tol && b.x + b.width >= box.x + box.width - tol)) &&
+      (!fixedH || (b.y <= box.y + tol && b.y + b.height >= box.y + box.height - tol));
     const layers = node.children.flatMap((child) => {
-      const b = !child.hidden && isFreeLayer(child, node.layout) ? m.nodes[child.id]?.bounds : null;
-      return b && b.width > 0 && b.height > 0 ? [{ child, b }] : [];
+      if (child.hidden || !isFreeLayer(child, node.layout) || child.depth) return [];
+      if (child.kind === "element" && (child.type === "line" || child.type === "text")) return [];
+      const b = m.nodes[child.id]?.bounds;
+      if (!b || b.width <= 0 || b.height <= 0 || covers(b)) return [];
+      const outside = area(b) - intersectionArea(b, clip);
+      return outside > 0 ? [{ child, b, outside }] : [];
     });
-    if (layers.length === 0) continue;
-    const reachW = Math.max(minimum, box.width / 4);
-    const reachH = Math.max(minimum, box.height / 4);
+    const spill = layers.reduce((sum, l) => sum + l.outside, 0);
+    if (spill < OUTSIDE_FRAME_SHARE * area(box)) continue;
     const past = (b: Rect) => ({
       left: fixedW ? box.x - b.x : 0,
       right: fixedW ? b.x + b.width - (box.x + box.width) : 0,
       top: fixedH ? box.y - b.y : 0,
       bottom: fixedH ? b.y + b.height - (box.y + box.height) : 0,
     });
-    const out = layers.filter(({ b }) => {
-      const p = past(b);
-      return Math.max(p.left, p.right) > reachW || Math.max(p.top, p.bottom) > reachH;
-    });
-    if (out.length === 0) continue;
-    // How far the farthest layer reaches past each edge, for the message.
+    // How far the farthest layer reaches past each edge.
     const edges = { left: 0, right: 0, top: 0, bottom: 0 };
-    for (const { b } of out) {
+    for (const { b } of layers) {
       const p = past(b);
       for (const k of Object.keys(edges) as (keyof typeof edges)[]) {
         edges[k] = Math.max(edges[k], p[k]);
       }
     }
     const where = (Object.keys(edges) as (keyof typeof edges)[])
-      .filter((k) => edges[k] > (k === "left" || k === "right" ? reachW : reachH))
+      .filter((k) => edges[k] > minimum)
       .map((k) => `${Math.round(edges[k])} px past its ${k} edge`);
+    if (where.length === 0) continue;
+    const out = [...layers].sort((a, b) => b.outside - a.outside);
     const all = layers.map(({ b }) => b);
     const x0 = Math.min(box.x, ...all.map((b) => b.x));
     const y0 = Math.min(box.y, ...all.map((b) => b.y));
@@ -1596,15 +1616,16 @@ function outsideFrameRules(slide: Slide, m: SlideMeasurement | undefined): LintI
     const names = out.slice(0, 3).map(({ child }) => `"${child.id}"`);
     const more = out.length > 3 ? ` and ${out.length - 3} more` : "";
     const scaled = out.every(({ child }) => child.constraints);
+    const fitted = `${Math.round(x1 - x0)}×${Math.round(y1 - y0)}`;
     issues.push({
       rule: "outside-frame",
       severity: "warning",
       slideId: slide.id,
       nodeIds: [node.id, ...out.map(({ child }) => child.id)],
-      message: `${describe(node)} is ${Math.round(box.width)}×${Math.round(box.height)}, but its layer${out.length === 1 ? "" : "s"} ${names.join(", ")}${more} reach ${where.join(" and ")}, drawn outside it (it doesn't clip).`,
+      message: `${describe(node)} is ${Math.round(box.width)}×${Math.round(box.height)}, but its layer${out.length === 1 ? "" : "s"} ${names.join(", ")}${more} spill out of it, reaching ${where.join(" and ")} (it doesn't clip): more of them is outside it than half its own area.`,
       fix: scaled
-        ? `Size the frame to its layers (${Math.round(x1 - x0)}×${Math.round(y1 - y0)}) or give it "style": { "clip": true } to crop them. Its layers have constraints, so a new size moves them with it: set the size they were drawn for, then the one you want.`
-        : `If the frame was resized (or a component copy given another size) and its layers should follow: put its old size back, give the layers "constraints": { "x": "scale", "y": "scale" } (or "stretch" for one that spans it), then set the new size: they're re-placed with it. Otherwise size the frame to its layers (${Math.round(x1 - x0)}×${Math.round(y1 - y0)}) or give it "style": { "clip": true } to crop them.`,
+        ? `Size the frame to its layers (${fitted}). Its layers have constraints, so a new size moves them with it: set the size they were drawn for, then the one you want. If the bleed is meant, ignore this.`
+        : `If the frame was resized (or a component copy given another size) and its layers should follow: put its old size back, give the layers "constraints": { "x": "scale", "y": "scale" } (or "stretch" for one that spans it), then set the new size: they're re-placed with it. Otherwise size the frame to its layers (${fitted}). If the bleed is meant, ignore this.`,
     });
   }
   return issues;

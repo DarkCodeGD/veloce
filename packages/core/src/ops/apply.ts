@@ -29,7 +29,7 @@ import {
   type LayerPlacement,
 } from "../constraints.js";
 import { parseOrThrow, VeloceError } from "../errors.js";
-import { diffPatch, type JsonObject, mergePatch } from "../json.js";
+import { deepEqual, diffPatch, type JsonObject, mergePatch } from "../json.js";
 import {
   getPreset,
   inlinePatch,
@@ -311,7 +311,9 @@ function nodeUpdate(deck: Deck, op: OpOf<"node.update">, ctx: ApplyContext): OpR
       );
     }
     const { children, ...fields } = loc.node;
-    const patched = parseOrThrow(FrameFieldsSchema, mergePatch(fields, op.set), ["set"]);
+    const patched = withSizeHint(loc.node, op.set, () =>
+      parseOrThrow(FrameFieldsSchema, mergePatch(fields, op.set), ["set"]),
+    );
     assertAssetsExist(deck, patched.style, op.id);
     next = { ...patched, children };
     before = fields;
@@ -326,7 +328,7 @@ function nodeUpdate(deck: Deck, op: OpOf<"node.update">, ctx: ApplyContext): OpR
     } else if (resized) {
       const placed: LayerPlacement[] = [];
       next = constrainResized(loc.node, next, placed);
-      layers = placed.map((p) => ({ id: p.id, set: boxPatch(p.before) }));
+      layers = placed.map((p) => ({ id: p.id, set: boxPatch(p.before), from: boxPatch(p.after) }));
     }
   } else {
     if (op.layers !== undefined) {
@@ -336,7 +338,9 @@ function nodeUpdate(deck: Deck, op: OpOf<"node.update">, ctx: ApplyContext): OpR
         { path: "layers", hint: 'Leave out "layers": an element resizes on its own.' },
       );
     }
-    const patched = parseOrThrow(ElementNodeSchema, mergePatch(loc.node, op.set), ["set"]);
+    const patched = withSizeHint(loc.node, op.set, () =>
+      parseOrThrow(ElementNodeSchema, mergePatch(loc.node, op.set), ["set"]),
+    );
     assertAssetsExist(deck, patched.props, op.id);
     assertElementsValid(patched, ctx, "set");
     next = patched;
@@ -357,7 +361,22 @@ function nodeUpdate(deck: Deck, op: OpOf<"node.update">, ctx: ApplyContext): OpR
   };
 }
 
-type LayerBoxPatch = { id: string; set: JsonObject };
+/** A bad `width` / `height` in a node.update, said about the node it's on, with the fix. */
+function withSizeHint<T>(node: Node, set: JsonObject, parse: () => T): T {
+  try {
+    return parse();
+  } catch (error) {
+    const key = error instanceof VeloceError && error.path?.match(/^set\.(width|height)$/)?.[1];
+    if (!key || error.hint) throw error;
+    const what = `${node.kind === "frame" ? "frame" : node.type} "${node.id}"`;
+    throw new VeloceError(error.code, error.message, {
+      path: error.path as string,
+      hint: `${what} can't have ${key} ${JSON.stringify(set[key])}: sizes are pixels above 0, or "hug" (fit its content) or "fill" (take the free space). Give it a ${key} like ${node.kind === "element" && node.type === "line" ? 24 : 200}, or null for its default.`,
+    });
+  }
+}
+
+type LayerBoxPatch = { id: string; set: JsonObject; from?: JsonObject };
 
 /** A box as a merge patch: fields it doesn't have are removed (`null`). */
 function boxPatch(box: LayerBox): JsonObject {
@@ -368,10 +387,15 @@ function boxPatch(box: LayerBox): JsonObject {
   return patch;
 }
 
+const sameValue = (a: unknown, b: unknown) => deepEqual(a ?? null, b ?? null);
+
 /**
- * Set the boxes of layers inside `frame` exactly (`node.update`'s `layers`, D132): box fields
- * only, layers of this frame (at any depth) only. Returns the frame and the patches that
- * put each layer back.
+ * Set the boxes of layers inside `frame` (`node.update`'s `layers`, D132): box fields only,
+ * layers of this frame (at any depth) only. An entry with `from` (what undo and redo write)
+ * is a replay: a layer that's gone or left the frame is skipped, and a field another origin
+ * changed since (its value isn't `from`'s any more) is left alone, so undoing a resize never
+ * fails and never takes back someone else's edit. Without `from`, an unknown layer is an
+ * error. Returns the frame and the entries that undo exactly what was applied (with `from`).
  */
 function setLayerBoxes(
   frame: FrameNode,
@@ -379,15 +403,9 @@ function setLayerBoxes(
   ctx: ApplyContext,
 ): { frame: FrameNode; inverse: LayerBoxPatch[] } {
   const byId = new Map<string, JsonObject[]>();
-  const known = new Set<string>();
-  for (const { node } of walkNodes(frame)) if (node !== frame) known.add(node.id);
-  for (const [i, { id, set }] of patches.entries()) {
-    if (!known.has(id)) {
-      throw new VeloceError("NOT_FOUND", `"${id}" isn't a layer inside frame "${frame.id}"`, {
-        path: `layers[${i}].id`,
-        hint: `"layers" places layers of the frame being updated. ${notFoundHint(id, [...known], "layer")}`,
-      });
-    }
+  const inside = new Map<string, Node>();
+  for (const { node } of walkNodes(frame)) if (node !== frame) inside.set(node.id, node);
+  for (const [i, { id, set, from }] of patches.entries()) {
     for (const key of Object.keys(set)) {
       if (!(LAYER_BOX_FIELDS as readonly string[]).includes(key)) {
         throw new VeloceError("FORBIDDEN", `"layers" only sets a layer's box, not "${key}"`, {
@@ -396,9 +414,34 @@ function setLayerBoxes(
         });
       }
     }
-    byId.set(id, [...(byId.get(id) ?? []), set]);
+    const node = inside.get(id);
+    if (!node) {
+      if (from) continue; // a replay: the layer was removed or moved out since
+      throw new VeloceError("NOT_FOUND", `"${id}" isn't a layer inside frame "${frame.id}"`, {
+        path: `layers[${i}].id`,
+        hint: `"layers" places layers of the frame being updated. ${notFoundHint(id, [...inside.keys()], "layer")}`,
+      });
+    }
+    let effective = set;
+    if (from) {
+      const current = node as unknown as JsonObject;
+      effective = Object.fromEntries(
+        Object.entries(set).filter(
+          ([key]) => !Object.hasOwn(from, key) || sameValue(current[key], from[key]),
+        ),
+      ) as JsonObject;
+      if (Object.keys(effective).length === 0) continue;
+    }
+    byId.set(id, [...(byId.get(id) ?? []), effective]);
   }
   const inverse: LayerBoxPatch[] = [];
+  /** The entry that puts `before` back, expecting what was applied (`after`). */
+  const undo = (id: string, after: JsonObject, before: JsonObject) => {
+    const set = inversePatch(after, before);
+    const from: JsonObject = {};
+    for (const key of Object.keys(set)) from[key] = (after[key] ?? null) as JsonObject[string];
+    if (Object.keys(set).length > 0) inverse.push({ id, set, from });
+  };
   const visit = (node: Node): Node => {
     let next = node;
     const sets = byId.get(node.id);
@@ -408,14 +451,14 @@ function setLayerBoxes(
         let patched: JsonObject = fields;
         for (const set of sets) patched = mergePatch(patched, set) as JsonObject;
         const parsed = parseOrThrow(FrameFieldsSchema, patched, ["layers"]);
-        inverse.push({ id: node.id, set: inversePatch(parsed, fields) });
+        undo(node.id, parsed, fields);
         next = { ...parsed, children };
       } else {
         let patched = node as unknown as JsonObject;
         for (const set of sets) patched = mergePatch(patched, set) as JsonObject;
         const parsed = parseOrThrow(ElementNodeSchema, patched, ["layers"]);
         assertElementsValid(parsed, ctx, "layers");
-        inverse.push({ id: node.id, set: inversePatch(parsed, node as unknown as JsonObject) });
+        undo(node.id, parsed as unknown as JsonObject, node as unknown as JsonObject);
         next = parsed;
       }
     }

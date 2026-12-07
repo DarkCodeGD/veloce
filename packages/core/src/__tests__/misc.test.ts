@@ -35,6 +35,9 @@ describe("suggest", () => {
     ]);
     // …but genuine ties are all shown.
     expect(suggest("card-x", ["card-1", "card-2"])).toEqual(["card-1", "card-2"]);
+    // Every letter replaced isn't a near miss: "z" isn't a typo of "x" (D132 retest).
+    expect(suggest("z", ["x", "y"])).toEqual([]);
+    expect(suggest("xx", ["x", "y"])).toEqual(["x"]);
     expect(notFoundHint("zzzzzz", ["a", "b"], "node")).toBe('Valid node IDs: "a", "b".');
     expect(notFoundHint("x", [], "slide")).toBe("There are no slides yet.");
   });
