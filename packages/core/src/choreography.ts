@@ -27,7 +27,9 @@
  *    **A text that builds by paragraph** (D130) is a body text with two or more points
  *    (a paragraph with its sub-bullets): list paragraphs in any style but a label one
  *    (caption, small, overline, label, eyebrow), or plain paragraphs in `body`/`lead` that
- *    each read as a sentence (4 words or more: not a name, an email and a phone). Under
+ *    each read as a sentence (4 words or more: not a name, an email and a phone). A plain
+ *    paragraph right before a list paragraph is its lead (a column's heading, "Pros:"): it
+ *    comes with that point, never on a click of its own (`paragraphGroups`). Under
  *    `build` it plays one point per click at every level, whether it stands alone or is an
  *    item of a list (two columns of bullets: the first's points, then the second's); under
  *    `auto` and `focus` its points cascade in one `paragraph-in` (a list's items one after
@@ -59,7 +61,9 @@
  *     sizes only estimated): they're judged by size alone.
  *
  * D1. **A part** is a graphic (shape, line, vector), a short label (a caption/small/label
- *     style, or a non-heading text of 24 characters or less), or a group of parts (a
+ *     style, a symbol in any style: "+", "→", no letter or digit, at most 2 characters; a
+ *     word or two of 8 characters or less in h2/h3/lead on a drawing: "1969" over a dot; or
+ *     a non-heading text of 24 characters or less), or a group of parts (a
  *     free-form frame with no look, recursively). Inside a group, an image and a figure
  *     ("72%" on a ring chart) are parts too. A group may have a look when its only texts
  *     are label-styled (a framed picture, like a tile with its name).
@@ -69,13 +73,24 @@
  *     its **picture**: one drawing with no frame of its own (at least two drawn parts).
  *     A drawing is ONE unit: one entrance moment, never split across clicks; under `build`
  *     it is one point. It takes the strongest role inside it (a group counts as a visual).
+ *     **A timeline** is the exception: a drawing with three or more parts on one line
+ *     (markers the line passes through, both its tips beyond them: dots on a spine) is
+ *     read as events, each marker with the parts nearest it along the line (its year, its
+ *     caption), its ground first (what spans half the line or more: the spine, a panel).
+ *     Under `build` (above `calm`) the ground comes with the slide, then one event a click.
+ *     A symbol is never the slide's title nor a heading: it's a label (D1).
  * D3. **Inside a drawing** parts enter one after another, `$motion.stagger` apart, in flow
  *     order: row by row, then left to right by 40 px columns, then top to bottom. Rows are
- *     the bands the drawn parts (not texts, lines or callout groups) make when each is at
- *     least 40 px below the one above with no part across the gap; a text or line goes with
- *     the row its middle is in, else the nearest (a note under a box stays in the box's
- *     row). With one band, it's columns only. A canvas's units read the same way (D4).
- *     A nested group enters
+ *     the bands the drawn parts (not texts, lines, callout groups, nor markers on a line)
+ *     make when each is at least 40 px below the one above with no part across the gap,
+ *     each band holds two or more parts, and each shares a column with the next (parallel
+ *     rows: a staircase's steps, one a band, or an alternating timeline's cards above and
+ *     below, never sharing a column, read left to right); a text or line goes with the row
+ *     its middle is in, else the nearest (a note under a box stays in the box's row). With
+ *     no rows, **a ring** of four or more parts (their middles on a circle round their
+ *     centre, each within 20 % of the mean radius, no gap over twice an even share, none
+ *     on the centre: a cycle) reads clockwise from the top, a hub label first; else it's
+ *     columns only. A canvas's units read the same way (D4). A nested group enters
  *     whole. **The ground goes first:** a graphic or image painted behind two or more drawn
  *     parts whose middles it holds, bigger than each (a tank behind its layers of water
  *     and sand), whatever its column. **A label follows the part it names**, the first of:
@@ -86,7 +101,11 @@
  *     (4) the ground it sits on. Else it keeps its flow place. **A short label between two
  *     parts** ("vs" between two boxes: its middle between them along the axis that
  *     separates them, within their span the other way, its box within 80 px of each)
- *     follows the later of them, in a drawing and among a canvas's units. A line waits for
+ *     follows the later of them, in a drawing and among a canvas's units (there it is a
+ *     connector of the two, D4) — only when it's nobody's own: not on a part, its ink about
+ *     as near each (the farther at most twice the nearer, plus 4 px: a caption 8 px under
+ *     its box and 24 px over the next is its box's), the nearest part one of the two, and
+ *     no third part nearer than either (a value over a short column). A line waits for
  *     the labels
  *     on and beside the parts it joins (not other lines' callouts). A line whose end
  *     touches a part (within 80 px) enters right after the later of the parts it touches;
@@ -94,15 +113,19 @@
  *     it's painted behind the rest and last otherwise, as does any graphic that wide. **A
  *     callout group** (a group whose only drawn parts are lines, with their labels: "Heat
  *     in" over its arrow) is read like a line, by its lines' ends: it enters right after
- *     the later of the parts they touch (touching nothing, it keeps its flow place).
+ *     the later of the parts they touch (touching nothing, it keeps its flow place). Its
+ *     layout doesn't matter (an arrow over its label in a column stack is one too): a
+ *     stack's lines are placed where the stack lays them (D0).
  *     Lines, outlines (a shape or vector drawn by its stroke alone) and callout groups
  *     fade: grown from small, a stroke is a hairline. A figure counts up; the rest play
  *     the drawing's entrance, all one feel (D6 judges the drawing as a whole). At `calm` a
  *     drawing fades in whole instead.
  * D4. **A connector** is a line (or a callout group, D3) between two units: a free one on a
  *     canvas whose end
- *     touches a unit that isn't in the picture (a callout to a paragraph), or a line in a
- *     stack between two siblings of the same kind (an arrow in a row of steps). It enters
+ *     touches a unit that isn't in the picture (a callout to a paragraph), a line in a
+ *     stack between two siblings of the same kind (an arrow in a row of steps), a symbol or
+ *     joining word ("→", "+", "vs", "or") between two such siblings, or a short label
+ *     between two of a canvas's units (D3). It enters
  *     right after the later of its ends, by when they actually enter (their click, then
  *     their place in it), and moves whenever one of its ends moves. Ends are found only
  *     where positions are real (free layers), never from a stack child's position, by
@@ -112,7 +135,11 @@
  * D5. **Loops:** a line touching a layer at either end (a connector, or an arrow whose tip
  *     is on a dot and whose tail touches nothing), anything such a line touches (and every
  *     layer inside it: a shape in the group an arrow points at), and a picture never loop:
- *     drifting, the tip leaves what it points at. Below
+ *     drifting, the tip leaves what it points at. What a free line touches is read once
+ *     for lint and choreography (`connectorsIn`, D128), on the root as on any canvas: at
+ *     each end the part there (within 80 px), else the label there; the markers it passes
+ *     through (a timeline's dots); never the ground or a backdrop under it (an end on one
+ *     names nothing); a layer holding the line too drifts with it. Below
  *     `intense` only the hero loops: the biggest visual that is one thing (a layer or a
  *     drawing), not a diagram (a drawing with lines in it) and not on a canvas with lines.
  *     A drawing loops only as a whole, never a part of it.
@@ -154,7 +181,10 @@
  * D8. **Only a figure counts up:** one well-formed number ("42", "4.2", "1,200") with at
  *     most three symbols before it and a short unit after: a symbol ("%", "×", "°C"), up
  *     to three letters ("k", "M", "kg") or a counting word ("million", "billion", "days");
- *     in the display style, any one word ("70 cherries"). An all-caps abbreviation may
+ *     in the display style, any one word ("70 cherries"). The unit may be "and more" or
+ *     squared ("50K+", "120 m²"; not "m2": its digit would count too), a star ("4.8★"),
+ *     then per something ("$9/mo"); in the display style one word may follow it ("99.9%
+ *     uptime", "1.5M users", "3× faster"). An all-caps abbreviation may
  *     lead it when the number has a decimal part or a unit ("COP 3.5", "USD 4.2M"; not
  *     "ISO 9001", "TOP 10"). Never a numbered label ("1. Fill", "#2"), a zero-padded one
  *     ("01": counting drops its zero), a year (a bare whole number from 1000 to 2199,
@@ -169,8 +199,10 @@
  *     text with a number that isn't a figure in its style (effect-misfit), with the best
  *     reason: the cases above; a code or name with digits ("mRNA-1273", "COVID-19"); two
  *     or more numbers, which all count at once ("3 of 4 doses", "1 in 3": mid-count it
- *     reads "0 in 2"); a number a word before it names ("Phase 3"); else words around a
- *     number.
+ *     reads "0 in 2"); a number a word before it names ("Phase 3", "Lv. 5"); a rank
+ *     ("#1", "#1 in sales"); a lone digit (a step's number); a unit with a digit ("m2");
+ *     a number joined to its word ("12-month"); words before the number ("Up to 40%");
+ *     words after it ("99.9% uptime" outside the display style). Each message says which.
  * D9. **Alike siblings play alike:** frames in one frame built the same way (copies of one
  *     component: kinds, types, text styles, sizes, inner positions; words aside) are read
  *     as one: they play the first kind (icon, drawing, badge, card, captioned, list) any
@@ -283,6 +315,13 @@ export interface ChoreographyUnit {
   role: LayerRole;
   /** A list's items in reading order, or a drawing's parts in the order they enter. */
   items?: Node[];
+  /**
+   * A timeline's events (D3): a drawing with three or more markers on one line (dots on a
+   * spine): its ground first (the spine, a panel; maybe none), then each marker with the
+   * parts nearest it along the line (its year, its caption). Under `build`, the ground
+   * comes with the slide, then one event per click.
+   */
+  events?: Node[][];
   /** A connector (D4): the units at its ends. It enters right after the later of them. */
   ends?: ChoreographyUnit[];
   /** A connector's end layers (IDs): what it touches, inside those units. */
@@ -304,13 +343,22 @@ const LARGE = new Set(["display", "h1", "h2", "h3", "lead"]);
 const COUNTING_WORDS =
   "thousand|million|billion|trillion|percent|hours|days|weeks|months|years|minutes|seconds|times|people|users";
 const NUMBER = String.raw`^[^\p{L}\d#№]{0,3}(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s?`;
-/** A figure's unit: a symbol, a short unit ("k", "kg", "mph") or a counting word. */
-const FIGURE = new RegExp(
-  `${NUMBER}(?:[%×x+]|°\\s?[CF]?|\\p{L}{1,3}|(?:${COUNTING_WORDS}))?$`,
+/**
+ * A figure's unit: a symbol ("%", "×", "★", "°C"), a short unit ("k", "kg", "mph"), maybe
+ * "and more" ("50K+") or squared ("120 m²"), or a counting word; then maybe per something
+ * ("$9/mo", "$9 / month"). Not "m2": count-up counts every digit, the unit's too.
+ */
+const UNIT = String.raw`(?:[%×x+★]|°\s?[CF]?|\p{L}{1,3}[+²³]?|(?:${COUNTING_WORDS}))`;
+const PER = String.raw`(?:\s?\/\s?\p{L}{1,6})?`;
+const FIGURE = new RegExp(`${NUMBER}(?:${UNIT}?${PER})?$`, "iu");
+/**
+ * In the display style (the big-number style), any one word, after a unit or not: "70
+ * cherries", "99.9% uptime", "1.5M users", "3× faster".
+ */
+const DISPLAY_FIGURE = new RegExp(
+  String.raw`${NUMBER}(?:${UNIT}?${PER}(?:\s\p{L}{1,12})?|\p{L}{1,12})?$`,
   "iu",
 );
-/** In the display style (the big-number style), any one word: "70 cherries". */
-const DISPLAY_FIGURE = new RegExp(`${NUMBER}(?:[%×x+]|°\\s?[CF]?|\\p{L}{1,12})?$`, "iu");
 /** An all-caps abbreviation leading a figure: "COP 3.5", "USD 4.2M". */
 const ABBREVIATION = /^\p{Lu}{2,4}\s(?=[^\s\p{L}]{0,3}\d)/u;
 /** A number with a decimal part or anything after it (a unit). */
@@ -355,8 +403,18 @@ const LED_BY_NUMBER = /^[^\p{L}\d]{0,3}\d[\d.,]*\s+\p{L}\D*$/u;
 const CODE = /\p{L}[\p{L}\d]*[-‐–]\d[\w-]*|\p{L}+\d[\w-]*/u;
 /** Each number in a text: a well-formed number counts once ("1,200" is one). */
 const NUMBERS = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g;
-/** A number a word before it names ("Phase 3", "Step 2", "Chapter #4"). */
-const NAMED_NUMBER = /^\p{L}+\s+[#№]?\d+[.:)]?$/u;
+/** A number a word before it names ("Phase 3", "Step 2", "Chapter #4", "Lv. 5"). */
+const NAMED_NUMBER = /^\p{L}+\.?\s+[#№]?\d+[.:)]?$/u;
+/** A unit squared or cubed with a digit: "120 m2", "5 cm3". */
+const UNIT_DIGIT = /\d\s?\p{L}{1,3}[23]$/u;
+/** A rank: "#1", "№ 3". */
+const RANK = /^[#№]\s?\d+$/u;
+/** A number joined to the word it describes: "12-month", "30-day trial". */
+const HYPHENATED = /\d[-‐–]\p{L}/u;
+/** Words before the number: "Up to 40%", "Over 1M", "From $9". */
+const LED_BY_WORDS = /^(\p{L}[^\d]*?)\s*[^\p{L}\d\s]{0,3}\d/u;
+/** A figure (its sign, number and unit) and the words after it: "99.9% uptime". */
+const WORDS_AFTER = new RegExp(String.raw`${NUMBER}(?:${UNIT}?${PER})?\s(\p{L}.*)$`, "iu");
 /** Styles a heading led by a number is set in (display is the big-number style: any word). */
 const HEADING_STYLES = new Set(["h1", "h2", "h3"]);
 
@@ -366,7 +424,11 @@ const HEADING_STYLES = new Set(["h1", "h2", "h3"]);
  * by a number needs its style (`countUpMisfit`).
  */
 function notFigure(t: string): string | undefined {
-  if (NUMBERED_LABEL.test(t)) return "a step's number with its words, not a figure";
+  if (NUMBERED_LABEL.test(t)) {
+    return /^\s*[#№]/u.test(t)
+      ? `a rank ("${t}"), not a quantity: it would count up from "#0"`
+      : "a step's number with its words, not a figure";
+  }
   if (ZERO_PADDED.test(t)) return `a zero-padded label ("${t}"): counting it up drops its zeros`;
   if (DECADE.test(t)) return "a decade: counting it up from 0 looks broken";
   if (YEAR.test(t) && !COUNTED.test(t) && !(FIGURE.test(t) && !/^\d+$/.test(t))) {
@@ -412,6 +474,10 @@ export function countUpMisfit(text: string, style?: string): string | undefined 
   if (!/\d/.test(t) || isFigure(t, style === "display")) return undefined;
   const why = notFigure(t);
   if (why) return why;
+  if (UNIT_DIGIT.test(t)) {
+    const unit = /\p{L}{1,3}[23]$/u.exec(t)?.[0] ?? "";
+    return `a unit with a digit ("${unit}"): count-up counts every number, the unit's too ("${unit.slice(0, -1)}0"); write it with ² or ³`;
+  }
   const code = CODE.exec(t)?.[0];
   if (code) return `a code or a name ("${code}"): its digits aren't a quantity`;
   const numbers = t.match(NUMBERS) ?? [];
@@ -419,10 +485,25 @@ export function countUpMisfit(text: string, style?: string): string | undefined 
     return `every number in it counts up at once (${numbers.join(" and ")}), so mid-count it reads as other numbers`;
   }
   if (NAMED_NUMBER.test(t)) return `a label ("${t}"): its number names it, not a quantity`;
+  if (RANK.test(t)) return `a rank ("${t}"), not a quantity: it would count up from "#0"`;
+  if (STEP_NUMBER.test(t)) return `a lone digit ("${t}") reads as a step's number, not a figure`;
+  if (HYPHENATED.test(t)) {
+    return `a number joined to its word ("${t}"): it describes something, it isn't a quantity`;
+  }
+  const lead = LED_BY_WORDS.exec(t)?.[1];
+  if (lead) {
+    return `words before the number ("${lead}"): a figure counts up when it leads its text; set "${lead}" in a text of its own`;
+  }
   if (style !== undefined && HEADING_STYLES.has(style) && LED_BY_NUMBER.test(t)) {
     return 'a heading led by a number: it would read "0 …" while it counts';
   }
-  return "a number among words, not a figure: only one number with a symbol or a short unit counts up (in the display style, one word may follow it)";
+  const after = WORDS_AFTER.exec(t)?.[1];
+  if (after) {
+    return /\s/.test(after)
+      ? `words after the figure ("${after}") make it a phrase: a figure is a number with a symbol or a short unit, and in the display style one word may follow it; set the words in a text of their own`
+      : `a word after the figure ("${after}"): only the display style lets one follow it; use that style, or set "${after}" in a text of its own`;
+  }
+  return "not one figure: only one number with a symbol or a short unit counts up (in the display style, one word may follow it)";
 }
 
 const textStyle = (node: ElementNode): string | undefined => {
@@ -945,35 +1026,62 @@ const freeForm = (frame: FrameNode, shown: readonly Node[] = shownOf(frame)): bo
 const LABELS = new Set(["caption", "small", "overline", "label", "eyebrow"]);
 /** Styles a subtitle under a title is set in. */
 const SUBTITLES = new Set(["h2", "h3", "lead"]);
+/** Short enough, in a subtitle style, to mark a part on a drawing ("1969", "Step 1"). */
+const MARK = 8;
 /** Short enough to be a label on a shape, not something to read. */
 const SHORT_LABEL = 24;
 
 /**
- * A label (D1): a label style, or a short text that isn't a heading. Inside a group, a
- * figure is one too ("72%" on a ring chart): it counts up as one of the drawing's parts.
+ * A label (D1): a label style, a symbol in any style ("+", "→"), or a short text that isn't a
+ * heading. Inside a group, a figure is one too ("72%" on a ring chart): it counts up as one
+ * of the drawing's parts; so is a word or two in a subtitle style ("1969" over a dot).
  */
 function isLabel(node: ElementNode, inGroup: boolean): boolean {
   const style = textStyle(node) ?? "body";
-  if (LABELS.has(style)) return true;
   const text = textOf(node);
+  if (LABELS.has(style) || isSymbol(text)) return true;
   if (inGroup && text.length <= 16 && isFigureText(node)) return true;
+  // On a drawing, a word or two in a subtitle style marks a part: "1969" over a dot.
+  if (inGroup && SUBTITLES.has(style) && text.length <= MARK && !/\s\S+\s/.test(text)) {
+    return true;
+  }
   return !HEADINGS.has(style) && style !== "h2" && text.length <= SHORT_LABEL;
 }
+
+/**
+ * A symbol: at most two characters and no letter or digit ("+", "→", "=", "×"). Whatever
+ * its style, it's a label (D3): never the slide's title, never a heading. A big "+" between
+ * two boxes joins them; it doesn't head the slide.
+ */
+const isSymbol = (text: string): boolean => {
+  const chars = [...text.trim()];
+  return chars.length > 0 && chars.length <= 2 && !chars.some((c) => /[\p{L}\p{N}]/u.test(c));
+};
+
+/** Words that join two things rather than name one ("vs", "or"). */
+const JOINING_WORD = /^(?:vs\.?|v\.|or|and|then)$/i;
+
+/**
+ * A text that joins the two layers either side of it (D3, D4): a symbol ("→", "+") or a
+ * joining word ("vs"). Between two siblings in a stack, it's their connector.
+ */
+const joinsSiblings = (node: Node): boolean =>
+  isText(node) && (isSymbol(textOf(node)) || JOINING_WORD.test(textOf(node).trim()));
 
 /** Drawn, not text: what a drawing needs two of. */
 const isDrawn = (node: Node): boolean => node.kind === "frame" || !isText(node);
 
 /**
- * A callout group (D3, D4): a free-form frame with no look whose only drawn parts are lines,
- * with their labels ("Heat in" over its arrow). It points at something, like a line does,
- * so it waits for what its lines touch.
+ * A callout group (D3, D4): a frame with no look whose only drawn parts are lines, with
+ * their labels ("Heat in" over its arrow), laid out any way (free, or an arrow over its
+ * label in a column). It points at something, like a line does, so it waits for what its
+ * lines touch.
  */
 function isCallout(frame: FrameNode): boolean {
   const shown = shownOf(frame);
   return (
     !hasLook(frame) &&
     shown.length > 0 &&
-    freeForm(frame, shown) &&
     shown.some(isLine) &&
     shown.every((c) => isLine(c) || (isText(c) && isLabel(c, true)))
   );
@@ -1112,9 +1220,15 @@ function flowOrder(
   const firstRest = rest.reduce((m, n) => Math.min(m, paint(n)), Number.POSITIVE_INFINITY);
   const byColumn = (a: Node, b: Node) =>
     column(a) - column(b) || (a.position?.y ?? 0) - (b.position?.y ?? 0) || paint(a) - paint(b);
-  const band = extentOf ? rowBands(rest, extentOf) : undefined;
+  const band = extentOf
+    ? rowBands(rest, extentOf, () => new Set(linePasses(frame, extentOf).keys()))
+    : undefined;
+  const ring = extentOf && !band ? ringOrder(rest, extentOf) : undefined;
   const flow = [...rest].sort(
-    (a, b) => (band ? (band.get(a) ?? 0) - (band.get(b) ?? 0) : 0) || byColumn(a, b),
+    (a, b) =>
+      (band ? (band.get(a) ?? 0) - (band.get(b) ?? 0) : 0) ||
+      (ring ? (ring.get(a) ?? 0) - (ring.get(b) ?? 0) : 0) ||
+      byColumn(a, b),
   );
   return [
     ...wide.filter((n) => paint(n) < firstRest),
@@ -1123,37 +1237,249 @@ function flowOrder(
   ];
 }
 
+/** A line's tip this far (stage pixels) outside a layer starts or ends beyond it. */
+const PAST = 8;
+
+/** Whether `p` lies more than `PAST` outside `r` (squared: no square root per check). */
+const beyond = (p: { x: number; y: number }, r: Rect) => {
+  const dx = Math.max(r.x - p.x, 0, p.x - (r.x + r.width));
+  const dy = Math.max(r.y - p.y, 0, p.y - (r.y + r.height));
+  return dx * dx + dy * dy > PAST * PAST;
+};
+
+/** Whether the segment from `a` to `b` crosses `r` (Liang-Barsky clipping). */
+function crosses(a: { x: number; y: number }, b: { x: number; y: number }, r: Rect): boolean {
+  let [t0, t1] = [0, 1];
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const sides: [number, number][] = [
+    [-dx, a.x - r.x],
+    [dx, r.x + r.width - a.x],
+    [-dy, a.y - r.y],
+    [dy, r.y + r.height - a.y],
+  ];
+  for (const [p, q] of sides) {
+    if (p === 0) {
+      if (q < 0) return false;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
+/**
+ * The layers a free line passes through (D3, D5): it crosses them and both its tips lie
+ * beyond them (a timeline's dots on its spine, stations on a route). They're on the line,
+ * not at its ends: markers, which read with the line and move with it.
+ */
+function onALine(nodes: readonly Node[], extentOf: (node: Node) => Extent): Map<Node, Node> {
+  const on = new Map<Node, Node>();
+  const lines = nodes.filter(isLine);
+  if (lines.length === 0) return on;
+  // Linear: the layers near a line come from a spatial index, sampled along it a cell at a
+  // time (a line longer than 64 cells, far past any stage, is no one's spine).
+  const index = spatialIndex<{ node: Node; rect: Rect }>(NEAR_CELL, 0);
+  for (const n of nodes) {
+    if (isLine(n) || isText(n) || joins(n)) continue;
+    index.add(inkRect(n, extentOf(n)), { node: n, rect: inkRect(n, extentOf(n)) });
+  }
+  for (const line of lines) {
+    const [a, b] = lineTips(line as ElementNode, inkRect(line, extentOf(line)));
+    if (!a || !b) continue;
+    const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / NEAR_CELL);
+    if (!Number.isFinite(steps) || steps > 64) continue;
+    const seen = new Set<readonly unknown[]>();
+    for (let i = 0; i <= steps; i++) {
+      const t = steps === 0 ? 0 : i / steps;
+      const cell = index.at({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
+      if (seen.has(cell)) continue;
+      seen.add(cell);
+      for (const { node, rect } of cell) {
+        if (on.has(node) || !beyond(a, rect) || !beyond(b, rect)) continue;
+        if (crosses(a, b, rect)) on.set(node, line);
+      }
+    }
+  }
+  return on;
+}
+
+/**
+ * `onALine` over a frame's free layers, read once per frame and reading: the frame's own
+ * estimated extent (an object of that reading's sizes, D0) tells one reading from another.
+ */
+const passesRead = new WeakMap<FrameNode, { reading: Extent; on: Map<Node, Node> }>();
+function linePasses(frame: FrameNode, extentOf: (node: Node) => Extent): Map<Node, Node> {
+  const reading = extentOf(frame);
+  const known = passesRead.get(frame);
+  if (known && known.reading === reading && reading !== NO_EXTENT) return known.on;
+  const on = onALine(
+    shownOf(frame).filter((n) => isFreeLayer(n, frame.layout)),
+    extentOf,
+  );
+  passesRead.set(frame, { reading, on });
+  return on;
+}
+
+/**
+ * A timeline's events (D3), when three or more markers sit on one line: each marker with the
+ * parts nearest it along the line (its year, its caption, its card), in drawing order; what
+ * spans half the line or more (the spine, a panel) is the ground, first.
+ */
+function timelineEvents(
+  frame: FrameNode,
+  items: readonly Node[],
+  extentOf: (node: Node) => Extent,
+): Node[][] | undefined {
+  const mine = new Set(items);
+  const on = new Map(
+    [...linePasses(frame, extentOf)].filter(([n, line]) => mine.has(n) && mine.has(line)),
+  );
+  const count = new Map<Node, number>();
+  for (const line of on.values()) count.set(line, (count.get(line) ?? 0) + 1);
+  const [spine, most] = [...count].reduce<[Node | undefined, number]>(
+    (best, [line, n]) => (n > best[1] ? [line, n] : best),
+    [undefined, 0],
+  );
+  if (!spine || most < TIMELINE_EVENTS) return undefined;
+  const run = inkRect(spine, extentOf(spine));
+  const [a, b] = lineTips(spine as ElementNode, run);
+  if (!a || !b) return undefined;
+  const across = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
+  const length = across ? Math.abs(b.x - a.x) : Math.abs(b.y - a.y);
+  const along = (n: Node) => {
+    const r = inkRect(n, extentOf(n));
+    return across
+      ? { mid: r.x + r.width / 2, size: r.width }
+      : { mid: r.y + r.height / 2, size: r.height };
+  };
+  const markers = items.filter((n) => on.get(n) === spine);
+  const ground: Node[] = [];
+  const events = new Map<Node, Node[]>(markers.map((m) => [m, []]));
+  for (const n of items) {
+    const at = along(n);
+    if (n === spine || at.size >= length / 2) {
+      ground.push(n);
+      continue;
+    }
+    let nearest = markers[0];
+    for (const m of markers) {
+      if (Math.abs(along(m).mid - at.mid) < Math.abs(along(nearest ?? m).mid - at.mid)) nearest = m;
+    }
+    if (nearest) events.get(nearest)?.push(n);
+  }
+  return [ground, ...events.values()];
+}
+
+/** Parts on a ring at most this far off its mean radius (share of it) read round it. */
+const RING_SPREAD = 0.2;
+
+/**
+ * A ring (D3): four or more drawn layers whose middles lie on a circle round their centre
+ * (each within `RING_SPREAD` of the mean radius, no gap between neighbours over twice an
+ * even share of the turn), none holding the centre. A cycle reads clockwise from the top,
+ * not by columns (left node, top, bottom, right). Texts and other layers go with the
+ * nearest part by angle; anything near the centre (a hub label) comes first. Only when the
+ * canvas has no rows: a 2×2 grid's corners lie on a circle too.
+ */
+function ringOrder(
+  nodes: readonly Node[],
+  extentOf: (node: Node) => Extent,
+): Map<Node, number> | undefined {
+  const centreOf = (n: Node) => {
+    const r = inkRect(n, extentOf(n));
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, r };
+  };
+  const parts = nodes.filter((n) => !isText(n) && !joins(n)).map((n) => ({ n, ...centreOf(n) }));
+  if (parts.length < 4) return undefined;
+  const cx = parts.reduce((s, p) => s + p.x, 0) / parts.length;
+  const cy = parts.reduce((s, p) => s + p.y, 0) / parts.length;
+  const radii = parts.map((p) => Math.hypot(p.x - cx, p.y - cy));
+  const mean = radii.reduce((s, r) => s + r, 0) / radii.length;
+  if (mean === 0 || radii.some((r) => Math.abs(r - mean) > RING_SPREAD * mean)) return undefined;
+  if (parts.some((p) => distanceTo({ x: cx, y: cy }, p.r) === 0)) return undefined;
+  // Clockwise from the top: 0 at 12 o'clock, growing to the right (y grows down).
+  const angle = (x: number, y: number) => {
+    const a = Math.atan2(x - cx, cy - y);
+    return a < 0 ? a + 2 * Math.PI : a;
+  };
+  const angles = parts.map((p) => angle(p.x, p.y)).sort((a, b) => a - b);
+  const even = (2 * Math.PI) / parts.length;
+  for (let i = 0; i < angles.length; i++) {
+    const next = i + 1 < angles.length ? (angles[i + 1] ?? 0) : (angles[0] ?? 0) + 2 * Math.PI;
+    if (next - (angles[i] ?? 0) > 2 * even) return undefined;
+  }
+  // Start at the part nearest 12 o'clock (a tad left of it still counts as the top).
+  const turn = (a: number) => (a + even / 2) % (2 * Math.PI);
+  const rank = new Map<Node, number>();
+  for (const n of nodes) {
+    const c = centreOf(n);
+    const far = Math.hypot(c.x - cx, c.y - cy);
+    rank.set(n, far < mean / 2 ? -1 : turn(angle(c.x, c.y)));
+  }
+  return rank;
+}
+
+/** Markers on one line that make a drawing a timeline, built event by event (D3). */
+const TIMELINE_EVENTS = 3;
+
 /** Rows this far apart (stage pixels, edge to edge) read one after the other (D3). */
 const ROW_GAP = FLOW_COLUMN;
 
 /**
  * The rows a canvas's layers fall into (D3), when they fall into two or more: the bands its
  * drawn layers (not its texts, lines or callout groups) make top to bottom, each at least
- * `ROW_GAP` below the one above, no layer reaching across a gap. Texts, lines and callout
+ * `ROW_GAP` below the one above, no layer reaching across a gap, each with two or more
+ * parts, and each sharing a column with the next (parallel rows). Texts, lines and callout
  * groups belong to the row their middle is in, else the nearest (a note under a box goes
- * with the box's row). Undefined when there's one band: the canvas reads by columns only.
+ * with the box's row). Markers on a line (a timeline's dots on its spine) aren't a row:
+ * they're the line's. Undefined when there's one band: the canvas reads by columns only.
  * **Why rows first:** a two-row diagram read by columns interleaved its rows ("Natural
  * infection" in the second row came between "Dendritic cell" and "T cell" in the first).
  */
 function rowBands(
   nodes: readonly Node[],
   extentOf: (node: Node) => Extent,
+  markersOf: () => ReadonlySet<Node> = () => new Set(),
 ): Map<Node, number> | undefined {
   const span = (n: Node) => {
     const top = n.position?.y ?? 0;
-    return { top, bottom: top + extentOf(n).height };
+    const left = n.position?.x ?? 0;
+    const { width, height } = extentOf(n);
+    return { top, bottom: top + height, left, right: left + width };
   };
-  const formers = nodes
+  type Former = { n: Node; top: number; bottom: number; left: number; right: number };
+  const bandsOf = (formers: Former[]) => {
+    const bands: { top: number; bottom: number; parts: Former[] }[] = [];
+    for (const f of formers) {
+      const last = bands.at(-1);
+      if (last && f.top < last.bottom + ROW_GAP) {
+        last.bottom = Math.max(last.bottom, f.bottom);
+        last.parts.push(f);
+      } else bands.push({ top: f.top, bottom: f.bottom, parts: [f] });
+    }
+    return bands;
+  };
+  const drawn = nodes
     .filter((n) => !isText(n) && !joins(n))
     .map((n) => ({ n, ...span(n) }))
     .sort((a, b) => a.top - b.top);
-  const bands: { top: number; bottom: number }[] = [];
-  for (const f of formers) {
-    const last = bands.at(-1);
-    if (last && f.top < last.bottom + ROW_GAP) last.bottom = Math.max(last.bottom, f.bottom);
-    else bands.push({ top: f.top, bottom: f.bottom });
-  }
+  // Markers only take bands away: with one band, there are no rows to look for.
+  if (bandsOf(drawn).length < 2) return undefined;
+  const markers = markersOf();
+  const bands = bandsOf(drawn.filter((f) => !markers.has(f.n)));
   if (bands.length < 2) return undefined;
+  // Rows are parallel: two or more parts each (a staircase's steps are one part a band),
+  // and each row has a part above or below one of the next's (an alternating timeline's
+  // cards above and below never share a column: it reads left to right).
+  if (bands.some((b) => b.parts.length < 2)) return undefined;
+  const stacked = (a: Former, b: Former) => a.left < b.right && b.left < a.right;
+  for (let i = 1; i < bands.length; i++) {
+    const up = bands[i - 1]?.parts ?? [];
+    if (!(bands[i]?.parts ?? []).some((b) => up.some((a) => stacked(a, b)))) return undefined;
+  }
   const rowOf = new Map<Node, number>();
   for (const n of nodes) {
     const { top, bottom } = span(n);
@@ -1341,6 +1667,26 @@ function lineEnds(
   frame: FrameNode,
   shown: readonly Node[],
   extentOf: (node: Node) => Extent,
+  placeOf?: (node: Node) => Rect | undefined,
+): Map<Node, LineEnd[]> {
+  // Read once per frame and reading (choreography and lint both ask), for the whole frame.
+  const reading = extentOf(frame);
+  const known = endsRead.get(frame);
+  const whole = shown.length === shownOf(frame).length && reading !== NO_EXTENT;
+  if (whole && known?.reading === reading && known.placed === Boolean(placeOf)) return known.ends;
+  const ends = readLineEnds(frame, shown, extentOf, placeOf);
+  if (whole) endsRead.set(frame, { reading, placed: Boolean(placeOf), ends });
+  return ends;
+}
+const endsRead = new WeakMap<
+  FrameNode,
+  { reading: Extent; placed: boolean; ends: Map<Node, LineEnd[]> }
+>();
+function readLineEnds(
+  frame: FrameNode,
+  shown: readonly Node[],
+  extentOf: (node: Node) => Extent,
+  placeOf?: (node: Node) => Rect | undefined,
 ): Map<Node, LineEnd[]> {
   const ends = new Map<Node, LineEnd[]>();
   const free = shown.filter((c) => isFreeLayer(c, frame.layout));
@@ -1374,11 +1720,19 @@ function lineEnds(
       if (box.width === 0 && box.height === 0) continue;
       tips = lineTips(joiner, box);
     } else {
-      // A callout group's lines, placed in this frame: the group's position, then theirs.
-      const lines = shownOf(joiner as FrameNode).filter(isLine);
+      // A callout group's lines, placed in this frame: the group's position, then theirs
+      // (laid out by the group's stack, where it has one: positions there are ignored).
+      const group = joiner as FrameNode;
+      const lines = shownOf(group).filter(isLine);
       const dx = joiner.position?.x ?? 0;
       const dy = joiner.position?.y ?? 0;
-      tips = lines.flatMap((l) => lineTips(l, rectOf(l), dx, dy));
+      const at = placeOf?.(group);
+      tips = lines.flatMap((l) => {
+        const placed = group.layout.mode !== "absolute" ? placeOf?.(l) : undefined;
+        if (!at || !placed || isFreeLayer(l, group.layout)) return lineTips(l, rectOf(l), dx, dy);
+        const box = { ...placed, x: placed.x - at.x, y: placed.y - at.y };
+        return lineTips(l, box, dx, dy);
+      });
     }
     const found: LineEnd[] = [];
     for (const at of tips) {
@@ -1436,22 +1790,43 @@ const textBox = (node: Node, extent: Extent): Rect => {
 };
 
 /**
+ * A label between two parts sits about as near each, by its ink (stage pixels, edge to
+ * edge): the farther at most twice the nearer, give or take this much ("vs" 15 px from one
+ * card and 27 from the other; "+" 35 px from each box). Nearer one than that, it's that
+ * one's: a caption 8 px under its box and 24 px over the next, a label 12 px right of its
+ * box and 60 px short of the next, a legend's text 10 px from its swatch; touching one and
+ * not the other, too.
+ */
+const BETWEEN_SLACK = 4;
+
+/**
  * The two parts a short label sits between (D3), if it does: its middle lies between them
  * along the axis that separates them (one ends before it, the other starts after), within
  * their span along the other axis, and its box is within `CONNECTOR_REACH` of each ("vs"
- * between two boxes). The pair nearest the label wins.
+ * between two boxes). Only when it's nobody's own: not on a part (a badge on a tile), about
+ * as near each of the two by its ink (`BETWEEN_SLACK`: a caption 8 px under its box is its
+ * box's), the nearest part one of them, and no third part nearer than either (a value over
+ * a short column sits between its neighbours, but its own column is nearer).
  */
 function partsAround(
-  box: Rect,
+  label: Node,
+  extent: Extent,
   candidates: readonly { node: Node; rect: Rect }[],
 ): [Node, Node] | undefined {
-  const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const box = textBox(label, extent);
+  const ink = inkRect(label, extent);
+  const mid = { x: ink.x + ink.width / 2, y: ink.y + ink.height / 2 };
   const near = candidates
-    .map((c) => ({ ...c, gap: gapBetween(box, c.rect) }))
-    .filter((c) => c.gap <= CONNECTOR_REACH);
+    .filter((c) => gapBetween(box, c.rect) <= CONNECTOR_REACH)
+    .map((c) => ({ ...c, gap: gapBetween(ink, c.rect) }))
+    .sort((a, b) => a.gap - b.gap);
+  const nearest = near[0];
+  if (!nearest) return undefined;
+  if (near.some((c) => distanceTo(mid, c.rect) === 0)) return undefined;
   let best: { pair: [Node, Node]; gap: number } | undefined;
   for (const a of near) {
     for (const b of near) {
+      if (a !== nearest && b !== nearest) continue;
       const across =
         a.rect.x + a.rect.width <= mid.x &&
         mid.x <= b.rect.x &&
@@ -1463,6 +1838,9 @@ function partsAround(
         mid.x >= Math.min(a.rect.x, b.rect.x) &&
         mid.x <= Math.max(a.rect.x + a.rect.width, b.rect.x + b.rect.width);
       if (!across && !down) continue;
+      const farther = Math.max(a.gap, b.gap);
+      if (farther > 2 * Math.min(a.gap, b.gap) + BETWEEN_SLACK) continue;
+      if (near.some((c) => c !== a && c !== b && c.gap < farther)) continue;
       const gap = a.gap + b.gap;
       if (!best || gap < best.gap) best = { pair: [a.node, b.node], gap };
     }
@@ -1481,9 +1859,12 @@ function drawingOrder(
   parts: readonly Node[],
   extentOf: (node: Node) => Extent,
   wide: (node: Node) => boolean,
+  placeOf?: (node: Node) => Rect | undefined,
 ): { items: Node[]; links: DrawingLink[] } {
   // A line spanning the frame is an axis, ordered by paint, even when its ends touch parts.
-  const ends = new Map([...lineEnds(frame, parts, extentOf)].filter(([line]) => !wide(line)));
+  const ends = new Map(
+    [...lineEnds(frame, parts, extentOf, placeOf)].filter(([line]) => !wide(line)),
+  );
   // The ground (D3): a part painted behind two or more others, holding them (a tank behind
   // its layers of sand and water). It enters first, whatever its column.
   const grounds = groundsOf(frame, parts, extentOf);
@@ -1596,7 +1977,8 @@ function drawingOrder(
     // A short label between two parts ("vs" between two boxes) names them both.
     if (isLabel(label as ElementNode, true)) {
       const pair = partsAround(
-        textBox(label, extentOf(label)),
+        label,
+        extentOf(label),
         near.map((c) => ({ node: c.host.node, rect: c.host.rect })),
       );
       if (pair) between.set(label, pair);
@@ -1709,6 +2091,7 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
   const structure = structureReader();
   const boxOf = (node: Node): Box => boxes.get(node.id) ?? NO_BOX;
   const extentOf = (node: Node): Extent => extents.get(node.id) ?? NO_EXTENT;
+  const placeOf = (node: Node): Rect | undefined => places.get(node.id);
   const backdrop = (node: Node, parent: FrameNode) => isBackdrop(node, parent, boxOf(node), stage);
   const sized = (node: Node, min: number) => {
     const { width, height, exact } = boxOf(node);
@@ -1760,7 +2143,7 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
 
   /** A drawing unit (D2): a frame of parts, or a canvas's picture. */
   const drawing = (frame: FrameNode, shown: readonly Node[], picture: boolean) => {
-    const { items, links } = drawingOrder(frame, shown, extentOf, spanning(frame));
+    const { items, links } = drawingOrder(frame, shown, extentOf, spanning(frame), placeOf);
     // The strongest role inside: a group counts as a visual, a big figure as the number. A
     // frame of its own is a visual at least (D127 §13); a picture of small loose shapes is
     // still an accent.
@@ -1775,6 +2158,8 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
     const unit: ChoreographyUnit = { node: frame, role, items, drawing: true };
     if (picture) unit.picture = true;
     if (links.length > 0) unit.links = links;
+    const events = timelineEvents(frame, items, extentOf);
+    if (events) unit.events = events;
     units.push(unit);
   };
 
@@ -1805,15 +2190,18 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
               extentOf,
             ).filter((c) => !grounds.has(c)),
           ];
-    // A short label between two layers ("vs" between two cards) comes after both (D3).
+    // A short label between two layers ("vs" between two cards) joins them: it enters
+    // right after the later, as a connector does (D3, D4).
+    const between = new Map<Node, Node[]>();
     if (frame !== slide.root) {
       const layers = shown
         .filter((c) => isDrawn(c) && !joins(c) && !grounds.has(c) && isFreeLayer(c, frame.layout))
         .map((c) => ({ node: c, rect: inkRect(c, extentOf(c)) }));
       for (const label of shown) {
         if (!isText(label) || !isFreeLayer(label, frame.layout) || !isLabel(label, true)) continue;
-        const pair = partsAround(textBox(label, extentOf(label)), layers);
+        const pair = partsAround(label, extentOf(label), layers);
         if (!pair) continue;
+        between.set(label, pair);
         const last = Math.max(...pair.map((n) => order.indexOf(n)));
         const at = order.indexOf(label);
         if (at < last) {
@@ -1822,7 +2210,7 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
         }
       }
     }
-    const ends = lineEnds(frame, shown, extentOf);
+    const ends = lineEnds(frame, shown, extentOf, placeOf);
     const inPicture = new Set(shown.filter((c) => !backdrop(c, frame) && parts.isPart(c, false)));
     // A line touching anything outside the picture connects units, not parts.
     for (const [line, e] of ends) {
@@ -1838,23 +2226,29 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
         placed = true;
       } else if (joins(child) && ends.has(child)) {
         connector(child, frame, endLayers(ends.get(child) ?? []));
+      } else if (between.has(child)) {
+        connector(child, frame, between.get(child) ?? []);
       } else {
         visit(child, frame);
       }
     }
   };
 
-  /** A stack's lines between two siblings of the same kind (an arrow in a row of steps). */
+  /**
+   * A stack's lines between two siblings of the same kind (an arrow in a row of steps), and
+   * its texts joining them ("→" or "vs" between two cards).
+   */
   const stackLinks = (frame: FrameNode, shown: readonly Node[]) => {
     const links = new Map<Node, Node[]>();
     if (frame.layout.mode !== "stack") return links;
+    const link = (n: Node | undefined) => n && (isLine(n) || joinsSiblings(n));
     shown.forEach((child, i) => {
-      if (!isLine(child) || isFreeLayer(child, frame.layout)) return;
+      if (!link(child) || isFreeLayer(child, frame.layout)) return;
       const before = shown[i - 1];
       const after = shown[i + 1];
-      if (!before || !after || isLine(before) || isLine(after)) return;
+      if (!before || !after || link(before) || link(after)) return;
       if (isFreeLayer(before, frame.layout) || isFreeLayer(after, frame.layout)) return;
-      if (kindOf(before) === kindOf(after) && alongStack(child, frame)) {
+      if (kindOf(before) === kindOf(after) && (!isLine(child) || alongStack(child, frame))) {
         links.set(child, [before, after]);
       }
     });
@@ -2061,7 +2455,7 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
     const links = stackLinks(frame, shown);
     for (const child of flowOrder(frame, shown, spanning(frame))) {
       const ends = links.get(child);
-      if (ends && isLine(child)) connector(child, frame, ends);
+      if (ends) connector(child, frame, ends);
       else visit(child, frame);
     }
   };
@@ -2087,7 +2481,9 @@ function readSlide(slide: Slide, stage: Deck["stage"], theme: Theme): SlideReadi
         if (owner && owner !== unit) found.add(owner);
       }
       unit.ends = [...found];
-      unit.touches = layers.map((l) => l.id);
+      // What a line touches can't drift from under it (D5); a joining text ("vs") isn't
+      // drawn onto them, so they're free to.
+      if (joins(unit.node)) unit.touches = layers.map((l) => l.id);
     }
   }
   return { units, boxes, extents, places, parents, alike };
@@ -2211,27 +2607,9 @@ export function slideGeometry(
   const boxes = layerBoxes(slide, stage, theme);
   const extents = layerExtents(slide, stage, theme, boxes);
   const places = layerPlaces(slide, stage, theme, boxes, extents);
-  const extentOf = (node: Node): Extent => extents.get(node.id) ?? NO_EXTENT;
   const nodes = new Map<string, Node>();
-  const connectors = new Map<string, string[]>();
-  for (const { node } of walkNodes(slide.root)) {
-    nodes.set(node.id, node);
-    if (node.kind !== "frame" || node.hidden) continue;
-    const shown = shownOf(node);
-    if (!shown.some(joins)) continue;
-    for (const [line, [a, b]] of lineEnds(node, shown, extentOf)) {
-      const at = endLayers([a ?? {}]);
-      const to = endLayers([b ?? {}]);
-      // A line touching a layer at either end (an arrow whose tip is on a dot, its tail on
-      // nothing) is tied to it too: either drifting, the tip leaves it (D5).
-      if (at.length > 0 || to.length > 0) {
-        connectors.set(
-          line.id,
-          [...at, ...to].map((n) => n.id),
-        );
-      }
-    }
-  }
+  for (const { node } of walkNodes(slide.root)) nodes.set(node.id, node);
+  const connectors = connectorsIn(slide, stage, boxes, extents, places);
   return {
     reach: (id) => {
       const node = nodes.get(id);
@@ -2245,6 +2623,61 @@ export function slideGeometry(
     },
     connectors,
   };
+}
+
+/**
+ * What each free line (or callout group) is drawn onto (D5), for loops: lint's and
+ * choreography's one reading (D128). At each end, the part it touches, within
+ * `CONNECTOR_REACH`, else the label there; and the parts it passes through (a timeline's
+ * dots on its spine), which then stand for its ends' labels. Never the ground or a backdrop
+ * it lies on: they hold everything, so they'd tie the whole slide (an end on one names
+ * nothing). Line ID → the IDs of those layers.
+ */
+function connectorsIn(
+  slide: Slide,
+  stage: Deck["stage"],
+  boxes: ReadonlyMap<string, Box>,
+  extents: ReadonlyMap<string, Extent>,
+  places: ReadonlyMap<string, Rect>,
+): Map<string, string[]> {
+  const extentOf = (node: Node): Extent => extents.get(node.id) ?? NO_EXTENT;
+  const placeOf = (node: Node): Rect | undefined => places.get(node.id);
+  const connectors = new Map<string, string[]>();
+  for (const { node } of walkNodes(slide.root)) {
+    if (node.kind !== "frame" || node.hidden) continue;
+    const shown = shownOf(node);
+    if (!shown.some(joins)) continue;
+    const grounds = groundsOf(node, shown, extentOf);
+    const under = (n: Node | undefined) =>
+      n !== undefined && (grounds.has(n) || isBackdrop(n, node, boxes.get(n.id) ?? NO_BOX, stage));
+    const through = [...linePasses(node, extentOf)].filter(([n]) => !under(n));
+    const markersOf = new Map<Node, Node[]>();
+    for (const [marker, line] of through) {
+      const list = markersOf.get(line);
+      if (list) list.push(marker);
+      else markersOf.set(line, [marker]);
+    }
+    const atEnds = lineEnds(node, shown, extentOf, placeOf);
+    for (const line of new Set([...atEnds.keys(), ...markersOf.keys()])) {
+      const ends = atEnds.get(line) ?? [];
+      const markers = markersOf.get(line) ?? [];
+      const joined = new Set<Node>();
+      for (const end of ends) {
+        // An end on a part names the part (the ground under it: nothing); on no part, the
+        // label there; on a line passing through markers, the markers alone.
+        if (end.solid) {
+          if (!under(end.solid)) joined.add(end.solid);
+        } else if (end.text && markers.length === 0) joined.add(end.text);
+      }
+      for (const marker of markers) joined.add(marker);
+      if (joined.size > 0)
+        connectors.set(
+          line.id,
+          [...joined].map((n) => n.id),
+        );
+    }
+  }
+  return connectors;
 }
 
 /**
@@ -2263,7 +2696,7 @@ function slideTitle(slide: Slide): string | undefined {
     if (node.type !== "text") return;
     const style = textStyle(node) ?? "body";
     const level = HEADINGS.has(style) ? 0 : style === "h2" ? 1 : -1;
-    if (level < 0 || isFigure(textOf(node), style === "display")) return;
+    if (level < 0 || isFigure(textOf(node), style === "display") || isSymbol(textOf(node))) return;
     // A display text led by a number is a big number ("1–2%"), not the slide's title.
     if (style === "display" && LEADING_NUMBER.test(textOf(node))) return;
     headings.push({ id: node.id, level });
@@ -2606,6 +3039,8 @@ interface Slot {
   p: Planned;
   item?: Node;
   paragraph?: number;
+  /** One event of a timeline (D3): these of its parts. */
+  parts?: Node[];
 }
 
 /** The text effect that brings a text's paragraphs in one by one (D130). */
@@ -2864,7 +3299,9 @@ export function choreograph(
 
   const cap = scale.effectsPerLayer ?? Number.POSITIVE_INFINITY;
   // Loops (D5). Tied: a connector, what one touches (all of it: every unit in a step it
-  // points at), a picture (no frame to move as one).
+  // points at), a picture (no frame to move as one), and what a free line is drawn onto,
+  // read as lint reads it (`connectorsIn`, D128): a line, a layer holding or inside what a
+  // line touches, unless it holds the line too (they drift together).
   const touched = new Set<ChoreographyUnit>();
   const nodes = new Map([...walkNodes(slide.root)].map(({ node }) => [node.id, node]));
   const ownerOf = owners(units);
@@ -2877,7 +3314,21 @@ export function choreograph(
       }
     }
   }
-  const tied = (u: ChoreographyUnit) => Boolean(u.ends) || touched.has(u) || u.picture === true;
+  const drawnOnto = new Set<string>();
+  for (const [line, ends] of connectorsIn(slide, deck.stage, boxes, extents, places)) {
+    drawnOnto.add(line);
+    const carriers = new Set<string>();
+    for (let id: string | undefined = line; id; id = parents.get(id)?.id) carriers.add(id);
+    for (const id of ends) {
+      for (let up: string | undefined = id; up; up = parents.get(up)?.id) {
+        if (!carriers.has(up)) drawnOnto.add(up);
+      }
+      const end = nodes.get(id);
+      for (const { node } of end ? walkNodes(end) : []) drawnOnto.add(node.id);
+    }
+  }
+  const tied = (u: ChoreographyUnit) =>
+    Boolean(u.ends) || touched.has(u) || drawnOnto.has(u.node.id) || u.picture === true;
   const size = (n: Node) => {
     const box = boxes.get(n.id);
     return box?.exact ? (box.width ?? 0) * (box.height ?? 0) : 0;
@@ -3026,6 +3477,35 @@ export function choreograph(
   };
 
   /**
+   * A drawing's parts (all, or one event of a timeline), one after another, `$motion.stagger`
+   * apart. One drawing, one feel: when a part would grow past the slide, none of them grows.
+   */
+  const enterParts = (
+    p: Planned,
+    parts: readonly Node[],
+    first: Animation["trigger"],
+    delay?: Time,
+  ) => {
+    const { unit } = p;
+    const all = unit.items ?? parts;
+    const space = unit.picture ? unit.node : parents.get(all[0]?.id ?? "");
+    const shape = settle(partMove(unit.node, unit), unit.node.id, all, space, false, true);
+    parts.forEach((part, i) => {
+      const own = partMove(part, unit);
+      const move =
+        own.effect === "count-up" || fades(part)
+          ? own
+          : shape.steady && atmosphere(part)
+            ? FADE
+            : shape.move;
+      play(
+        part.id,
+        move,
+        i === 0 ? { trigger: first, delay } : { trigger: "withPrevious", delay: "$motion.stagger" },
+      );
+    });
+  };
+  /**
    * A unit's entrance: a drawing part by part, a list staggered by its frame (or one
    * animation per item when an item's effect can't play on the frame: count-up), else one.
    */
@@ -3045,26 +3525,7 @@ export function choreograph(
         });
         return;
       }
-      // One drawing, one feel: when a part would grow past the slide, none of them grows.
-      const space = unit.picture ? unit.node : parents.get(unit.items[0]?.id ?? "");
-      const shape = settle(partMove(unit.node, unit), unit.node.id, unit.items, space, false, true);
-      unit.items.forEach((part, i) => {
-        const own = partMove(part, unit);
-        const move =
-          own.effect === "count-up" || fades(part)
-            ? own
-            : shape.steady && atmosphere(part)
-              ? FADE
-              : shape.move;
-        play(
-          part.id,
-          move,
-          i === 0
-            ? { trigger: first, delay }
-            : { trigger: "withPrevious", delay: "$motion.stagger" },
-        );
-      });
-      return;
+      return enterParts(p, unit.items, first, delay);
     }
     // A text of bullets cascades in, paragraph by paragraph (D130); calm, whole.
     if (paragraphsOf(unit) > 0 && level !== "calm") {
@@ -3118,9 +3579,11 @@ export function choreograph(
           { effect: PARAGRAPH_IN, params: { paragraph: slot.paragraph } },
           { trigger: first },
         )
-      : slot.item
-        ? enterWhole(slot.item, slot.p.entrance, { trigger: first }, slot.p.unit.role)
-        : enter(slot.p, first, delay);
+      : slot.parts
+        ? enterParts(slot.p, slot.parts, first, delay)
+        : slot.item
+          ? enterWhole(slot.item, slot.p.entrance, { trigger: first }, slot.p.unit.role)
+          : enter(slot.p, first, delay);
   // An emphasis grows like an entrance (D6): a pulse that would swell past the stage swells
   // only as far as fits, and flashes when that's too little to see.
   const punchOf = (id: string): Move => {
@@ -3172,15 +3635,32 @@ export function choreograph(
     const points = units.filter((u) => u.role === "body" || u.role === "number").length;
     const diagram = (u: ChoreographyUnit) =>
       u.drawing === true && (u.items ?? []).some((n) => holdsAny(n, (m) => isText(m) || isLine(m)));
+    const timeline = (p: Planned) => p.unit.events !== undefined && level !== "calm";
     const scenery = (p: Planned) =>
-      ["title", "accent", "backdrop"].includes(p.unit.role) ||
+      (["title", "accent", "backdrop"].includes(p.unit.role) && !timeline(p)) ||
       (p.unit.role === "visual" && points === 0 && !diagram(p.unit)) ||
       p.unit === headline ||
       p.unit === caption;
     moments.push(all(inTurn.filter(scenery)));
+    // A timeline's ground (its spine) comes with the slide; its events follow, a click each.
+    for (const p of inTurn.filter(timeline)) {
+      const ground = p.unit.events?.[0] ?? [];
+      if (ground.length > 0) moments[0]?.enter.push({ p, parts: ground });
+    }
     for (const p of inTurn.filter((q) => !scenery(q))) {
       const tail = { punch: p.emphasis ? [p] : [], loop: p.ambient ? [p] : [] };
-      if (p.unit.items && !p.unit.drawing) {
+      if (timeline(p)) {
+        // A timeline, one event per click: a dot with its year and caption (D3).
+        const events = (p.unit.events ?? []).slice(1);
+        events.forEach((parts, i) => {
+          const last = i === events.length - 1;
+          moments.push({
+            enter: [{ p, parts }],
+            punch: last ? tail.punch : [],
+            loop: last ? tail.loop : [],
+          });
+        });
+      } else if (p.unit.items && !p.unit.drawing) {
         // One item per click; an item that's a text of points, one point per click (D130).
         const slots = p.unit.items.flatMap((item): Slot[] => {
           const count = itemParagraphs(p.unit, item);

@@ -411,7 +411,9 @@ describe("the heat pump retest: lint reads where a layer grows, what's a figure,
     expect(misfits("s3", [anim("b", "s3-diagram", "bounce", { repeat: "forever" })])).toEqual([]);
     // A callout group ("Heat in" over its arrow) is a connector too: it never loops.
     const callout = misfits("s3", [anim("b", "s3-g-heat-in", "bounce", { repeat: "forever" })]);
-    expect(callout[0]?.message).toMatch(/"s3-g-heat-in" loops, but it's a connector/);
+    expect(callout[0]?.message).toMatch(
+      /"s3-g-heat-in" loops, but (it's a connector|its end touches)/,
+    );
   });
 });
 

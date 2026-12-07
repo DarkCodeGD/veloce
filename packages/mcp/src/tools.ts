@@ -501,6 +501,20 @@ function invalidArgumentsHint(
   if (tool === "upsert_slide" && stray.includes("index")) {
     return '"index" goes next to "slide", not inside it: { "slide": { … }, "index": 2 } (0 = first). It is the slide\'s position in the deck, so it is an argument of the call, not a property of the slide.';
   }
+  // "index" inside the animation (or a node, or a slide): it belongs to the op.
+  const strayIndex = issues.find(
+    (i) => i.code === "unrecognized_keys" && (i.keys ?? []).includes("index"),
+  );
+  if (tool === "apply_ops" && strayIndex) {
+    const inside = String(strayIndex.path[2] ?? "animation");
+    const op =
+      inside === "node"
+        ? '{ "op": "node.insert", "parentId", "index", "node" }'
+        : inside === "slide"
+          ? '{ "op": "slide.insert", "index", "slide" }'
+          : '{ "op": "animation.insert", "slideId", "index", "animation" }';
+    return `"index" goes on the op, next to "${inside}", not inside it: ${op} (0 = first).`;
+  }
   if (tool === "apply_ops" && stray.includes("start")) {
     return 'In apply_ops an animation says when it starts with "trigger": "onClick" (default: a new step), "withPrevious" or "afterPrevious". "start" is for set_animations steps.';
   }

@@ -7,7 +7,8 @@
  *   none stays still while the others enter (unless the whole drawing is still).
  * - I2: a connector starts no earlier than the later of the layers it touches; a still one
  *   touches only still layers (else it points at nothing until they come).
- * - I3: a drawing never spans more than one click.
+ * - I3: a drawing never spans more than one click; a timeline under build (D3: markers on
+ *   a line) spans one click per event, each event within one, in order.
  * - I4: nothing a connector touches loops, nor a connector, nor a part of a drawing.
  * - I5: the same slide and intent give the same animations.
  * - I6: slides with no drawing or connector keep their choreography (a snapshot, reviewed
@@ -351,6 +352,7 @@ describe("choreography invariants over real decks (D128)", () => {
       "heart",
       "heat-pump-first",
       "heat-pump",
+      "internet",
       "life-of-a-star",
       "lighthouse",
       "rocket-orbit",
@@ -389,9 +391,19 @@ describe("choreography invariants over real decks (D128)", () => {
             `${where}: I1 "${unit.node.id}" leaves ${still.map((n) => n.id).join(", ")} still`,
           );
         }
-        // I3: one click.
+        // I3: one click (a timeline under build: one per event, in order).
         const clicks = new Set(moving.map((t) => t[0]));
-        if (clicks.size > 1) {
+        if (unit.events && where.endsWith(" build")) {
+          let last = -1;
+          for (const event of unit.events) {
+            const at = new Set(leavesOf(event).map((n) => shows(n.id)[0]));
+            const [click = last] = [...at];
+            if (at.size > 1 || click < last) {
+              problems.push(`${where}: I3 "${unit.node.id}" event ${event[0]?.id} out of turn`);
+            }
+            last = click;
+          }
+        } else if (clicks.size > 1) {
           problems.push(`${where}: I3 "${unit.node.id}" spans clicks ${[...clicks].join(", ")}`);
         }
         // I2 inside the drawing.
@@ -1988,7 +2000,7 @@ describe("the heat pump retest (D129): labels beside parts, figures in cards, wh
     );
     // Not a heading: still not a figure, with a plain reason. In display, a figure.
     expect(countUpMisfit("5 tips for choosing a heat pump", "body")).toMatch(
-      /a number among words, not a figure/,
+      /words after the figure \("tips for choosing a heat pump"\) make it a phrase/,
     );
     expect(countUpMisfit("70 cherries", "display")).toBeUndefined();
     // The retest's mixed texts (vaccines deck): each gets the reason that fits it best.
@@ -2332,5 +2344,186 @@ describe("retest 4 (the vaccines deck): labels between parts, rows, one-ended ar
     expect(slideGeometry(slide, vaccines.stage, vaccines.theme).connectors.get("s10-arr")).toEqual([
       "s10-dot",
     ]);
+  });
+});
+
+describe("retest 5 (the internet deck) and the retest-4 review: ties, symbols, timelines", () => {
+  const internet = decks.find(([n]) => n === "internet")?.[1] as Deck;
+  const slideOf = (id: string) =>
+    ({ ...internet.slides.find((s) => s.id === id), motionLevel: undefined }) as Slide;
+  const run = (
+    slide: Slide,
+    motionLevel: Deck["motionLevel"],
+    pacing: "auto" | "build" | "focus",
+    deck = internet,
+  ) => choreograph({ ...deck, motionLevel }, slide, { pacing }).animations;
+  /** Each click's layers, in order: [step][target]. */
+  const clicks = (slide: Slide, animations: Animation[]) =>
+    scheduleSlide({ ...slide, animations }).map((step) => [
+      ...new Set(step.animations.map((a) => a.animation.target)),
+    ]);
+  const free = (x: number, y: number, width: number, height?: number) => ({
+    positioning: "free" as const,
+    position: { x, y },
+    width,
+    ...(height !== undefined && { height }),
+  });
+  const loops = (animations: Animation[]) =>
+    animations.filter((a) => a.repeat === "forever").map((a) => a.target);
+
+  it('5: a symbol is never the title: "+" in h1 between two boxes is a label after both', () => {
+    const slide = slideOf("s3-first");
+    const units = choreographyUnits(slide, internet.stage, internet.theme);
+    expect(units.find((u) => u.role === "title")?.node.id).toBe("s3f-title");
+    const ids = units.map((u) => u.node.id);
+    expect(ids.indexOf("s3f-plus")).toBeGreaterThan(ids.indexOf("s3f-b8"));
+    for (const motionLevel of MOTION_LEVELS) {
+      const steps = clicks(slide, run(slide, motionLevel, "build"));
+      expect(steps[0]?.[0], motionLevel).toBe("s3f-title");
+      // "+" joins b7 and b8: it comes on b8's click, right after it.
+      const b8 = steps.findIndex((s) => s.includes("s3f-b8"));
+      expect(steps[b8]?.includes("s3f-plus"), motionLevel).toBe(true);
+    }
+  });
+
+  it("8: a callout group laid out as a column (an arrow over its label) waits for its part", () => {
+    const slide = slideOf("s3-first");
+    const unit = choreographyUnits(slide, internet.stage, internet.theme).find(
+      (u) => u.node.id === "s3f-callout",
+    );
+    expect(unit?.ends?.map((u) => u.node.id)).toContain("s3f-b8");
+    const steps = clicks(slide, run(slide, "lively", "build"));
+    const b8 = steps.findIndex((s) => s.includes("s3f-b8"));
+    expect(steps[b8]).toContain("s3f-callout");
+    expect(steps.flat()).not.toContain("s3f-call-arrow");
+  });
+
+  it("6: a timeline builds one event per click, each dot with its year and caption", () => {
+    const slide = slideOf("s4");
+    for (const motionLevel of ["subtle", "lively", "absurd"] as const) {
+      const steps = clicks(slide, run(slide, motionLevel, "build"));
+      expect(steps[0], motionLevel).toEqual(expect.arrayContaining(["s4-title", "s4-spine"]));
+      for (const n of [1, 2, 3, 4, 5]) {
+        // The last click also starts the timeline's loop at absurd.
+        expect(steps[n]?.slice(0, 3), `${motionLevel} event ${n}`).toEqual([
+          `s4-d${n}`,
+          `s4-y${n}`,
+          `s4-c${n}`,
+        ]);
+      }
+    }
+  });
+
+  it('7: "→" between two cards in a stack row comes with the later card, never before it', () => {
+    const slide = slideOf("s9");
+    for (const motionLevel of MOTION_LEVELS) {
+      const steps = clicks(slide, run(slide, motionLevel, "build"));
+      const at = (id: string) => steps.findIndex((s) => s.includes(id));
+      expect(at("s9-x1"), motionLevel).toBe(at("s9-c2"));
+      expect(steps[at("s9-c2")]?.indexOf("s9-x1")).toBeGreaterThan(
+        steps[at("s9-c2")]?.indexOf("s9-c2") ?? 99,
+      );
+      expect(at("s9-x2"), motionLevel).toBe(at("s9-c3"));
+    }
+  });
+
+  it("9: a line's joins are what it touches: the dots its spine passes, the box its end is on", () => {
+    const geometry = (id: string) =>
+      slideGeometry(slideOf(id), internet.stage, internet.theme).connectors;
+    // Moved off the drawing (a spine over a panel of dots and texts), the spine names its dots.
+    const s4 = slideOf("s4");
+    const spineOnly: Slide = {
+      ...s4,
+      root: {
+        ...s4.root,
+        children: s4.root.children.map((c) =>
+          c.id === "s4-canvas" && c.kind === "frame"
+            ? {
+                ...c,
+                children: c.children.filter(
+                  (n) => !n.id.startsWith("s4-y") && !n.id.startsWith("s4-c"),
+                ),
+              }
+            : c,
+        ),
+      },
+    };
+    expect(
+      slideGeometry(spineOnly, internet.stage, internet.theme).connectors.get("s4-spine"),
+    ).toEqual(["s4-d1", "s4-d2", "s4-d3", "s4-d4", "s4-d5"]);
+    expect(geometry("s4").get("s4-spine")).toEqual(["s4-d1", "s4-d2", "s4-d3", "s4-d4", "s4-d5"]);
+    // An arrow from a box to the next names the boxes, not the note 75 px off its tail.
+    expect(geometry("s3").get("s3-arr1")).toEqual(["s3-b1", "s3-b2"]);
+    // Never the panel under the diagram.
+    for (const [line, ends] of geometry("s3")) expect(ends, line).not.toContain("s3-panel");
+  });
+
+  it("10: a column's heading comes with its first bullet, not on a click of its own", () => {
+    const slide = slideOf("s8");
+    const steps = run(slide, "lively", "build").filter((a) => a.target === "s8-left");
+    expect(steps.map((a) => a.effect?.params?.paragraph)).toEqual([1, 2]);
+  });
+
+  it("review 3: free lines on the root tie what they touch, as lint reads them", () => {
+    const title = element("text", { content: "Title", style: "$text.h1" }, { id: "t" });
+    const box = (id: string, x: number) =>
+      element(
+        "shape",
+        { shape: "rect", fill: "$color.primary" },
+        { id, ...free(x, 500, 300, 200) },
+      );
+    const arrow = (id: string, x: number, w: number) =>
+      element("line", { end: "arrow" }, { id, ...free(x, 588, w, 24) });
+    const slides = [
+      // An arrow from nowhere to a box's right edge.
+      createSlide({ id: "one", children: [title, box("a", 300), arrow("arr", 640, 200)] }),
+      // Two boxes and the connector between them.
+      createSlide({
+        id: "two",
+        children: [title, box("a", 300), arrow("arr", 600, 200), box("b", 800)],
+      }),
+    ];
+    for (const slide of slides) {
+      const deck = createDeck({ title: "t", slides: [slide] });
+      for (const motionLevel of MOTION_LEVELS) {
+        for (const pacing of CHOREOGRAPHY_PACINGS) {
+          const looped = loops(run(slide, motionLevel, pacing, deck));
+          expect(looped, `${slide.id} ${motionLevel} ${pacing}`).not.toContain("a");
+          expect(looped).not.toContain("b");
+          expect(looped).not.toContain("arr");
+        }
+      }
+    }
+  });
+
+  it("review 4: display figures count up; what doesn't, says why", () => {
+    for (const t of [
+      "99.9% uptime",
+      "1.5M users",
+      "3× faster",
+      "50K+",
+      "1M+",
+      "$9/mo",
+      "4.8★",
+      "120 m²",
+    ]) {
+      expect(isFigure(t, true), t).toBe(true);
+      expect(countUpMisfit(t, "display"), t).toBeUndefined();
+    }
+    for (const t of ["50K+", "1M+", "$9/mo", "4.8★", "120 m²", "$9.99 / month"]) {
+      expect(isFigure(t), t).toBe(true);
+    }
+    expect(countUpMisfit("#1", "display")).toMatch(/a rank \("#1"\), not a quantity/);
+    expect(countUpMisfit("#1 in sales", "h1")).toMatch(/a rank/);
+    expect(countUpMisfit("120 m2", "display")).toMatch(/a unit with a digit \("m2"\)/);
+    expect(countUpMisfit("Up to 40%", "display")).toMatch(/words before the number \("Up to"\)/);
+    expect(countUpMisfit("99.9% uptime", "h2")).toMatch(/a word after the figure \("uptime"\)/);
+    expect(countUpMisfit("12-month", "display")).toMatch(/a number joined to its word/);
+    expect(countUpMisfit("7", "display")).toMatch(/a lone digit/);
+    expect(countUpMisfit("Lv. 5", "display")).toMatch(/a label \("Lv\. 5"\)/);
+    // No message calls a figure-shaped text "a number among words" any more.
+    for (const t of ["#1", "0", "Up to 40%", "12-month", "3× faster"]) {
+      expect(countUpMisfit(t, "h1") ?? "", t).not.toMatch(/a number among words/);
+    }
   });
 });

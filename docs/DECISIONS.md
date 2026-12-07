@@ -4423,6 +4423,77 @@ slides 6 and 10):
 order, one-ended loops (choreography and lint), the mixed count-up texts, paragraph-build's
 silence, the docs; the real-effects integration test stays clean.
 
+**Retest 5 amendment and the retest-4 review (2026-12-07, the internet deck
+`dk_vmf16i8ifh`).** A reviewer showed retest 4's two reading heuristics broke shapes the
+parent commit read right: the "between" rule paired a caption with the box under it, a
+legend's text with the next swatch, a value over a column with its neighbours; and
+single-part bands made a staircase read right to left and an alternating timeline read its
+tops, then its bottoms. **The process changed first:** `canonical-layouts.test.ts` pins the
+reading order a person expects on twelve canonical shapes (boxes with captions under them, a
+2×2 grid with notes, a legend, labelled boxes in a row, a column chart with a short column,
+cards with captions, tiles with a badge, an alternating timeline with and without dots, a
+staircase with and without labels, "vs"/"→" between cards, a cycle, and the real vaccines
+diagram), at every level and pacing. A new heuristic must keep them; the reviewer's harness
+showed only the intended orders moved from the parent (2×2 grids now row by row; cycles
+clockwise; "vs" hugging one card after both). Then, as rules (header D1–D5, D8):
+
+- **Between (D3), narrowed.** A label is between two parts only when it's nobody's own: not
+  on a part, its _ink_ about as near each (the farther at most twice the nearer, plus 4 px),
+  the nearest part one of the two, and no third part nearer. **Why ink and a ratio, not a
+  distance:** "vs" 5 px from one card and 15 from the other is between them, a caption 8 px
+  under its box and 24 over the next isn't; their boxes look alike, their ink gaps don't
+  (2× vs 3×), and the vaccines "vs" (61 / 117 px) has no part near at all. Among a canvas's
+  units the label becomes a connector of the two, so under `build` it comes on the later
+  one's click, never its own.
+- **Rows (D3), narrowed.** A band is a row only with two or more parts, and each row must
+  share a column with the next; markers on a line (dots a spine passes through) make no
+  band. **Why:** a staircase is one part a band, an alternating timeline's cards above and
+  below never share a column; both read left to right, as before retest 4.
+- **A ring (D3), new.** With no rows, four or more parts on a circle (each middle within 20 %
+  of the mean radius, no gap over twice an even share, none on the centre) read clockwise
+  from 12 o'clock, a hub label first. **Why cheap and safe:** one pass over the parts; a 2×2
+  grid's corners lie on a circle too, but it has rows, which win.
+- **One tie set (D5, D128 I14).** Choreography tied only what its own connector units
+  touched, so free lines on the slide's root (not a canvas) tied nothing while lint's
+  geometry tied them: intense looped a box an arrow pointed at, and lint flagged it. Now
+  `connectorsIn` is the one reading both use; choreography's tie set is its connectors plus
+  that map, mirroring lint's check (a layer holding or inside what a line touches, unless it
+  holds the line too). The integration test adds 120 seeded synthetic slides of free layers,
+  half on the root, half on a canvas. **What a line touches (retest item 9)** is narrower
+  for loops: the part at each end, else the label there; the markers it passes through; never
+  the ground or a backdrop (an end on the panel names nothing). The spine now names its five
+  dots, not a caption 40 px off its end and the panel; an arrow names its boxes, not a note
+  75 px off its tail. Ordering (which labels a line waits for) is unchanged.
+- **Figures (D8), widened, and every reason true.** "50K+", "1M+", "4.8★", "120 m²",
+  "$9/mo" are figures; in display one word may follow a unit ("99.9% uptime", "1.5M
+  users", "3× faster"). "120 m2" stays out with its real reason: count-up counts every
+  number, so the 2 would count too (write "m²"). New reasons: a rank ("#1"), a lone digit,
+  a unit with a digit, a number joined to its word ("12-month"), words before the number
+  ("Up to"), words after it outside display; "a number among words" is gone.
+- **Symbols (D1, D2).** A text with no letter or digit, at most two characters ("+", "→"),
+  is never the title nor a heading, whatever its style: it's a label. A big "+" between two
+  boxes no longer took the title's place.
+- **A stack's joining text (D4).** "→", "+" or "vs" between two siblings of one kind in a
+  stack is their connector, like a stack's arrow: it enters right after the later card.
+- **Callout groups of any layout (D3).** A no-look frame of lines and short labels is a
+  callout group whether free or a column stack; its lines' ends are found where the stack
+  places them. **Why:** an agent built the arrow over its label as a column; it faded in at
+  step 0 and the label came last.
+- **Timelines (D2), a rule change.** A drawing with three or more markers on one line is
+  read as events (each marker with the parts nearest it along the line); under `build` its
+  ground comes with the slide, then one event per click. **Why only timelines:** a diagram
+  is one picture and stays one click (a 30-part diagram in 30 clicks would be worse); a
+  timeline's events are its points. I3 now allows exactly this. A year in h2 over its dot
+  is a part (a word or two of 8 characters or less in h2/h3/lead on a drawing).
+- **A list's lead paragraph (D130's grouping).** A plain paragraph right before a list
+  paragraph joins its group (`paragraphGroups`, shared with the `paragraph-in` effect), so
+  a column's bold heading comes with its first bullet instead of a click of its own.
+- **Docs and errors.** `build` on a canvas of boxes is one click per box (say so; `auto` or
+  `focus` for a diagram in one go); `index` inside an `animation.insert`'s animation gets
+  "index goes on the op: { op, slideId, index, animation }".
+- **Perf:** `lineEnds` and the line-passes reading are memoized per frame and reading (lint
+  and choreography ask the same frame), so the pile-of-2000 test stays at the parent's time.
+
 ## D130 — Building one text layer paragraph by paragraph
 
 **Status:** Accepted (2026-12-07). From a real agent's report: a slide whose bullets are ONE

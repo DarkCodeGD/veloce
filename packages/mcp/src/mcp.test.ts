@@ -2100,6 +2100,21 @@ describe("op and argument mix-ups say what to do (D127 §17)", () => {
     expect(inside.isError).toBe(true);
     expect(inside.text).toMatch(/"index" goes next to "slide", not inside it/);
     await call("upsert_slide", { slide: { id: "s2", children: [] } });
+    // Retest 5: an agent put "index" inside the animation of an animation.insert.
+    const animation = await call("apply_ops", {
+      label: "Insert",
+      ops: [
+        {
+          op: "animation.insert",
+          slideId: "s2",
+          animation: { target: "s2", effect: "fade-in", index: 0 },
+        },
+      ],
+    });
+    expect(animation.isError).toBe(true);
+    expect(animation.text).toMatch(
+      /"index" goes on the op, next to "animation", not inside it: \{ "op": "animation.insert", "slideId", "index", "animation" \}/,
+    );
     const layout = await call("apply_ops", {
       label: "Relayout",
       ops: [{ op: "slide.update", id: "s2", set: { layout: "Title and content" } }],

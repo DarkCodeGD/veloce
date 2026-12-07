@@ -85,8 +85,11 @@ function isBlank(paragraph: Paragraph): boolean {
  * Paragraph builds (D130): which build group each paragraph is in, 0-based, as PowerPoint's
  * "by 1st level paragraph". A paragraph starts a group; a deeper list paragraph after a
  * list paragraph (a sub-bullet) joins its parent's group, and a blank line joins the group
- * before it (spacing, not a point; blank lines before any text join the first group). The
- * `paragraph-in` effect and choreography count groups the same way through this function.
+ * before it (spacing, not a point; blank lines before any text join the first group). A
+ * plain paragraph right before a list paragraph is the list's lead ("Pros:", a column's
+ * heading): the list paragraph joins it, so the lead comes with its first point rather than
+ * on a click of its own. The `paragraph-in` effect and choreography count groups the same
+ * way through this function.
  */
 export function paragraphGroups(content: TextContent): number[] {
   const groups: number[] = [];
@@ -94,20 +97,29 @@ export function paragraphGroups(content: TextContent): number[] {
   /** The level of the group's first list paragraph; null for a plain one. */
   let groupLevel: number | null = null;
   let groupHasText = false;
+  /** The group holds only a plain paragraph so far: a lead, if a list paragraph follows. */
+  let leadOnly = false;
   for (const paragraph of toParagraphs(content)) {
     const blank = isBlank(paragraph);
     const level = paragraph.list ? (paragraph.level ?? 0) : null;
     const joins =
       group >= 0 &&
-      (blank || !groupHasText || (level !== null && groupLevel !== null && level > groupLevel));
+      (blank ||
+        !groupHasText ||
+        (level !== null && (leadOnly || (groupLevel !== null && level > groupLevel))));
     if (!joins) {
       group++;
       groupHasText = false;
       groupLevel = null;
+      leadOnly = false;
     }
     if (!blank && !groupHasText) {
       groupLevel = level;
       groupHasText = true;
+      leadOnly = level === null;
+    } else if (!blank && leadOnly && level !== null) {
+      groupLevel = level;
+      leadOnly = false;
     }
     groups.push(group);
   }
